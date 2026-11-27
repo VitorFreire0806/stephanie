@@ -1,16 +1,35 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ai/ai_models.dart';
+import '../ai/discovery.dart';
+import '../ai/http_json.dart';
 import '../app_state.dart';
 import '../services/calendar_ics.dart';
 import '../services/server_probe.dart';
 import '../services/updates.dart';
+import '../system/secret_store.dart';
 import '../theme.dart';
+import '../voice/voices.dart';
 import '../widgets/panels.dart';
 
-enum SettingsTab { agendas, servidores, servicos, cards, versao }
+part 'ai_tabs.dart';
+
+enum SettingsTab {
+  geral,
+  modelos,
+  vozes,
+  agendas,
+  servidores,
+  servicos,
+  cards,
+  versao
+}
 
 extension on SettingsTab {
   String get label => switch (this) {
+        SettingsTab.geral => 'Geral',
+        SettingsTab.modelos => 'Modelos de IA',
+        SettingsTab.vozes => 'Vozes',
         SettingsTab.agendas => 'Agendas',
         SettingsTab.servidores => 'Servidores',
         SettingsTab.servicos => 'Serviços',
@@ -19,6 +38,9 @@ extension on SettingsTab {
       };
 
   IconData get icon => switch (this) {
+        SettingsTab.geral => Icons.badge_outlined,
+        SettingsTab.modelos => Icons.auto_awesome_rounded,
+        SettingsTab.vozes => Icons.record_voice_over_outlined,
         SettingsTab.agendas => Icons.event_rounded,
         SettingsTab.servidores => Icons.dns_rounded,
         SettingsTab.servicos => Icons.hub_rounded,
@@ -27,7 +49,8 @@ extension on SettingsTab {
       };
 }
 
-Future<void> showSettings(BuildContext context, {SettingsTab tab = SettingsTab.agendas}) {
+Future<void> showSettings(BuildContext context,
+    {SettingsTab tab = SettingsTab.geral}) {
   return showDialog<void>(
     context: context,
     builder: (_) => SettingsDialog(initialTab: tab),
@@ -35,7 +58,7 @@ Future<void> showSettings(BuildContext context, {SettingsTab tab = SettingsTab.a
 }
 
 class SettingsDialog extends StatefulWidget {
-  const SettingsDialog({super.key, this.initialTab = SettingsTab.agendas});
+  const SettingsDialog({super.key, this.initialTab = SettingsTab.geral});
 
   final SettingsTab initialTab;
 
@@ -59,7 +82,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
       ),
       child: SizedBox(
         width: (screen.width - 80).clamp(600.0, 940.0),
-        height: (screen.height - 80).clamp(420.0, 640.0),
+        height: (screen.height - 80).clamp(460.0, 700.0),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -67,35 +90,46 @@ class _SettingsDialogState extends State<SettingsDialog> {
             Container(
               width: 200,
               padding: const EdgeInsets.fromLTRB(14, 22, 14, 14),
-              decoration: BoxDecoration(border: Border(right: BorderSide(color: p.border))),
+              decoration: BoxDecoration(
+                  border: Border(right: BorderSide(color: p.border))),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(left: 10, bottom: 18),
                     child: Text('Configurações',
-                        style: TextStyle(color: p.text, fontSize: 17, fontWeight: FontWeight.w600)),
+                        style: TextStyle(
+                            color: p.text,
+                            fontSize: 17,
+                            fontWeight: FontWeight.w600)),
                   ),
                   for (final t in SettingsTab.values)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
                       child: Material(
-                        color: t == _tab ? p.accent.withValues(alpha: 0.12) : Colors.transparent,
+                        color: t == _tab
+                            ? p.accent.withValues(alpha: 0.12)
+                            : Colors.transparent,
                         borderRadius: BorderRadius.circular(12),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(12),
                           onTap: () => setState(() => _tab = t),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 10),
                             child: Row(
                               children: [
-                                Icon(t.icon, size: 18, color: t == _tab ? p.accent : p.mutedText),
+                                Icon(t.icon,
+                                    size: 18,
+                                    color: t == _tab ? p.accent : p.mutedText),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text(t.label,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                          color: t == _tab ? p.text : p.mutedText, fontSize: 14)),
+                                          color:
+                                              t == _tab ? p.text : p.mutedText,
+                                          fontSize: 14)),
                                 ),
                               ],
                             ),
@@ -116,6 +150,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(28, 26, 28, 28),
                 child: switch (_tab) {
+                  SettingsTab.geral => const _GeneralTab(),
+                  SettingsTab.modelos => const _ModelsTab(),
+                  SettingsTab.vozes => const _VoicesTab(),
                   SettingsTab.agendas => const _AgendasTab(),
                   SettingsTab.servidores => const _ServersTab(),
                   SettingsTab.servicos => const _ServicesTab(),
@@ -148,9 +185,12 @@ class _Title extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.w600)),
+          Text(title,
+              style: TextStyle(
+                  color: p.text, fontSize: 20, fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          Text(subtitle, style: TextStyle(color: p.mutedText, fontSize: 13, height: 1.4)),
+          Text(subtitle,
+              style: TextStyle(color: p.mutedText, fontSize: 13, height: 1.4)),
         ],
       ),
     );
@@ -168,7 +208,11 @@ class _Section extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 14, bottom: 8),
       child: Text(label.toUpperCase(),
-          style: TextStyle(color: p.mutedText, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w600)),
+          style: TextStyle(
+              color: p.mutedText,
+              fontSize: 11,
+              letterSpacing: 1.6,
+              fontWeight: FontWeight.w600)),
     );
   }
 }
@@ -193,7 +237,8 @@ class _Box extends StatelessWidget {
   }
 }
 
-InputDecoration _input(StephaniePalette p, String label, {String? hint}) => InputDecoration(
+InputDecoration _input(StephaniePalette p, String label, {String? hint}) =>
+    InputDecoration(
       labelText: label,
       hintText: hint,
       isDense: true,
@@ -211,13 +256,17 @@ InputDecoration _input(StephaniePalette p, String label, {String? hint}) => Inpu
 
 ButtonStyle _primary(StephaniePalette p) => FilledButton.styleFrom(
       backgroundColor: p.accent,
-      foregroundColor: p.brightness == Brightness.dark && p.accent.computeLuminance() > 0.4
-          ? Colors.black
-          : Colors.white,
+      foregroundColor:
+          p.brightness == Brightness.dark && p.accent.computeLuminance() > 0.4
+              ? Colors.black
+              : Colors.white,
     );
 
 Widget _listRow(StephaniePalette p,
-    {required Widget leading, required String title, String? subtitle, Widget? trailing}) {
+    {required Widget leading,
+    required String title,
+    String? subtitle,
+    Widget? trailing}) {
   return Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),
     child: Row(
@@ -254,7 +303,14 @@ class _AgendasTab extends StatefulWidget {
 }
 
 class _AgendasTabState extends State<_AgendasTab> {
-  static const _colors = [0xFF2F6BFF, 0xFFC5FF3D, 0xFFFF5A5F, 0xFFFFB547, 0xFF4ADE80, 0xFFB57CFF];
+  static const _colors = [
+    0xFF2F6BFF,
+    0xFFC5FF3D,
+    0xFFFF5A5F,
+    0xFFFFB547,
+    0xFF4ADE80,
+    0xFFB57CFF
+  ];
 
   CalendarProvider _provider = CalendarProvider.google;
   final _name = TextEditingController();
@@ -275,7 +331,8 @@ class _AgendasTabState extends State<_AgendasTab> {
     final url = _url.text.trim();
     if (!RegExp(r'^(https?|webcals?)://').hasMatch(url)) {
       setState(() {
-        _message = 'Cole o link completo da agenda (começa com https:// ou webcal://).';
+        _message =
+            'Cole o link completo da agenda (começa com https:// ou webcal://).';
         _error = true;
       });
       return;
@@ -304,7 +361,8 @@ class _AgendasTabState extends State<_AgendasTab> {
       });
     } catch (e) {
       setState(() {
-        _message = 'Não consegui ler essa agenda. Confira se o link é o endereço iCal (.ics) e se está acessível.';
+        _message =
+            'Não consegui ler essa agenda. Confira se o link é o endereço iCal (.ics) e se está acessível.';
         _error = true;
       });
     } finally {
@@ -319,7 +377,8 @@ class _AgendasTabState extends State<_AgendasTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Agendas',
+        const _Title(
+            'Agendas',
             'Conecte quantas agendas quiser. Os compromissos de hoje aparecem no card Agenda. '
                 'A conexão é só de leitura, pelo link iCal (.ics) de cada agenda.'),
         if (app.calendars.isNotEmpty) ...[
@@ -332,13 +391,15 @@ class _AgendasTabState extends State<_AgendasTab> {
                       leading: Container(
                           width: 10,
                           height: 10,
-                          decoration: BoxDecoration(color: Color(c.color), shape: BoxShape.circle)),
+                          decoration: BoxDecoration(
+                              color: Color(c.color), shape: BoxShape.circle)),
                       title: c.name,
                       subtitle: c.provider.label,
                       trailing: IconButton(
                         tooltip: 'Remover',
                         onPressed: () => app.removeCalendar(c.id),
-                        icon: Icon(Icons.delete_outline_rounded, color: p.mutedText, size: 20),
+                        icon: Icon(Icons.delete_outline_rounded,
+                            color: p.mutedText, size: 20),
                       )),
               ],
             ),
@@ -359,8 +420,11 @@ class _AgendasTabState extends State<_AgendasTab> {
                       selected: pr == _provider,
                       onSelected: (_) => setState(() => _provider = pr),
                       selectedColor: p.accent.withValues(alpha: 0.18),
-                      labelStyle: TextStyle(color: pr == _provider ? p.text : p.mutedText, fontSize: 12),
-                      side: BorderSide(color: pr == _provider ? p.accent : p.border),
+                      labelStyle: TextStyle(
+                          color: pr == _provider ? p.text : p.mutedText,
+                          fontSize: 12),
+                      side: BorderSide(
+                          color: pr == _provider ? p.accent : p.border),
                       backgroundColor: Colors.transparent,
                       showCheckmark: false,
                     ),
@@ -380,7 +444,8 @@ class _AgendasTabState extends State<_AgendasTab> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(_provider.help,
-                          style: TextStyle(color: p.text, fontSize: 12, height: 1.4)),
+                          style: TextStyle(
+                              color: p.text, fontSize: 12, height: 1.4)),
                     ),
                   ],
                 ),
@@ -389,18 +454,21 @@ class _AgendasTabState extends State<_AgendasTab> {
               TextField(
                 controller: _name,
                 style: TextStyle(color: p.text),
-                decoration: _input(p, 'Nome', hint: 'Ex.: Trabalho, Pessoal, Equipe'),
+                decoration:
+                    _input(p, 'Nome', hint: 'Ex.: Trabalho, Pessoal, Equipe'),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: _url,
                 style: TextStyle(color: p.text),
-                decoration: _input(p, 'Link iCal (.ics)', hint: 'https://…/basic.ics'),
+                decoration:
+                    _input(p, 'Link iCal (.ics)', hint: 'https://…/basic.ics'),
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Text('Cor', style: TextStyle(color: p.mutedText, fontSize: 13)),
+                  Text('Cor',
+                      style: TextStyle(color: p.mutedText, fontSize: 13)),
                   const SizedBox(width: 12),
                   for (final c in _colors)
                     GestureDetector(
@@ -410,12 +478,15 @@ class _AgendasTabState extends State<_AgendasTab> {
                         padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          border: Border.all(color: c == _color ? p.text : Colors.transparent, width: 1.5),
+                          border: Border.all(
+                              color: c == _color ? p.text : Colors.transparent,
+                              width: 1.5),
                         ),
                         child: Container(
                             width: 14,
                             height: 14,
-                            decoration: BoxDecoration(color: Color(c), shape: BoxShape.circle)),
+                            decoration: BoxDecoration(
+                                color: Color(c), shape: BoxShape.circle)),
                       ),
                     ),
                   const Spacer(),
@@ -430,7 +501,9 @@ class _AgendasTabState extends State<_AgendasTab> {
                 const SizedBox(height: 10),
                 Text(_message!,
                     style: TextStyle(
-                        color: _error ? StephaniePalette.bad : StephaniePalette.ok, fontSize: 12)),
+                        color:
+                            _error ? StephaniePalette.bad : StephaniePalette.ok,
+                        fontSize: 12)),
               ],
             ],
           ),
@@ -478,7 +551,8 @@ class _ServersTabState extends State<_ServersTab> {
     final ok = RegExp(r'^https?://');
     if (!ok.hasMatch(url) || (metrics.isNotEmpty && !ok.hasMatch(metrics))) {
       setState(() {
-        _message = 'Use endereços completos, começando com http:// ou https://.';
+        _message =
+            'Use endereços completos, começando com http:// ou https://.';
         _error = true;
       });
       return;
@@ -518,7 +592,8 @@ class _ServersTabState extends State<_ServersTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Servidores',
+        const _Title(
+            'Servidores',
             'Qualquer pessoa pode acompanhar o próprio servidor: Raspberry Pi, VPS, NAS ou um site. '
                 'A Stephanie testa o endereço para saber se está no ar e, se você quiser, lê as métricas do agente.'),
         if (app.servers.isNotEmpty) ...[
@@ -528,13 +603,16 @@ class _ServersTabState extends State<_ServersTab> {
               children: [
                 for (final s in app.servers)
                   _listRow(p,
-                      leading: Icon(Icons.dns_rounded, size: 18, color: p.accent),
+                      leading:
+                          Icon(Icons.dns_rounded, size: 18, color: p.accent),
                       title: s.name,
-                      subtitle: s.url + (s.metricsUrl.isNotEmpty ? '  ·  métricas' : ''),
+                      subtitle: s.url +
+                          (s.metricsUrl.isNotEmpty ? '  ·  métricas' : ''),
                       trailing: IconButton(
                         tooltip: 'Remover',
                         onPressed: () => app.removeServer(s.id),
-                        icon: Icon(Icons.delete_outline_rounded, color: p.mutedText, size: 20),
+                        icon: Icon(Icons.delete_outline_rounded,
+                            color: p.mutedText, size: 20),
                       )),
               ],
             ),
@@ -548,17 +626,20 @@ class _ServersTabState extends State<_ServersTab> {
               TextField(
                   controller: _name,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Nome', hint: 'Ex.: Raspberry do escritório')),
+                  decoration:
+                      _input(p, 'Nome', hint: 'Ex.: Raspberry do escritório')),
               const SizedBox(height: 10),
               TextField(
                   controller: _url,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Endereço', hint: 'https://meusite.com ou http://192.168.1.50')),
+                  decoration: _input(p, 'Endereço',
+                      hint: 'https://meusite.com ou http://192.168.1.50')),
               const SizedBox(height: 10),
               TextField(
                   controller: _metrics,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Métricas (opcional)', hint: 'http://192.168.1.50:8787/metrics')),
+                  decoration: _input(p, 'Métricas (opcional)',
+                      hint: 'http://192.168.1.50:8787/metrics')),
               const SizedBox(height: 10),
               TextField(
                   controller: _token,
@@ -576,7 +657,11 @@ class _ServersTabState extends State<_ServersTab> {
               if (_message != null) ...[
                 const SizedBox(height: 8),
                 Text(_message!,
-                    style: TextStyle(color: _error ? StephaniePalette.warn : StephaniePalette.ok, fontSize: 12)),
+                    style: TextStyle(
+                        color: _error
+                            ? StephaniePalette.warn
+                            : StephaniePalette.ok,
+                        fontSize: 12)),
               ],
             ],
           ),
@@ -601,7 +686,8 @@ class _ServersTabState extends State<_ServersTab> {
                 ),
                 child: SelectableText(
                   'STEPHANIE_TOKEN=um-segredo python3 stephanie_agent.py',
-                  style: TextStyle(color: p.accent, fontSize: 12, fontFamily: 'Consolas'),
+                  style: TextStyle(
+                      color: p.accent, fontSize: 12, fontFamily: 'Consolas'),
                 ),
               ),
               const SizedBox(height: 8),
@@ -625,18 +711,31 @@ class _ServicesTab extends StatelessWidget {
   const _ServicesTab();
 
   static const _services = [
-    (Icons.auto_awesome_rounded, 'Modelo de IA',
-        'O cérebro da Stephanie. Conecta por chave de API (Claude) e dá vida à caixa de texto.'),
-    (Icons.code_rounded, 'GitHub',
-        'Repositórios, commits e pull requests. Conecta por login do GitHub (OAuth).'),
-    (Icons.mail_outline_rounded, 'E-mail',
-        'Gmail ou Outlook: resumo da caixa de entrada e rascunhos. Conecta por login da conta.'),
-    (Icons.chat_bubble_outline_rounded, 'WhatsApp',
-        'Mensagens de clientes. Conecta pela API oficial do WhatsApp Business.'),
-    (Icons.photo_camera_outlined, 'Instagram',
-        'Posts, comentários e métricas. Conecta por conta profissional (Meta).'),
-    (Icons.webhook_rounded, 'Webhooks',
-        'Qualquer outro sistema: a Stephanie recebe e envia avisos por URL.'),
+    (
+      Icons.code_rounded,
+      'GitHub',
+      'Repositórios, commits e pull requests. Conecta por login do GitHub (OAuth).'
+    ),
+    (
+      Icons.mail_outline_rounded,
+      'E-mail',
+      'Gmail ou Outlook: resumo da caixa de entrada e rascunhos. Conecta por login da conta.'
+    ),
+    (
+      Icons.chat_bubble_outline_rounded,
+      'WhatsApp',
+      'Mensagens de clientes. Conecta pela API oficial do WhatsApp Business.'
+    ),
+    (
+      Icons.photo_camera_outlined,
+      'Instagram',
+      'Posts, comentários e métricas. Conecta por conta profissional (Meta).'
+    ),
+    (
+      Icons.webhook_rounded,
+      'Webhooks',
+      'Qualquer outro sistema: a Stephanie recebe e envia avisos por URL.'
+    ),
   ];
 
   @override
@@ -645,9 +744,10 @@ class _ServicesTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Serviços',
-            'Outros serviços que a Stephanie vai poder usar. Agendas e servidores já funcionam nas '
-                'abas próprias; os serviços abaixo entram nas próximas versões.'),
+        const _Title(
+            'Serviços',
+            'Outros serviços que a assistente vai poder usar. Modelos de IA, vozes, agendas e '
+                'servidores já funcionam nas abas próprias; os serviços abaixo entram nas próximas versões.'),
         LayoutBuilder(builder: (context, box) {
           final w = (box.maxWidth - 12) / 2;
           return Wrap(
@@ -667,12 +767,18 @@ class _ServicesTab extends StatelessWidget {
                             const SizedBox(width: 8),
                             Expanded(
                                 child: Text(name,
-                                    style: TextStyle(color: p.text, fontSize: 14, fontWeight: FontWeight.w600))),
-                            StatusPill('em breve', tone: PillTone.neutral, palette: p),
+                                    style: TextStyle(
+                                        color: p.text,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600))),
+                            StatusPill('em breve',
+                                tone: PillTone.neutral, palette: p),
                           ],
                         ),
                         const SizedBox(height: 8),
-                        Text(desc, style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
+                        Text(desc,
+                            style: TextStyle(
+                                color: p.mutedText, fontSize: 12, height: 1.4)),
                       ],
                     ),
                   ),
@@ -705,7 +811,8 @@ class _CardsTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Cards',
+        const _Title(
+            'Cards',
             'Arraste um card pelo título para trocá-lo de lugar, inclusive de um lado para o outro. '
                 'O × no canto do card o exclui da tela; aqui você o traz de volta.'),
         _Box(
@@ -713,16 +820,20 @@ class _CardsTab extends StatelessWidget {
             children: [
               for (final k in CardKind.values)
                 _listRow(p,
-                    leading: Icon(k.icon, size: 18, color: app.hidden.contains(k) ? p.mutedText : p.accent),
+                    leading: Icon(k.icon,
+                        size: 18,
+                        color: app.hidden.contains(k) ? p.mutedText : p.accent),
                     title: k.title,
                     subtitle: where(k),
                     trailing: app.hidden.contains(k)
                         ? TextButton(
                             onPressed: () => app.showCard(k),
-                            child: Text('Mostrar', style: TextStyle(color: p.accent)))
+                            child: Text('Mostrar',
+                                style: TextStyle(color: p.accent)))
                         : TextButton(
                             onPressed: () => app.hideCard(k),
-                            child: Text('Excluir', style: TextStyle(color: p.mutedText)))),
+                            child: Text('Excluir',
+                                style: TextStyle(color: p.mutedText)))),
             ],
           ),
         ),
@@ -732,7 +843,8 @@ class _CardsTab extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: app.resetLayout,
             icon: Icon(Icons.restart_alt_rounded, size: 18, color: p.accent),
-            label: Text('Restaurar disposição padrão', style: TextStyle(color: p.text)),
+            label: Text('Restaurar disposição padrão',
+                style: TextStyle(color: p.text)),
             style: OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
           ),
         ),
@@ -774,7 +886,8 @@ class _VersionTabState extends State<_VersionTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Versão', 'Qual versão está instalada, se existe uma mais nova e o que mudou em cada uma.'),
+        const _Title('Versão',
+            'Qual versão está instalada, se existe uma mais nova e o que mudou em cada uma.'),
         _Box(
           child: Row(
             children: [
@@ -782,7 +895,10 @@ class _VersionTabState extends State<_VersionTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Stephanie v$kAppVersion',
-                      style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.w600)),
+                      style: TextStyle(
+                          color: p.text,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
                   Text('Licença Apache 2.0 · Tech Lab Development',
                       style: TextStyle(color: p.mutedText, fontSize: 12)),
@@ -791,14 +907,16 @@ class _VersionTabState extends State<_VersionTab> {
               const Spacer(),
               OutlinedButton(
                 onPressed: () => openUrl(repo),
-                style: OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
+                style:
+                    OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
                 child: Text('Abrir no GitHub', style: TextStyle(color: p.text)),
               ),
               const SizedBox(width: 8),
               FilledButton(
                 style: _primary(p),
                 onPressed: _checking ? null : _check,
-                child: Text(_checking ? 'Verificando…' : 'Verificar atualizações'),
+                child:
+                    Text(_checking ? 'Verificando…' : 'Verificar atualizações'),
               ),
             ],
           ),
@@ -806,21 +924,25 @@ class _VersionTabState extends State<_VersionTab> {
         if (info != null) ...[
           const SizedBox(height: 10),
           if (info.error != null)
-            Text(info.error!, style: TextStyle(color: p.mutedText, fontSize: 12))
+            Text(info.error!,
+                style: TextStyle(color: p.mutedText, fontSize: 12))
           else if (info.hasUpdate)
             Row(
               children: [
                 Text('Nova versão disponível: v${info.latest}',
-                    style: const TextStyle(color: StephaniePalette.ok, fontSize: 13)),
+                    style: const TextStyle(
+                        color: StephaniePalette.ok, fontSize: 13)),
                 TextButton(
                   onPressed: info.url == null ? null : () => openUrl(info.url!),
-                  child: Text('Ver e baixar', style: TextStyle(color: p.accent)),
+                  child:
+                      Text('Ver e baixar', style: TextStyle(color: p.accent)),
                 ),
               ],
             )
           else
             Text('Você está na versão mais recente.',
-                style: const TextStyle(color: StephaniePalette.ok, fontSize: 12)),
+                style:
+                    const TextStyle(color: StephaniePalette.ok, fontSize: 12)),
         ],
         const _Section('Histórico de versões'),
         _Box(
@@ -836,11 +958,16 @@ class _VersionTabState extends State<_VersionTab> {
                       SizedBox(
                         width: 64,
                         child: StatusPill('v$v',
-                            tone: v == kAppVersion ? PillTone.accent : PillTone.neutral, palette: p),
+                            tone: v == kAppVersion
+                                ? PillTone.accent
+                                : PillTone.neutral,
+                            palette: p),
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                          child: Text(notes, style: TextStyle(color: p.text, fontSize: 13, height: 1.4))),
+                          child: Text(notes,
+                              style: TextStyle(
+                                  color: p.text, fontSize: 13, height: 1.4))),
                     ],
                   ),
                 ),
@@ -849,7 +976,8 @@ class _VersionTabState extends State<_VersionTab> {
         ),
         const _Section('Onde ficam suas configurações'),
         SelectableText(AppController.settingsFile.path,
-            style: TextStyle(color: p.mutedText, fontSize: 12, fontFamily: 'Consolas')),
+            style: TextStyle(
+                color: p.mutedText, fontSize: 12, fontFamily: 'Consolas')),
       ],
     );
   }

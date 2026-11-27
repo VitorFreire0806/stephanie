@@ -4,9 +4,11 @@ import '../theme.dart';
 
 /// Caixa de texto para os comandos futuros. Por enquanto não envia nada.
 class PromptBar extends StatelessWidget {
-  const PromptBar({super.key, required this.palette});
+  const PromptBar(
+      {super.key, required this.palette, required this.assistantName});
 
   final StephaniePalette palette;
+  final String assistantName;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +29,7 @@ class PromptBar extends StatelessWidget {
               style: TextStyle(color: palette.text, fontSize: 15),
               decoration: InputDecoration(
                 border: InputBorder.none,
-                hintText: 'Fale com a Stephanie…',
+                hintText: 'Fale com a $assistantName…',
                 hintStyle: TextStyle(color: palette.mutedText),
               ),
             ),
@@ -118,7 +120,8 @@ class ThemePicker extends StatelessWidget {
         IconButton(
           tooltip: 'Configurações',
           onPressed: onSettings,
-          icon: Icon(Icons.settings_rounded, color: palette.mutedText, size: 20),
+          icon:
+              Icon(Icons.settings_rounded, color: palette.mutedText, size: 20),
         ),
       ],
     );
@@ -131,7 +134,8 @@ class ThemePicker extends StatelessWidget {
 enum PillTone { ok, warn, bad, neutral, accent }
 
 class StatusPill extends StatelessWidget {
-  const StatusPill(this.text, {super.key, required this.tone, required this.palette});
+  const StatusPill(this.text,
+      {super.key, required this.tone, required this.palette});
 
   final String text;
   final PillTone tone;
@@ -162,7 +166,8 @@ class StatusPill extends StatelessWidget {
 
 /// Linha "rótulo ........ valor".
 class KeyValue extends StatelessWidget {
-  const KeyValue(this.label, this.value, {super.key, required this.palette, this.trailing});
+  const KeyValue(this.label, this.value,
+      {super.key, required this.palette, this.trailing});
 
   final String label;
   final String value;
@@ -235,7 +240,8 @@ class MetricBar extends StatelessWidget {
             borderRadius: BorderRadius.circular(9),
             child: Stack(
               children: [
-                Container(height: 4, color: palette.text.withValues(alpha: 0.07)),
+                Container(
+                    height: 4, color: palette.text.withValues(alpha: 0.07)),
                 FractionallySizedBox(
                   widthFactor: fraction == null ? 0 : f,
                   child: Container(height: 4, color: color),
@@ -251,7 +257,8 @@ class MetricBar extends StatelessWidget {
 
 /// Mensagem cinza para quando um card ainda não tem dados.
 class EmptyHint extends StatelessWidget {
-  const EmptyHint(this.text, {super.key, required this.palette, this.action, this.onAction});
+  const EmptyHint(this.text,
+      {super.key, required this.palette, this.action, this.onAction});
 
   final String text;
   final String? action;
@@ -263,7 +270,9 @@ class EmptyHint extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(text, style: TextStyle(color: palette.mutedText, fontSize: 13, height: 1.35)),
+        Text(text,
+            style: TextStyle(
+                color: palette.mutedText, fontSize: 13, height: 1.35)),
         if (action != null) ...[
           const SizedBox(height: 10),
           OutlinedButton(

@@ -20,7 +20,8 @@ class AgendaEvent {
 
 /// Baixa e lê a agenda (formato iCal / .ics). Google, Outlook, iCloud e
 /// qualquer outra agenda que publique um link .ics funcionam do mesmo jeito.
-Future<List<AgendaEvent>> fetchEventsForDay(CalendarSource cal, DateTime day) async {
+Future<List<AgendaEvent>> fetchEventsForDay(
+    CalendarSource cal, DateTime day) async {
   final url = cal.url.trim().replaceFirst(RegExp('^webcals?://'), 'https://');
   final client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 8)
@@ -40,7 +41,10 @@ Future<List<AgendaEvent>> fetchEventsForDay(CalendarSource cal, DateTime day) as
 
 List<AgendaEvent> parseIcsForDay(String ics, DateTime day, CalendarSource cal) {
   // Linhas que começam com espaço continuam a anterior (RFC 5545).
-  final lines = ics.replaceAll('\r\n', '\n').replaceAll(RegExp(r'\n[ \t]'), '').split('\n');
+  final lines = ics
+      .replaceAll('\r\n', '\n')
+      .replaceAll(RegExp(r'\n[ \t]'), '')
+      .split('\n');
   final dayStart = DateTime(day.year, day.month, day.day);
   final events = <AgendaEvent>[];
   Map<String, String>? cur;
@@ -77,13 +81,15 @@ AgendaEvent? _eventOn(Map<String, String> e, DateTime day, CalendarSource cal) {
   final raw = e['DTSTART'];
   if (raw == null) return null;
   if ((e['STATUS'] ?? '').toUpperCase() == 'CANCELLED') return null;
-  final allDay = raw.length == 8 || (e['DTSTART#params'] ?? '').contains('VALUE=DATE');
+  final allDay =
+      raw.length == 8 || (e['DTSTART#params'] ?? '').contains('VALUE=DATE');
   final start = _parseDate(raw);
   if (start == null) return null;
   final startDay = DateTime(start.year, start.month, start.day);
 
   final rrule = e['RRULE'];
-  final occurs = rrule == null ? startDay == day : _recursOn(rrule, start, startDay, day);
+  final occurs =
+      rrule == null ? startDay == day : _recursOn(rrule, start, startDay, day);
   if (!occurs) return null;
 
   final title = (e['SUMMARY'] ?? '(sem título)')
@@ -100,7 +106,8 @@ AgendaEvent? _eventOn(Map<String, String> e, DateTime day, CalendarSource cal) {
 }
 
 DateTime? _parseDate(String v) {
-  final m = RegExp(r'^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?').firstMatch(v);
+  final m = RegExp(r'^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?')
+      .firstMatch(v);
   if (m == null) return null;
   final p = [for (var i = 1; i <= 6; i++) int.tryParse(m.group(i) ?? '') ?? 0];
   if (m.group(7) == 'Z') {
@@ -110,7 +117,15 @@ DateTime? _parseDate(String v) {
   return DateTime(p[0], p[1], p[2], p[3], p[4], p[5]);
 }
 
-const _weekdays = {'MO': 1, 'TU': 2, 'WE': 3, 'TH': 4, 'FR': 5, 'SA': 6, 'SU': 7};
+const _weekdays = {
+  'MO': 1,
+  'TU': 2,
+  'WE': 3,
+  'TH': 4,
+  'FR': 5,
+  'SA': 6,
+  'SU': 7
+};
 
 /// Regras de repetição mais comuns: diária, semanal (com BYDAY), mensal e anual.
 /// COUNT e EXDATE ainda não são considerados.
@@ -135,11 +150,13 @@ bool _recursOn(String rule, DateTime start, DateTime startDay, DateTime day) {
           .whereType<int>()
           .toSet();
       final allowed = by.isEmpty ? {startDay.weekday} : by;
-      final mondayStart = startDay.subtract(Duration(days: startDay.weekday - 1));
+      final mondayStart =
+          startDay.subtract(Duration(days: startDay.weekday - 1));
       final weeks = day.difference(mondayStart).inDays ~/ 7;
       return allowed.contains(day.weekday) && weeks % interval == 0;
     case 'MONTHLY':
-      final months = (day.year - startDay.year) * 12 + day.month - startDay.month;
+      final months =
+          (day.year - startDay.year) * 12 + day.month - startDay.month;
       return day.day == startDay.day && months % interval == 0;
     case 'YEARLY':
       return day.month == startDay.month &&

@@ -1,0 +1,983 @@
+part of 'settings_dialog.dart';
+
+// ---------------------------------------------------------------------------
+// Geral: nome da assistente
+
+class _GeneralTab extends StatefulWidget {
+  const _GeneralTab();
+
+  @override
+  State<_GeneralTab> createState() => _GeneralTabState();
+}
+
+class _GeneralTabState extends State<_GeneralTab> {
+  late final _name =
+      TextEditingController(text: AppScope.read(context).assistantName);
+  String? _message;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  void _save(String value) {
+    final app = AppScope.read(context);
+    app.setAssistantName(value);
+    _name.text = app.assistantName;
+    setState(() => _message = 'Nome salvo: ${app.assistantName}.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final isDefault = app.assistantName == kDefaultAssistantName;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Title('Geral', 'Identidade da assistente.'),
+        const _Section('Nome da assistente'),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Aparece no título, na caixa de texto e no card de status. '
+                'O padrão é $kDefaultAssistantName.',
+                style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _name,
+                maxLength: 24,
+                style: TextStyle(color: p.text),
+                onSubmitted: _save,
+                decoration: _input(p, 'Nome', hint: kDefaultAssistantName),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(app.dottedName,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: p.text,
+                            fontSize: 16,
+                            letterSpacing: 4,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                  if (!isDefault)
+                    TextButton(
+                      onPressed: () => _save(kDefaultAssistantName),
+                      child: Text('Voltar para $kDefaultAssistantName',
+                          style: TextStyle(color: p.mutedText)),
+                    ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    style: _primary(p),
+                    onPressed: () => _save(_name.text),
+                    child: const Text('Salvar nome'),
+                  ),
+                ],
+              ),
+              if (_message != null) ...[
+                const SizedBox(height: 8),
+                Text(_message!,
+                    style: const TextStyle(
+                        color: StephaniePalette.ok, fontSize: 12)),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Peças comuns das abas de IA e voz
+
+Widget _keyNotice(StephaniePalette p) => Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: [
+          Icon(
+              SecretStore.isProtected
+                  ? Icons.lock_outline_rounded
+                  : Icons.warning_amber_rounded,
+              size: 14,
+              color: SecretStore.isProtected
+                  ? p.mutedText
+                  : StephaniePalette.warn),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              SecretStore.isProtected
+                  ? 'As chaves ficam salvas só neste computador, criptografadas pela proteção do Windows.'
+                  : 'As chaves ficam salvas só neste computador, mas sem criptografia neste sistema.',
+              style: TextStyle(color: p.mutedText, fontSize: 11),
+            ),
+          ),
+        ],
+      ),
+    );
+
+Widget _providerChips<T>({
+  required StephaniePalette p,
+  required List<T> values,
+  required T selected,
+  required String Function(T) label,
+  required ValueChanged<T> onSelected,
+}) {
+  return Wrap(
+    spacing: 8,
+    runSpacing: 8,
+    children: [
+      for (final v in values)
+        ChoiceChip(
+          label: Text(label(v)),
+          selected: v == selected,
+          onSelected: (_) => onSelected(v),
+          selectedColor: p.accent.withValues(alpha: 0.18),
+          labelStyle: TextStyle(
+              color: v == selected ? p.text : p.mutedText, fontSize: 12),
+          side: BorderSide(color: v == selected ? p.accent : p.border),
+          backgroundColor: Colors.transparent,
+          showCheckmark: false,
+        ),
+    ],
+  );
+}
+
+Widget _helpBox(StephaniePalette p, String text) => Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: p.accent.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.info_outline_rounded, size: 16, color: p.accent),
+          const SizedBox(width: 8),
+          Expanded(
+              child: Text(text,
+                  style: TextStyle(color: p.text, fontSize: 12, height: 1.4))),
+        ],
+      ),
+    );
+
+/// Lista de opções encontradas (modelos ou vozes) para escolher com um clique.
+Widget _pickList(StephaniePalette p, List<String> items, String current,
+    ValueChanged<String> onPick) {
+  if (items.isEmpty) return const SizedBox.shrink();
+  return Container(
+    margin: const EdgeInsets.only(top: 8),
+    constraints: const BoxConstraints(maxHeight: 150),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(12),
+      border: Border.all(color: p.border),
+    ),
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(8),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final it in items)
+            ActionChip(
+              label: Text(it,
+                  style: TextStyle(
+                      fontSize: 11,
+                      color: it == current ? p.text : p.mutedText)),
+              onPressed: () => onPick(it),
+              backgroundColor: it == current
+                  ? p.accent.withValues(alpha: 0.18)
+                  : Colors.transparent,
+              side: BorderSide(color: it == current ? p.accent : p.border),
+              visualDensity: VisualDensity.compact,
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+Widget _resultText(String? message, bool error) => message == null
+    ? const SizedBox.shrink()
+    : Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Text(message,
+            style: TextStyle(
+                color: error ? StephaniePalette.bad : StephaniePalette.ok,
+                fontSize: 12,
+                height: 1.4)),
+      );
+
+Widget _activeMark(StephaniePalette p, bool active, VoidCallback onTap) =>
+    IconButton(
+      tooltip: active ? 'Em uso' : 'Usar este',
+      onPressed: onTap,
+      icon: Icon(
+          active
+              ? Icons.radio_button_checked_rounded
+              : Icons.radio_button_unchecked_rounded,
+          color: active ? p.accent : p.mutedText,
+          size: 20),
+    );
+
+String _errorText(Object e) => e is HttpFailure ? e.message : 'Erro: $e';
+
+// ---------------------------------------------------------------------------
+// Modelos de IA
+
+class _ModelsTab extends StatefulWidget {
+  const _ModelsTab();
+
+  @override
+  State<_ModelsTab> createState() => _ModelsTabState();
+}
+
+class _ModelsTabState extends State<_ModelsTab> {
+  AiProvider _provider = AiProvider.anthropic;
+  final _name = TextEditingController();
+  final _key = TextEditingController();
+  final _baseUrl =
+      TextEditingController(text: AiProvider.anthropic.defaultBaseUrl);
+  final _model =
+      TextEditingController(text: AiProvider.anthropic.suggestedModel);
+  List<String> _found = [];
+  String? _message;
+  bool _error = false;
+  bool _busy = false;
+  final _testing = <String>{};
+  List<DiscoveredAi>? _discovered;
+  bool _scanning = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && AppScope.read(context).live) _scan();
+    });
+  }
+
+  Future<void> _scan() async {
+    setState(() => _scanning = true);
+    final found = await discoverAi();
+    if (!mounted) return;
+    final app = AppScope.read(context);
+    if (app.autoConnectAi) app.applyDiscovery(found);
+    setState(() {
+      _discovered = found;
+      _scanning = false;
+    });
+  }
+
+  Widget _discoveredBox(AppController app, StephaniePalette p) {
+    final found = _discovered;
+    return _Box(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Procura chaves de API já configuradas nas variáveis de ambiente '
+                  '(OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, XAI_API_KEY…) e IAs '
+                  'rodando no computador (Ollama, LM Studio, Jan, llama.cpp…).',
+                  style:
+                      TextStyle(color: p.mutedText, fontSize: 12, height: 1.4),
+                ),
+              ),
+              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                onPressed: _scanning ? null : _scan,
+                icon: _scanning
+                    ? SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(
+                            strokeWidth: 2, color: p.accent))
+                    : Icon(Icons.radar_rounded, size: 18, color: p.accent),
+                label: Text(_scanning ? 'Procurando…' : 'Procurar de novo',
+                    style: TextStyle(color: p.text)),
+                style:
+                    OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (found != null && found.isEmpty)
+            Text(
+              'Nada encontrado. Para conectar sozinho, defina uma variável de ambiente com a chave '
+              '(ex.: OPENAI_API_KEY) ou abra o Ollama ou o LM Studio.',
+              style: TextStyle(color: p.mutedText, fontSize: 12),
+            ),
+          for (final d in found ?? const <DiscoveredAi>[])
+            _listRow(p,
+                leading: Icon(
+                  d.provider.isLocal
+                      ? Icons.computer_rounded
+                      : Icons.cloud_outlined,
+                  size: 18,
+                  color: d.ready ? p.accent : p.mutedText,
+                ),
+                title: d.ready
+                    ? '${d.label} · ${d.models.length} modelo(s)'
+                    : d.label,
+                subtitle: d.problem ?? d.origin,
+                trailing: !d.ready
+                    ? StatusPill('indisponível',
+                        tone: PillTone.warn, palette: p)
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (app.hasSource(d.sourceId))
+                            StatusPill('conectado',
+                                tone: PillTone.ok, palette: p)
+                          else
+                            TextButton(
+                              onPressed: () => app.connectDiscovered(d),
+                              child: Text('Conectar',
+                                  style: TextStyle(color: p.accent)),
+                            ),
+                          PopupMenuButton<String>(
+                            tooltip: 'Conectar outro modelo',
+                            icon: Icon(Icons.add_rounded,
+                                color: p.mutedText, size: 20),
+                            onSelected: (m) =>
+                                app.connectDiscovered(d, model: m),
+                            itemBuilder: (_) => [
+                              for (final m in d.models.take(60))
+                                PopupMenuItem(
+                                    value: m,
+                                    child: Text(m,
+                                        style: const TextStyle(fontSize: 13))),
+                            ],
+                          ),
+                        ],
+                      )),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              Switch(
+                value: app.autoConnectAi,
+                onChanged: app.setAutoConnectAi,
+                activeThumbColor: p.accent,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                    'Conectar automaticamente o que for encontrado ao abrir o app',
+                    style: TextStyle(color: p.text, fontSize: 12)),
+              ),
+            ],
+          ),
+          Text(
+            'Assinaturas de app (ChatGPT Plus, Claude Pro, Gemini Advanced, SuperGrok) não dão '
+            'acesso por API: para esses serviços é preciso uma chave de API própria.',
+            style: TextStyle(color: p.mutedText, fontSize: 11, height: 1.4),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_name, _key, _baseUrl, _model]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _setProvider(AiProvider p) => setState(() {
+        _provider = p;
+        _baseUrl.text = p.defaultBaseUrl;
+        _model.text = p.suggestedModel;
+        _found = [];
+        _message = null;
+      });
+
+  AiModelConfig _draft() => AiModelConfig(
+        id: newId(),
+        name: _name.text.trim().isEmpty
+            ? '${_provider.label.split(' (').first} · ${_model.text.trim()}'
+            : _name.text.trim(),
+        provider: _provider,
+        baseUrl: _baseUrl.text.trim(),
+        model: _model.text.trim(),
+        apiKey: _key.text.trim(),
+      );
+
+  bool _validate({bool needModel = true}) {
+    String? problem;
+    if (_provider.needsKey && _key.text.trim().isEmpty) {
+      problem = 'Cole a chave da API.';
+    }
+    if (!RegExp(r'^https?://').hasMatch(_baseUrl.text.trim())) {
+      problem = 'Endereço inválido.';
+    }
+    if (needModel && _model.text.trim().isEmpty) {
+      problem = 'Escolha ou digite o modelo.';
+    }
+    if (problem != null) {
+      setState(() {
+        _message = problem;
+        _error = true;
+      });
+    }
+    return problem == null;
+  }
+
+  Future<void> _list() async {
+    if (!_validate(needModel: false)) return;
+    setState(() {
+      _busy = true;
+      _message = 'Buscando modelos…';
+      _error = false;
+    });
+    try {
+      final list = await AiClient(_draft()).listModels();
+      setState(() {
+        _found = list;
+        _message = list.isEmpty
+            ? 'Nenhum modelo encontrado.'
+            : '${list.length} modelos encontrados. Clique em um.';
+        _error = list.isEmpty;
+      });
+    } catch (e) {
+      setState(() {
+        _message = _errorText(e);
+        _error = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _add() async {
+    if (!_validate()) return;
+    final app = AppScope.read(context);
+    final cfg = _draft();
+    setState(() {
+      _busy = true;
+      _message = 'Conectando e testando…';
+      _error = false;
+    });
+    try {
+      final sw = Stopwatch()..start();
+      final reply = await AiClient(cfg).test(app.assistantName);
+      cfg.lastOk = true;
+      app.addModel(cfg);
+      for (final c in [_name, _key]) {
+        c.clear();
+      }
+      setState(() {
+        _found = [];
+        _message =
+            'Conectado em ${(sw.elapsedMilliseconds / 1000).toStringAsFixed(1)} s. '
+            'Resposta: "${reply.text.trim()}"';
+        _error = false;
+      });
+    } catch (e) {
+      setState(() {
+        _message = 'Não conectou: ${_errorText(e)}';
+        _error = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _retest(AiModelConfig m) async {
+    final app = AppScope.read(context);
+    setState(() => _testing.add(m.id));
+    try {
+      await AiClient(m).test(app.assistantName);
+      app.setModelStatus(m.id, true);
+    } catch (e) {
+      app.setModelStatus(m.id, false);
+      if (mounted) {
+        setState(() {
+          _message = '${m.name}: ${_errorText(e)}';
+          _error = true;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _testing.remove(m.id));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Title(
+            'Modelos de IA',
+            'O cérebro da ${app.assistantName}. Conecte modelos na nuvem (Claude, GPT, Gemini, Grok) '
+                'ou que rodam no próprio computador (Ollama, LM Studio). O marcado é o que está em uso.'),
+        const _Section('Encontrados neste computador'),
+        _discoveredBox(app, p),
+        if (app.models.isNotEmpty) ...[
+          const _Section('Conectados'),
+          _Box(
+            child: Column(
+              children: [
+                for (final m in app.models)
+                  _listRow(p,
+                      leading: _activeMark(p, m.id == app.activeModelId,
+                          () => app.setActiveModel(m.id)),
+                      title: m.name,
+                      subtitle: '${m.provider.label} · ${m.model}',
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (_testing.contains(m.id))
+                            StatusPill('testando…',
+                                tone: PillTone.neutral, palette: p)
+                          else
+                            StatusPill(
+                              switch (m.lastOk) {
+                                true => 'ok',
+                                false => 'erro',
+                                null => 'não testado'
+                              },
+                              tone: switch (m.lastOk) {
+                                true => PillTone.ok,
+                                false => PillTone.bad,
+                                null => PillTone.neutral,
+                              },
+                              palette: p,
+                            ),
+                          IconButton(
+                            tooltip: 'Testar de novo',
+                            onPressed: _testing.contains(m.id)
+                                ? null
+                                : () => _retest(m),
+                            icon: Icon(Icons.refresh_rounded,
+                                color: p.mutedText, size: 20),
+                          ),
+                          IconButton(
+                            tooltip: 'Remover',
+                            onPressed: () => app.removeModel(m.id),
+                            icon: Icon(Icons.delete_outline_rounded,
+                                color: p.mutedText, size: 20),
+                          ),
+                        ],
+                      )),
+              ],
+            ),
+          ),
+        ],
+        const _Section('Adicionar modelo'),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _providerChips<AiProvider>(
+                p: p,
+                values: AiProvider.values,
+                selected: _provider,
+                label: (v) => v.label,
+                onSelected: _setProvider,
+              ),
+              const SizedBox(height: 12),
+              _helpBox(p, _provider.help),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _name,
+                style: TextStyle(color: p.text),
+                decoration: _input(p, 'Nome (opcional)',
+                    hint: 'Ex.: Claude principal, Llama local'),
+              ),
+              const SizedBox(height: 10),
+              if (_provider.needsKey ||
+                  _provider == AiProvider.openaiCompatible) ...[
+                TextField(
+                  controller: _key,
+                  obscureText: true,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(
+                      p,
+                      _provider.needsKey
+                          ? 'Chave da API'
+                          : 'Chave da API (só se o serviço pedir)'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (_provider.isLocal) ...[
+                TextField(
+                  controller: _baseUrl,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Endereço do servidor'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _model,
+                      style: TextStyle(color: p.text),
+                      decoration: _input(p, 'Modelo',
+                          hint: 'Escolha em "Buscar modelos"'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: _busy ? null : _list,
+                    style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: p.border)),
+                    child:
+                        Text('Buscar modelos', style: TextStyle(color: p.text)),
+                  ),
+                ],
+              ),
+              _pickList(p, _found, _model.text,
+                  (v) => setState(() => _model.text = v)),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                  style: _primary(p),
+                  onPressed: _busy ? null : _add,
+                  child: const Text('Testar e conectar'),
+                ),
+              ),
+              _resultText(_message, _error),
+              _keyNotice(p),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Vozes
+
+class _VoicesTab extends StatefulWidget {
+  const _VoicesTab();
+
+  @override
+  State<_VoicesTab> createState() => _VoicesTabState();
+}
+
+class _VoicesTabState extends State<_VoicesTab> {
+  VoiceProvider _provider = VoiceProvider.windows;
+  final _name = TextEditingController();
+  final _key = TextEditingController();
+  final _region = TextEditingController(text: 'brazilsouth');
+  final _voice = TextEditingController();
+  final _model = TextEditingController(text: 'gpt-4o-mini-tts');
+  final _piperExe = TextEditingController();
+  final _piperModel = TextEditingController();
+  List<String> _found = [];
+  String? _message;
+  bool _error = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    for (final c in [
+      _name,
+      _key,
+      _region,
+      _voice,
+      _model,
+      _piperExe,
+      _piperModel
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _setProvider(VoiceProvider v) => setState(() {
+        _provider = v;
+        _voice.text = v.suggestedVoice;
+        _found = [];
+        _message = null;
+      });
+
+  VoiceConfig _draft() => VoiceConfig(
+        id: newId(),
+        name: _name.text.trim().isEmpty
+            ? '${_provider.label.split(' (').first} · ${_provider == VoiceProvider.piper ? _piperModel.text.split(RegExp(r'[\\/]')).last : _voice.text.trim()}'
+            : _name.text.trim(),
+        provider: _provider,
+        voice: _voice.text.trim(),
+        apiKey: _key.text.trim(),
+        region: _region.text.trim(),
+        model: _model.text.trim(),
+        piperExe: _piperExe.text.trim().replaceAll('"', ''),
+        piperModel: _piperModel.text.trim().replaceAll('"', ''),
+      );
+
+  bool _validate() {
+    String? problem;
+    if (_provider.needsKey && _key.text.trim().isEmpty) {
+      problem = 'Cole a chave da API.';
+    }
+    if (_provider == VoiceProvider.azure && _region.text.trim().isEmpty) {
+      problem = 'Informe a região do Azure.';
+    }
+    if (_provider == VoiceProvider.piper &&
+        (_piperExe.text.trim().isEmpty || _piperModel.text.trim().isEmpty)) {
+      problem = 'Informe o caminho do piper e da voz .onnx.';
+    }
+    if (_provider == VoiceProvider.elevenlabs && _voice.text.trim().isEmpty) {
+      problem = 'Escolha uma voz em "Buscar vozes".';
+    }
+    if (problem != null) {
+      setState(() {
+        _message = problem;
+        _error = true;
+      });
+    }
+    return problem == null;
+  }
+
+  Future<void> _list() async {
+    if (_provider.needsKey && _key.text.trim().isEmpty) {
+      setState(() {
+        _message = 'Cole a chave da API.';
+        _error = true;
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = 'Buscando vozes…';
+      _error = false;
+    });
+    try {
+      final list = await VoiceEngine(_draft()).listVoices();
+      setState(() {
+        _found = list;
+        _message = list.isEmpty
+            ? 'Nenhuma voz encontrada.'
+            : '${list.length} vozes. Clique em uma.';
+        _error = list.isEmpty;
+      });
+    } catch (e) {
+      setState(() {
+        _message = _errorText(e);
+        _error = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _sample() =>
+      'Olá, eu sou a ${AppScope.read(context).assistantName}, da Tech Lab.';
+
+  Future<void> _listen(VoiceConfig cfg) async {
+    setState(() {
+      _busy = true;
+      _message = 'Falando…';
+      _error = false;
+    });
+    try {
+      await VoiceEngine(cfg).speak(_sample());
+      setState(() {
+        _message = 'Voz funcionando.';
+        _error = false;
+      });
+    } catch (e) {
+      setState(() {
+        _message = _errorText(e);
+        _error = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _add() async {
+    if (!_validate()) return;
+    final cfg = _draft();
+    AppScope.read(context).addVoice(cfg);
+    for (final c in [_name, _key]) {
+      c.clear();
+    }
+    setState(() {
+      _found = [];
+      _message = 'Voz adicionada.';
+      _error = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Title(
+            'Vozes',
+            'Como a ${app.assistantName} fala. Use vozes locais (do Windows ou baixadas com o Piper), '
+                'que funcionam sem internet, ou vozes da nuvem. A marcada é a que está em uso.'),
+        if (app.voices.isNotEmpty) ...[
+          const _Section('Instaladas'),
+          _Box(
+            child: Column(
+              children: [
+                for (final v in app.voices)
+                  _listRow(p,
+                      leading: _activeMark(p, v.id == app.activeVoiceId,
+                          () => app.setActiveVoice(v.id)),
+                      title: v.name,
+                      subtitle:
+                          '${v.provider.label}${v.summary.isEmpty ? '' : ' · ${v.summary}'}',
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Ouvir',
+                            onPressed: _busy ? null : () => _listen(v),
+                            icon: Icon(Icons.play_circle_outline_rounded,
+                                color: p.accent, size: 20),
+                          ),
+                          IconButton(
+                            tooltip: 'Remover',
+                            onPressed: () => app.removeVoice(v.id),
+                            icon: Icon(Icons.delete_outline_rounded,
+                                color: p.mutedText, size: 20),
+                          ),
+                        ],
+                      )),
+              ],
+            ),
+          ),
+        ],
+        const _Section('Adicionar voz'),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _providerChips<VoiceProvider>(
+                p: p,
+                values: VoiceProvider.values,
+                selected: _provider,
+                label: (v) => v.label,
+                onSelected: _setProvider,
+              ),
+              const SizedBox(height: 12),
+              _helpBox(p, _provider.help),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _name,
+                style: TextStyle(color: p.text),
+                decoration: _input(p, 'Nome (opcional)',
+                    hint: 'Ex.: Francisca, Voz local'),
+              ),
+              const SizedBox(height: 10),
+              if (_provider.needsKey) ...[
+                TextField(
+                  controller: _key,
+                  obscureText: true,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Chave da API'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (_provider == VoiceProvider.azure) ...[
+                TextField(
+                  controller: _region,
+                  style: TextStyle(color: p.text),
+                  decoration:
+                      _input(p, 'Região', hint: 'brazilsouth, westeurope…'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (_provider == VoiceProvider.openai) ...[
+                TextField(
+                  controller: _model,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Modelo de voz'),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (_provider == VoiceProvider.piper) ...[
+                TextField(
+                  controller: _piperExe,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Caminho do piper.exe',
+                      hint: r'C:\piper\piper.exe'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: _piperModel,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Caminho da voz .onnx',
+                      hint: r'C:\piper\pt_BR-faber-medium.onnx'),
+                ),
+                const SizedBox(height: 10),
+              ] else
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _voice,
+                        style: TextStyle(color: p.text),
+                        decoration: _input(p, 'Voz',
+                            hint: _provider == VoiceProvider.windows
+                                ? 'Vazio = voz padrão do Windows'
+                                : null),
+                      ),
+                    ),
+                    if (_provider.canList) ...[
+                      const SizedBox(width: 8),
+                      OutlinedButton(
+                        onPressed: _busy ? null : _list,
+                        style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: p.border)),
+                        child: Text('Buscar vozes',
+                            style: TextStyle(color: p.text)),
+                      ),
+                    ],
+                  ],
+                ),
+              _pickList(p, _found, _voice.text,
+                  (v) => setState(() => _voice.text = v)),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: _busy
+                        ? null
+                        : () => _validate() ? _listen(_draft()) : null,
+                    icon: Icon(Icons.volume_up_rounded,
+                        size: 18, color: p.accent),
+                    label: Text('Ouvir teste', style: TextStyle(color: p.text)),
+                    style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: p.border)),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    style: _primary(p),
+                    onPressed: _busy ? null : _add,
+                    child: const Text('Adicionar voz'),
+                  ),
+                ],
+              ),
+              _resultText(_message, _error),
+              if (_provider.needsKey) _keyNotice(p),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

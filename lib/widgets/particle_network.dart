@@ -171,7 +171,8 @@ class _PauseButton extends StatelessWidget {
             child: Icon(
               running ? Icons.pause_rounded : Icons.play_arrow_rounded,
               size: 18,
-              color: dark ? palette.accent.withValues(alpha: 0.8) : palette.accent,
+              color:
+                  dark ? palette.accent.withValues(alpha: 0.8) : palette.accent,
             ),
           ),
         ),

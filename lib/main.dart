@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'ai/discovery.dart';
 import 'app_state.dart';
 import 'settings/settings_dialog.dart';
 import 'widgets/card_board.dart';
@@ -24,7 +25,7 @@ class StephanieApp extends StatelessWidget {
       child: ListenableBuilder(
         listenable: controller,
         builder: (context, _) => MaterialApp(
-          title: 'Stephanie',
+          title: controller.assistantName,
           debugShowCheckedModeBanner: false,
           theme: controller.palette.toThemeData(),
           home: const HomeScreen(),
@@ -34,8 +35,42 @@ class StephanieApp extends StatelessWidget {
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _autoConnect());
+  }
+
+  /// Procura IAs neste computador (chaves em variáveis de ambiente e
+  /// servidores locais) e conecta as novas sozinho.
+  Future<void> _autoConnect() async {
+    final app = AppScope.read(context);
+    if (!app.live || !app.autoConnectAi) return;
+    final found = await discoverAi();
+    if (!mounted) return;
+    final added = app.applyDiscovery(found);
+    if (added.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      width: 520,
+      duration: const Duration(seconds: 6),
+      content: Text(added.length == 1
+          ? 'Conectei automaticamente: ${added.first}'
+          : 'Conectei automaticamente ${added.length} IAs encontradas neste computador.'),
+      action: SnackBarAction(
+        label: 'Ver',
+        onPressed: () => showSettings(context, tab: SettingsTab.modelos),
+      ),
+    ));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +89,7 @@ class HomeScreen extends StatelessWidget {
                   alignment: Alignment.center,
                   children: [
                     Text(
-                      'S.T.E.P.H.A.N.I.E',
+                      app.dottedName,
                       style: TextStyle(
                         color: palette.text,
                         fontSize: 26,
@@ -81,7 +116,7 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(height: 20),
 
               // Base: caixa de texto
-              PromptBar(palette: palette),
+              PromptBar(palette: palette, assistantName: app.assistantName),
             ],
           ),
         ),

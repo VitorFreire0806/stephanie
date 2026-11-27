@@ -38,14 +38,18 @@ class _CardBoardState extends State<CardBoard> {
     });
   }
 
-  Widget _column(AppController app, StephaniePalette p, {required bool isLeft}) {
+  Widget _column(AppController app, StephaniePalette p,
+      {required bool isLeft}) {
     final cards = isLeft ? app.left : app.right;
     // Soltar no espaço livre da coluna coloca o card no fim dela.
     return DragTarget<CardKind>(
       onAcceptWithDetails: (d) => app.moveCard(d.data, toLeft: isLeft),
       builder: (context, candidates, _) {
         if (cards.isEmpty) {
-          return _EmptyColumn(palette: p, active: candidates.isNotEmpty, dragging: _dragging != null);
+          return _EmptyColumn(
+              palette: p,
+              active: candidates.isNotEmpty,
+              dragging: _dragging != null);
         }
         return Column(
           children: [
@@ -59,13 +63,16 @@ class _CardBoardState extends State<CardBoard> {
     );
   }
 
-  Widget _slot(AppController app, StephaniePalette p, CardKind kind, bool isLeft) {
+  Widget _slot(
+      AppController app, StephaniePalette p, CardKind kind, bool isLeft) {
     return DragTarget<CardKind>(
       onWillAcceptWithDetails: (d) => d.data != kind,
-      onAcceptWithDetails: (d) => app.moveCard(d.data, toLeft: isLeft, onto: kind),
+      onAcceptWithDetails: (d) =>
+          app.moveCard(d.data, toLeft: isLeft, onto: kind),
       builder: (context, candidates, _) => LayoutBuilder(
         builder: (context, box) => DashboardCard(
           kind: kind,
+          title: kind.titleFor(app.assistantName),
           palette: p,
           size: box.biggest,
           highlighted: candidates.isNotEmpty,
@@ -81,7 +88,8 @@ class _CardBoardState extends State<CardBoard> {
 }
 
 class _EmptyColumn extends StatelessWidget {
-  const _EmptyColumn({required this.palette, required this.active, required this.dragging});
+  const _EmptyColumn(
+      {required this.palette, required this.active, required this.dragging});
 
   final StephaniePalette palette;
   final bool active;
@@ -93,7 +101,9 @@ class _EmptyColumn extends StatelessWidget {
       duration: const Duration(milliseconds: 150),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(20),
-        color: active ? palette.accent.withValues(alpha: 0.06) : Colors.transparent,
+        color: active
+            ? palette.accent.withValues(alpha: 0.06)
+            : Colors.transparent,
         border: Border.all(
           color: active
               ? palette.accent.withValues(alpha: 0.6)
@@ -103,7 +113,9 @@ class _EmptyColumn extends StatelessWidget {
       alignment: Alignment.center,
       padding: const EdgeInsets.all(20),
       child: Text(
-        dragging ? 'Solte o card aqui' : 'Sem cards.\nArraste um card para cá ou\nrestaure em Configurações.',
+        dragging
+            ? 'Solte o card aqui'
+            : 'Sem cards.\nArraste um card para cá ou\nrestaure em Configurações.',
         textAlign: TextAlign.center,
         style: TextStyle(color: palette.mutedText, fontSize: 12, height: 1.4),
       ),
@@ -116,6 +128,7 @@ class DashboardCard extends StatefulWidget {
   const DashboardCard({
     super.key,
     required this.kind,
+    required this.title,
     required this.palette,
     required this.size,
     required this.child,
@@ -127,6 +140,7 @@ class DashboardCard extends StatefulWidget {
   });
 
   final CardKind kind;
+  final String title;
   final StephaniePalette palette;
   final Size size;
   final Widget child;
@@ -148,13 +162,14 @@ class _DashboardCardState extends State<DashboardCard> {
     return Row(
       children: [
         Icon(Icons.drag_indicator_rounded,
-            size: 16, color: p.mutedText.withValues(alpha: _hover ? 0.9 : 0.35)),
+            size: 16,
+            color: p.mutedText.withValues(alpha: _hover ? 0.9 : 0.35)),
         const SizedBox(width: 4),
         Icon(widget.kind.icon, size: 15, color: p.accent),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            widget.kind.title.toUpperCase(),
+            widget.title.toUpperCase(),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -171,13 +186,14 @@ class _DashboardCardState extends State<DashboardCard> {
             duration: const Duration(milliseconds: 120),
             child: Semantics(
               button: true,
-              label: 'Excluir card ${widget.kind.title}',
+              label: 'Excluir card ${widget.title}',
               child: InkWell(
                 onTap: widget.onClose,
                 borderRadius: BorderRadius.circular(8),
                 child: Padding(
                   padding: const EdgeInsets.all(3),
-                  child: Icon(Icons.close_rounded, size: 16, color: p.mutedText),
+                  child:
+                      Icon(Icons.close_rounded, size: 16, color: p.mutedText),
                 ),
               ),
             ),
@@ -197,7 +213,12 @@ class _DashboardCardState extends State<DashboardCard> {
         width: hl ? 1.5 : 1,
       ),
       boxShadow: lifted
-          ? [BoxShadow(color: Colors.black.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10))]
+          ? [
+              BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.35),
+                  blurRadius: 24,
+                  offset: const Offset(0, 10))
+            ]
           : null,
     );
   }

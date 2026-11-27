@@ -115,13 +115,14 @@ typedef _GetDiskFreeD = int Function(
 class _WindowsMonitor implements SystemMonitor {
   _WindowsMonitor() {
     final k32 = DynamicLibrary.open('kernel32.dll');
-    _getSystemTimes =
-        k32.lookupFunction<_GetSystemTimesC, _GetSystemTimesD>('GetSystemTimes');
+    _getSystemTimes = k32
+        .lookupFunction<_GetSystemTimesC, _GetSystemTimesD>('GetSystemTimes');
     _memStatus = k32.lookupFunction<Int32 Function(Pointer<_MemoryStatusEx>),
         int Function(Pointer<_MemoryStatusEx>)>('GlobalMemoryStatusEx');
     _diskFree =
         k32.lookupFunction<_GetDiskFreeC, _GetDiskFreeD>('GetDiskFreeSpaceExW');
-    _tick = k32.lookupFunction<Uint64 Function(), int Function()>('GetTickCount64');
+    _tick =
+        k32.lookupFunction<Uint64 Function(), int Function()>('GetTickCount64');
     _power = k32.lookupFunction<Int32 Function(Pointer<_PowerStatus>),
         int Function(Pointer<_PowerStatus>)>('GetSystemPowerStatus');
     _loadStatic();
@@ -194,7 +195,9 @@ $t = Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperatur
     return using((arena) {
       // CPU: diferença entre duas leituras de GetSystemTimes.
       double? cpu;
-      final idle = arena<_FileTime>(), kernel = arena<_FileTime>(), user = arena<_FileTime>();
+      final idle = arena<_FileTime>(),
+          kernel = arena<_FileTime>(),
+          user = arena<_FileTime>();
       if (_getSystemTimes(idle, kernel, user) != 0) {
         final i = idle.ref.value, total = kernel.ref.value + user.ref.value;
         if (_prevIdle != null && total > _prevTotal!) {
@@ -213,9 +216,13 @@ $t = Get-CimInstance -Namespace root/wmi -ClassName MSAcpi_ThermalZoneTemperatur
         memUsed = memTotal - mem.ref.availPhys;
       }
 
-      final free = arena<Uint64>(), total = arena<Uint64>(), totalFree = arena<Uint64>();
+      final free = arena<Uint64>(),
+          total = arena<Uint64>(),
+          totalFree = arena<Uint64>();
       int? diskTotal, diskUsed;
-      if (_diskFree(_drive.toNativeUtf16(allocator: arena), free, total, totalFree) != 0) {
+      if (_diskFree(
+              _drive.toNativeUtf16(allocator: arena), free, total, totalFree) !=
+          0) {
         diskTotal = total.value;
         diskUsed = total.value - totalFree.value;
       }
@@ -284,7 +291,12 @@ class _LinuxMonitor implements SystemMonitor {
     double? cpu;
     final stat = (await _read('/proc/stat'))?.split('\n').first;
     if (stat != null && stat.startsWith('cpu ')) {
-      final v = stat.split(RegExp(r'\s+')).skip(1).where((e) => e.isNotEmpty).map(int.parse).toList();
+      final v = stat
+          .split(RegExp(r'\s+'))
+          .skip(1)
+          .where((e) => e.isNotEmpty)
+          .map(int.parse)
+          .toList();
       final idle = v[3] + (v.length > 4 ? v[4] : 0);
       final total = v.fold<int>(0, (a, b) => a + b);
       if (_prevIdle != null && total > _prevTotal!) {
@@ -299,7 +311,8 @@ class _LinuxMonitor implements SystemMonitor {
     final mem = await _read('/proc/meminfo');
     if (mem != null) {
       int? kb(String k) => int.tryParse(
-          RegExp('^$k:\\s+(\\d+)', multiLine: true).firstMatch(mem)?.group(1) ?? '');
+          RegExp('^$k:\\s+(\\d+)', multiLine: true).firstMatch(mem)?.group(1) ??
+              '');
       final t = kb('MemTotal'), a = kb('MemAvailable');
       if (t != null && a != null) {
         memTotal = t * 1024;
@@ -310,27 +323,32 @@ class _LinuxMonitor implements SystemMonitor {
     int? diskTotal, diskUsed;
     try {
       final df = await Process.run('df', ['-kP', '/']);
-      final parts = (df.stdout as String).trim().split('\n').last.split(RegExp(r'\s+'));
+      final parts =
+          (df.stdout as String).trim().split('\n').last.split(RegExp(r'\s+'));
       diskTotal = int.parse(parts[1]) * 1024;
       diskUsed = int.parse(parts[2]) * 1024;
     } catch (_) {}
 
     double? temp;
-    final t = int.tryParse((await _read('/sys/class/thermal/thermal_zone0/temp'))?.trim() ?? '');
+    final t = int.tryParse(
+        (await _read('/sys/class/thermal/thermal_zone0/temp'))?.trim() ?? '');
     if (t != null) temp = t / 1000;
 
     int? battery;
     bool? charging;
     for (final b in ['BAT0', 'BAT1', 'battery']) {
-      final cap = int.tryParse((await _read('/sys/class/power_supply/$b/capacity'))?.trim() ?? '');
+      final cap = int.tryParse(
+          (await _read('/sys/class/power_supply/$b/capacity'))?.trim() ?? '');
       if (cap != null) {
         battery = cap;
-        charging = (await _read('/sys/class/power_supply/$b/status'))?.trim() == 'Charging';
+        charging = (await _read('/sys/class/power_supply/$b/status'))?.trim() ==
+            'Charging';
         break;
       }
     }
 
-    final up = double.tryParse((await _read('/proc/uptime'))?.split(' ').first ?? '');
+    final up =
+        double.tryParse((await _read('/proc/uptime'))?.split(' ').first ?? '');
 
     return PcSnapshot(
       machine: Platform.localHostname,

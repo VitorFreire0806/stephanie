@@ -50,6 +50,14 @@ class _StatusCardState extends State<StatusCard> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final p = app.palette;
+    final model = app.activeModel, voice = app.activeVoice;
+    final (pillText, pillTone) = model == null
+        ? ('IA não conectada', PillTone.warn)
+        : switch (model.lastOk) {
+            true => ('IA conectada', PillTone.ok),
+            false => ('IA com erro', PillTone.bad),
+            null => ('IA não testada', PillTone.neutral),
+          };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -61,11 +69,17 @@ class _StatusCardState extends State<StatusCard> {
             Text('Pronta',
                 style: TextStyle(
                     color: p.text, fontSize: 22, fontWeight: FontWeight.w600)),
-            StatusPill('IA não conectada', tone: PillTone.warn, palette: p),
+            StatusPill(pillText, tone: pillTone, palette: p),
           ],
         ),
         const SizedBox(height: 8),
-        KeyValue('Voz', 'Francisca · pt-BR', palette: p),
+        KeyValue('Modelo', model?.model ?? 'nenhum', palette: p),
+        KeyValue(
+            'Voz',
+            voice == null
+                ? 'nenhuma'
+                : (voice.summary.isEmpty ? voice.name : voice.summary),
+            palette: p),
         KeyValue('Microfone', '',
             palette: p,
             trailing:

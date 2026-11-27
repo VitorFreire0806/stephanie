@@ -20,16 +20,22 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
   - **Agenda de hoje:** compromissos de Google Agenda, Outlook, iCloud ou qualquer agenda com link .ics.
   - **Tarefas:** lista simples, salva no computador.
   - **Ações rápidas:** atalhos que ainda vão ganhar função.
+- **Modelos de IA:** Claude (Anthropic), GPT (OpenAI), Gemini (Google), Grok (xAI), Ollama local e qualquer servidor compatível com a API da OpenAI (LM Studio, llama.cpp, vLLM, Groq, OpenRouter…). Cada modelo é testado ao conectar, e o marcado como ativo aparece no card de status.
+  - **Busca automática:** ao abrir, o app procura chaves de API já configuradas nas variáveis de ambiente (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY`) e IAs rodando no computador (Ollama, LM Studio, Jan, llama.cpp, vLLM, KoboldCpp, text-generation-webui, GPT4All). O que responder é conectado sozinho. A chave fica na variável de ambiente e não é copiada para o arquivo de configurações. O que o usuário remover não volta sozinho, e a conexão automática pode ser desligada.
+- **Vozes:** vozes do Windows e do Piper, que funcionam sem internet (o Piper é baixado pelo usuário), e vozes da nuvem da OpenAI, da ElevenLabs e do Azure (como a Francisca, `pt-BR-FranciscaNeural`). Cada voz pode ser ouvida antes de usar.
+- **Nome da assistente:** muda em Configurações > Geral. O padrão é Stephanie.
 - **Caixa de texto** na base, para as futuras conversas com a Stephanie. Por enquanto nada é enviado.
 - **Quatro temas:** claro, escuro limão (`#C5FF3D`), escuro vermelho (`#FF1E24`) e azul royal (`#2F6BFF`).
 - **Configurações** (engrenagem ao lado dos temas):
+  - **Geral:** nome da assistente.
+  - **Modelos de IA** e **Vozes:** conectar, testar e escolher qual está em uso.
   - **Agendas:** conectar várias agendas.
   - **Servidores:** adicionar servidores.
   - **Serviços:** o que vem a seguir (modelo de IA, GitHub, e-mail, WhatsApp, Instagram, webhooks).
   - **Cards:** mostrar de novo os cards excluídos e restaurar a disposição padrão.
   - **Versão:** versão instalada, busca de atualizações no GitHub e histórico de versões.
 
-As configurações ficam salvas só no computador de cada pessoa: `%APPDATA%\TechLab\Stephanie\settings.json` no Windows e `~/.config/stephanie/settings.json` no Linux.
+As chaves de API ficam criptografadas com a proteção de dados do Windows (DPAPI): só o mesmo usuário, no mesmo computador, consegue abrir. As configurações ficam salvas só no computador de cada pessoa: `%APPDATA%\TechLab\Stephanie\settings.json` no Windows e `~/.config/stephanie/settings.json` no Linux.
 
 ### Agente para servidores
 
@@ -76,9 +82,12 @@ lib/
   app_state.dart                configurações salvas (tema, cards, servidores, agendas, tarefas)
   theme.dart                    paletas dos quatro temas
   cards/cards.dart              conteúdo dos seis cards
-  settings/settings_dialog.dart tela de configurações
+  settings/                     tela de configurações (ai_tabs.dart: Geral, Modelos e Vozes)
   system/system_monitor.dart    sensores do computador (Windows e Linux)
   services/                     servidores, agendas .ics e verificação de versão
+  ai/                           conexão com os modelos de IA (nuvem e locais)
+  voice/voices.dart             vozes locais e da nuvem
+  system/secret_store.dart      criptografia das chaves de API
   widgets/
     card_board.dart             colunas de cards com arrastar e excluir
     particle_network.dart       rede de partículas 3D (simulação e desenho)

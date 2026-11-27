@@ -5,19 +5,26 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'ai/ai_models.dart';
+import 'ai/discovery.dart';
+import 'system/secret_store.dart';
 import 'theme.dart';
+import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '0.2.0';
+const kAppVersion = '0.3.0';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
+const kDefaultAssistantName = 'Stephanie';
 
 /// Os cards disponíveis na tela.
 enum CardKind { status, pc, server, agenda, tasks, actions }
 
 extension CardKindInfo on CardKind {
-  String get title => switch (this) {
-        CardKind.status => 'Status da Stephanie',
+  String get title => titleFor(kDefaultAssistantName);
+
+  String titleFor(String assistant) => switch (this) {
+        CardKind.status => 'Status da $assistant',
         CardKind.pc => 'Este computador',
         CardKind.server => 'Servidores',
         CardKind.agenda => 'Agenda de hoje',
@@ -171,6 +178,42 @@ class AppController extends ChangeNotifier {
   List<ServerConfig> servers = [];
   List<CalendarSource> calendars = [];
   List<TaskItem> tasks = [];
+  List<AiModelConfig> models = [];
+  List<VoiceConfig> voices = [];
+  String? activeModelId;
+
+  /// Conecta sozinho as IAs encontradas neste computador ao abrir o app.
+  bool autoConnectAi = true;
+
+  /// Origens que o usuário removeu: a busca automática não as traz de volta.
+  Set<String> dismissedSources = {};
+  String? activeVoiceId;
+
+  /// Nome mostrado no título e nos textos. O padrão é Stephanie.
+  String assistantName = kDefaultAssistantName;
+
+  /// "STEPHANIE" vira "S.T.E.P.H.A.N.I.E".
+  String get dottedName => assistantName
+      .trim()
+      .toUpperCase()
+      .replaceAll(RegExp(r'\s+'), ' ')
+      .split('')
+      .where((c) => c != ' ')
+      .join('.');
+
+  AiModelConfig? get activeModel {
+    for (final m in models) {
+      if (m.id == activeModelId) return m;
+    }
+    return null;
+  }
+
+  VoiceConfig? get activeVoice {
+    for (final v in voices) {
+      if (v.id == activeVoiceId) return v;
+    }
+    return null;
+  }
 
   final DateTime startedAt = DateTime.now();
 
@@ -228,6 +271,23 @@ class AppController extends ChangeNotifier {
         for (final t in (j['tasks'] as List? ?? const []))
           TaskItem.fromJson(t as Map<String, dynamic>),
       ];
+      models = [
+        for (final m in (j['models'] as List? ?? const []))
+          AiModelConfig.fromJson(m as Map<String, dynamic>, SecretStore.reveal),
+      ];
+      voices = [
+        for (final v in (j['voices'] as List? ?? const []))
+          VoiceConfig.fromJson(v as Map<String, dynamic>, SecretStore.reveal),
+      ];
+      activeModelId = j['activeModel'] as String?;
+      autoConnectAi = j['autoConnectAi'] as bool? ?? true;
+      dismissedSources = {
+        for (final d in (j['dismissedSources'] as List? ?? const []))
+          d as String,
+      };
+      activeVoiceId = j['activeVoice'] as String?;
+      final name = (j['assistantName'] as String? ?? '').trim();
+      assistantName = name.isEmpty ? kDefaultAssistantName : name;
       notifyListeners();
     } catch (e) {
       debugPrint('Stephanie: não foi possível ler as configurações: $e');
@@ -242,6 +302,13 @@ class AppController extends ChangeNotifier {
         'servers': [for (final s in servers) s.toJson()],
         'calendars': [for (final c in calendars) c.toJson()],
         'tasks': [for (final t in tasks) t.toJson()],
+        'assistantName': assistantName,
+        'activeModel': activeModelId,
+        'autoConnectAi': autoConnectAi,
+        'dismissedSources': dismissedSources.toList(),
+        'activeVoice': activeVoiceId,
+        'models': [for (final m in models) m.toJson(SecretStore.protect)],
+        'voices': [for (final v in voices) v.toJson(SecretStore.protect)],
       };
 
   Timer? _saveTimer;
@@ -325,6 +392,100 @@ class AppController extends ChangeNotifier {
 
   void removeCalendar(String id) {
     calendars.removeWhere((c) => c.id == id);
+    _changed();
+  }
+
+  // ---- Nome
+  void setAssistantName(String name) {
+    final n = name.trim();
+    assistantName = n.isEmpty ? kDefaultAssistantName : n;
+    _changed();
+  }
+
+  // ---- Modelos de IA
+  void addModel(AiModelConfig m) {
+    models.add(m);
+    activeModelId ??= m.id;
+    _changed();
+  }
+
+  void removeModel(String id) {
+    for (final m in models) {
+      if (m.id == id && m.sourceId != null) dismissedSources.add(m.sourceId!);
+    }
+    models.removeWhere((m) => m.id == id);
+    if (activeModelId == id) {
+      activeModelId = models.isEmpty ? null : models.first.id;
+    }
+    _changed();
+  }
+
+  void setAutoConnectAi(bool v) {
+    autoConnectAi = v;
+    _changed();
+  }
+
+  bool hasSource(String sourceId) => models.any((m) => m.sourceId == sourceId);
+
+  /// Adiciona as IAs encontradas que estão prontas e ainda não estão na lista.
+  /// Devolve os nomes das que foram conectadas agora.
+  List<String> applyDiscovery(List<DiscoveredAi> found,
+      {bool includeDismissed = false}) {
+    final added = <AiModelConfig>[];
+    for (final d in found) {
+      if (!d.ready || hasSource(d.sourceId)) continue;
+      if (!includeDismissed && dismissedSources.contains(d.sourceId)) continue;
+      final cfg = d.toConfig();
+      models.add(cfg);
+      added.add(cfg);
+    }
+    if (activeModel == null && models.isNotEmpty) {
+      final sorted = [...models]..sort((a, b) =>
+          providerRank(a.provider).compareTo(providerRank(b.provider)));
+      activeModelId = sorted.first.id;
+    }
+    if (added.isNotEmpty) _changed();
+    return [for (final m in added) m.name];
+  }
+
+  /// Conecta uma IA encontrada, mesmo que tenha sido removida antes.
+  void connectDiscovered(DiscoveredAi d, {String? model}) {
+    dismissedSources.remove(d.sourceId);
+    final cfg = d.toConfig(model: model);
+    models.add(cfg);
+    activeModelId ??= cfg.id;
+    _changed();
+  }
+
+  void setActiveModel(String id) {
+    activeModelId = id;
+    _changed();
+  }
+
+  void setModelStatus(String id, bool ok) {
+    for (final m in models) {
+      if (m.id == id) m.lastOk = ok;
+    }
+    _changed();
+  }
+
+  // ---- Vozes
+  void addVoice(VoiceConfig v) {
+    voices.add(v);
+    activeVoiceId ??= v.id;
+    _changed();
+  }
+
+  void removeVoice(String id) {
+    voices.removeWhere((v) => v.id == id);
+    if (activeVoiceId == id) {
+      activeVoiceId = voices.isEmpty ? null : voices.first.id;
+    }
+    _changed();
+  }
+
+  void setActiveVoice(String id) {
+    activeVoiceId = id;
     _changed();
   }
 

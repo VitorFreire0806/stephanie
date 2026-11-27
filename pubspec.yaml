@@ -1,7 +1,7 @@
 name: stephanie
 description: "Stephanie — a IA da Tech Lab Development."
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.5.0

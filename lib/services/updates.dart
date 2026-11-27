@@ -5,11 +5,24 @@ import '../app_state.dart';
 
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
-  ('0.2.0', 'Cards com dados reais (status, computador, servidores, agenda, '
-      'tarefas e ações), arrastar e excluir cards, tema azul royal e '
-      'tela de configurações.'),
-  ('0.1.0', 'Estrutura inicial: título, rede de partículas 3D, cards vazios, '
-      'caixa de texto e três temas.'),
+  (
+    '0.3.0',
+    'Modelos de IA (Claude, GPT, Gemini, Grok, Ollama e servidores locais compatíveis) '
+        'com busca e conexão automática do que já existe no computador, '
+        'vozes (Windows, Piper, OpenAI, ElevenLabs e Azure), nome da assistente '
+        'personalizável e chaves de API criptografadas.'
+  ),
+  (
+    '0.2.0',
+    'Cards com dados reais (status, computador, servidores, agenda, '
+        'tarefas e ações), arrastar e excluir cards, tema azul royal e '
+        'tela de configurações.'
+  ),
+  (
+    '0.1.0',
+    'Estrutura inicial: título, rede de partículas 3D, cards vazios, '
+        'caixa de texto e três temas.'
+  ),
 ];
 
 class UpdateInfo {
@@ -34,7 +47,8 @@ Future<UpdateInfo> checkForUpdates() async {
     final resp = await req.close().timeout(const Duration(seconds: 12));
     final body = await resp.transform(utf8.decoder).join();
     if (resp.statusCode == 404) {
-      return const UpdateInfo(error: 'Ainda não há versões publicadas no GitHub.');
+      return const UpdateInfo(
+          error: 'Ainda não há versões publicadas no GitHub.');
     }
     if (resp.statusCode != 200) {
       return UpdateInfo(error: 'GitHub respondeu ${resp.statusCode}.');

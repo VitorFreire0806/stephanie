@@ -29,6 +29,9 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
   - **Ciclo de conversa:** enquanto ela pensa e fala, o microfone pausa e depois volta a ouvir.
   - **Voz:** sem voz escolhida, ela usa a voz padrão do Windows.
   - **Configuração:** em Configurações > Vozes > Reconhecimento de fala, com o botão "Testar microfone".
+  - **Transcrição local com um clique:** o botão "Instalar" baixa o whisper.cpp oficial e um modelo (141 MB ou 465 MB) para a pasta da Stephanie. Depois disso, o modo automático usa essa transcrição primeiro.
+  - **Fala do Windows:** em programas de desktop, o ditado do Windows pode cancelar a escuta sozinho ("UserCanceled"), mesmo com o reconhecimento de fala online ligado. Por isso a transcrição local é a recomendada.
+  - **Erros:** os erros do microfone e da voz aparecem como aviso na tela.
 - **Baixar modelos:** em Configurações > Baixar modelos, uma loja de modelos que rodam no próprio computador, pelo Ollama.
   - **Catálogo:** mostra tamanho e memória necessária, e marca o que cabe neste PC.
   - **Download:** com barra de progresso e opção de cancelar.

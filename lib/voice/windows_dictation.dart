@@ -68,7 +68,33 @@ class WindowsDictation {
   }
 
   /// Ouve uma única frase (para o botão "Testar microfone").
+  /// Página das configurações do Windows onde se liga o reconhecimento online.
+  static const privacySettingsUrl = 'ms-settings:privacy-speech';
+
+  /// Mensagem usada quando falta ligar o reconhecimento de fala online.
+  static const privacyMessage =
+      'Para a fala do Windows ouvir você, ligue "Reconhecimento de fala online" em '
+      'Configurações do Windows > Privacidade e segurança > Fala.';
+
+  /// O ditado livre do Windows só funciona com o reconhecimento de fala
+  /// online aceito. Lê a mesma chave que a tela de privacidade grava.
+  static bool onlineSpeechAccepted() {
+    if (!Platform.isWindows) return false;
+    try {
+      final r = Process.runSync('reg', [
+        'query',
+        r'HKCU\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy',
+        '/v',
+        'HasAccepted',
+      ]);
+      return r.exitCode == 0 && (r.stdout as String).contains('0x1');
+    } catch (_) {
+      return true; // na dúvida, deixa tentar: o erro aparece se falhar
+    }
+  }
+
   static Future<String> listenOnce({String language = 'pt-BR'}) async {
+    if (!onlineSpeechAccepted()) throw StateError(privacyMessage);
     final r = await Process.run(
       'powershell',
       [
@@ -92,15 +118,16 @@ class WindowsDictation {
   /// Transforma o código de erro do Windows numa frase útil.
   static String explain(String err) {
     final e = err.toLowerCase();
-    if (e.contains('80045509') || e.contains('privacy')) {
-      return 'O Windows pede para ativar o reconhecimento de fala online: Configurações do '
-          'Windows > Privacidade e segurança > Fala > Reconhecimento de fala online.';
-    }
+    if (e.contains('80045509') || e.contains('privacy')) return privacyMessage;
     if (e.contains('language') ||
         e.contains('8004503a') ||
         e.contains('idioma')) {
       return 'O idioma de fala não está instalado: Configurações do Windows > Hora e idioma > '
           'Fala > Adicionar o pacote de fala do português.';
+    }
+    if (e.contains('usercanceled') || e.contains('canceled')) {
+      return 'A fala do Windows cancelou a escuta: neste PC ela não funciona para este tipo de app. '
+          'Instale a transcrição local em Configurações > Vozes > Reconhecimento de fala.';
     }
     if (e.contains('80070005') || e.contains('access')) {
       return 'O Windows bloqueou o microfone: Configurações > Privacidade e segurança > Microfone.';

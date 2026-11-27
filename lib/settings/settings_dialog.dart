@@ -19,6 +19,7 @@ import '../voice/mic_recorder.dart';
 import '../voice/speech_to_text.dart';
 import '../voice/voice_loop.dart';
 import '../voice/voices.dart';
+import '../voice/whisper_installer.dart';
 import '../voice/windows_dictation.dart';
 import '../widgets/panels.dart';
 

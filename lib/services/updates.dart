@@ -6,6 +6,12 @@ import '../app_state.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '0.8.1',
+    'Microfone: instalação da transcrição local (whisper.cpp) com um clique, usada '
+        'automaticamente. Erros do microfone e da voz agora aparecem na tela, com atalho para '
+        'as configurações de privacidade de fala do Windows.'
+  ),
+  (
     '0.8.0',
     'Loja de modelos: baixa modelos de IA locais pelo Ollama com barra de progresso, mostra o '
         'que cabe na memória do PC, conecta o modelo sozinho e instala o próprio Ollama pelo winget.'

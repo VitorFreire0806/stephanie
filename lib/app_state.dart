@@ -13,10 +13,11 @@ import 'system/secret_store.dart';
 import 'theme.dart';
 import 'voice/speech_to_text.dart';
 import 'voice/voice_loop.dart';
+import 'voice/whisper_installer.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '0.8.0';
+const kAppVersion = '0.8.1';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
@@ -327,6 +328,9 @@ class AppController extends ChangeNotifier {
     }
     _changed();
   }
+
+  /// Instala o whisper.cpp para transcrever no próprio computador.
+  final whisper = WhisperInstaller();
 
   /// Microfone → transcrição → conversa.
   late final VoiceLoop voice = VoiceLoop(
@@ -686,6 +690,7 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    whisper.dispose();
     ollama.dispose();
     voice.dispose();
     chat.dispose();
@@ -712,7 +717,9 @@ class AppScope extends InheritedNotifier<AppController> {
 /// Abre um link no navegador padrão, sem depender de plugins.
 Future<void> openUrl(String url) async {
   try {
-    if (Platform.isWindows) {
+    if (Platform.isWindows && url.startsWith('ms-settings:')) {
+      await Process.start('explorer', [url]);
+    } else if (Platform.isWindows) {
       await Process.start('rundll32', ['url.dll,FileProtocolHandler', url]);
     } else if (Platform.isMacOS) {
       await Process.start('open', [url]);

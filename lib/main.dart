@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'ai/discovery.dart';
 import 'app_state.dart';
 import 'settings/settings_dialog.dart';
+import 'voice/windows_dictation.dart';
 import 'widgets/card_board.dart';
 import 'widgets/panels.dart';
 
@@ -43,10 +44,35 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  AppController? _app;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _autoConnect());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _autoConnect();
+      // Erros do microfone e da voz viram aviso na tela.
+      _app = AppScope.read(context)
+        ..voice.error.addListener(_onVoiceError)
+        ..chat.voiceError.addListener(_onSpeakError);
+    });
+  }
+
+  @override
+  void dispose() {
+    _app?.voice.error.removeListener(_onVoiceError);
+    _app?.chat.voiceError.removeListener(_onSpeakError);
+    super.dispose();
+  }
+
+  void _onVoiceError() {
+    final m = _app?.voice.error.value;
+    if (m != null && mounted) _notify(m, openVoices: true);
+  }
+
+  void _onSpeakError() {
+    final m = _app?.chat.voiceError.value;
+    if (m != null && mounted) _notify(m, openVoices: true);
   }
 
   /// Procura IAs neste computador (chaves em variáveis de ambiente e
@@ -73,18 +99,27 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _notify(String message, {bool openVoices = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      width: 560,
-      duration: const Duration(seconds: 7),
-      content: Text(message),
-      action: openVoices
-          ? SnackBarAction(
-              label: 'Configurar',
-              onPressed: () => showSettings(context, tab: SettingsTab.vozes),
-            )
-          : null,
-    ));
+    final privacy = message == WindowsDictation.privacyMessage;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        behavior: SnackBarBehavior.floating,
+        width: 600,
+        duration: Duration(seconds: privacy ? 12 : 7),
+        content: Text(message),
+        action: privacy
+            ? SnackBarAction(
+                label: 'Abrir no Windows',
+                onPressed: () => openUrl(WindowsDictation.privacySettingsUrl),
+              )
+            : openVoices
+                ? SnackBarAction(
+                    label: 'Configurar',
+                    onPressed: () =>
+                        showSettings(context, tab: SettingsTab.vozes),
+                  )
+                : null,
+      ));
   }
 
   @override

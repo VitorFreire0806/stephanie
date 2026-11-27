@@ -30,6 +30,9 @@ class VoiceLoop extends ChangeNotifier {
   /// O que está acontecendo, em palavras ("Ouvindo…", "Transcrevendo…").
   final status = ValueNotifier<String?>(null);
 
+  /// Último erro, para a tela mostrar um aviso (o microfone desliga junto).
+  final error = ValueNotifier<String?>(null);
+
   MicRecorder? _rec;
   WindowsDictation? _dictation;
   SttEngine? _engine;
@@ -73,6 +76,10 @@ class VoiceLoop extends ChangeNotifier {
 
   /// Fala do Windows: o próprio Windows ouve e devolve o texto pronto.
   String? _startDictation(SttEngine engine) {
+    if (!WindowsDictation.onlineSpeechAccepted()) {
+      _engine = null;
+      return WindowsDictation.privacyMessage;
+    }
     final d = WindowsDictation(
       language: engine.language,
       onListening: () {
@@ -91,7 +98,8 @@ class VoiceLoop extends ChangeNotifier {
       },
       onError: (m) {
         _dictation = null;
-        status.value = m;
+        status.value = null;
+        error.value = m;
         notifyListeners();
       },
     );
@@ -99,7 +107,8 @@ class VoiceLoop extends ChangeNotifier {
     status.value = 'Preparando a fala do Windows…';
     d.start().catchError((Object e) {
       _dictation = null;
-      status.value = 'Não consegui iniciar a fala do Windows: $e';
+      status.value = null;
+      error.value = 'Não consegui iniciar a fala do Windows: $e';
       notifyListeners();
     });
     notifyListeners();
@@ -165,6 +174,7 @@ class VoiceLoop extends ChangeNotifier {
   }
 
   void _onError(String message) {
+    error.value = message;
     status.value = message;
     Timer(const Duration(seconds: 5), () {
       if (status.value == message) {
@@ -187,6 +197,7 @@ class VoiceLoop extends ChangeNotifier {
     _dictation?.stop();
     level.dispose();
     status.dispose();
+    error.dispose();
     super.dispose();
   }
 }

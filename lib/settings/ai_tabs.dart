@@ -1005,6 +1005,7 @@ class _SttBoxState extends State<_SttBox> {
   String? _message;
   bool _error = false;
   bool _testing = false;
+  WhisperModelSize _size = WhisperModelSize.base;
 
   @override
   void dispose() {
@@ -1114,6 +1115,98 @@ class _SttBoxState extends State<_SttBox> {
     }
   }
 
+  /// Instala o whisper.cpp pelo próprio app e passa a usá-lo.
+  Future<void> _installLocal(AppController app) async {
+    try {
+      final (exe, model) = await app.whisper.install(_size);
+      _c = _read().copyWith(
+          provider: SttProvider.auto, whisperExe: exe, whisperModel: model);
+      _exe.text = exe;
+      _bin.text = model;
+      app.setStt(_c);
+      _show('Transcrição local instalada. O microfone já pode ser usado.');
+    } catch (_) {
+      _show(app.whisper.error ?? 'Falha na instalação.', error: true);
+    }
+  }
+
+  Widget _localInstallCard(
+      AppController app, StephaniePalette p, SttEngine? engine) {
+    final w = app.whisper;
+    final installed = engine?.provider == SttProvider.whisperLocal;
+    return ListenableBuilder(
+      listenable: w,
+      builder: (context, _) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: p.accent.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.accent.withValues(alpha: 0.25)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.offline_bolt_outlined, size: 18, color: p.accent),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    installed
+                        ? 'Transcrição local instalada: funciona sem internet e sua voz não sai do computador.'
+                        : 'Recomendado: transcrição local (whisper.cpp). Funciona sem internet, '
+                            'sem chave, e sua voz não sai do computador.',
+                    style: TextStyle(color: p.text, fontSize: 12, height: 1.4),
+                  ),
+                ),
+                if (installed)
+                  StatusPill('instalada', tone: PillTone.ok, palette: p),
+              ],
+            ),
+            if (!installed) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _providerChips<WhisperModelSize>(
+                      p: p,
+                      values: WhisperModelSize.values,
+                      selected: _size,
+                      label: (v) => v.label,
+                      onSelected:
+                          w.busy ? (_) {} : (v) => setState(() => _size = v),
+                    ),
+                  ),
+                  FilledButton.icon(
+                    style: _primary(p),
+                    onPressed: w.busy ? null : () => _installLocal(app),
+                    icon: const Icon(Icons.download_rounded, size: 18),
+                    label: Text(w.busy ? 'Instalando…' : 'Instalar'),
+                  ),
+                ],
+              ),
+            ],
+            if (w.busy || (w.status != null && !installed)) ...[
+              const SizedBox(height: 10),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(9),
+                child: LinearProgressIndicator(
+                  value: w.progress,
+                  minHeight: 5,
+                  color: p.accent,
+                  backgroundColor: p.text.withValues(alpha: 0.07),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(w.status ?? '',
+                  style: TextStyle(color: p.mutedText, fontSize: 12)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -1144,6 +1237,41 @@ class _SttBoxState extends State<_SttBox> {
               ),
             ],
           ),
+          const SizedBox(height: 12),
+          _localInstallCard(app, p, engine),
+          // A fala do Windows só ouve com o reconhecimento online ligado.
+          if (engine?.provider == SttProvider.windows &&
+              !WindowsDictation.onlineSpeechAccepted()) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: StephaniePalette.warn.withValues(alpha: 0.1),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.warning_amber_rounded,
+                      size: 18, color: StephaniePalette.warn),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(WindowsDictation.privacyMessage,
+                        style: TextStyle(
+                            color: p.text, fontSize: 12, height: 1.4)),
+                  ),
+                  const SizedBox(width: 8),
+                  OutlinedButton(
+                    onPressed: () =>
+                        openUrl(WindowsDictation.privacySettingsUrl),
+                    style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: p.border)),
+                    child: Text('Abrir no Windows',
+                        style: TextStyle(color: p.text)),
+                  ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           _providerChips<SttProvider>(
             p: p,

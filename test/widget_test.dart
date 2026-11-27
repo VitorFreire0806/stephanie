@@ -19,6 +19,7 @@ import 'package:stephanie/theme.dart';
 import 'package:stephanie/voice/mic_recorder.dart';
 import 'package:stephanie/voice/speech_to_text.dart';
 import 'package:stephanie/voice/voice_loop.dart';
+import 'package:stephanie/voice/voices.dart';
 import 'package:stephanie/widgets/card_board.dart';
 import 'package:stephanie/widgets/chat_history.dart';
 import 'package:stephanie/widgets/chat_overlay.dart';
@@ -377,7 +378,8 @@ void main() {
   test('Motor de transcrição: automático escolhe o que existir', () {
     const auto = SttConfig();
     // Sem chave nem whisper.cpp: no Windows usa a fala do sistema.
-    final fallback = SttEngine.resolve(auto, const [], environment: const {});
+    final fallback = SttEngine.resolve(auto, const [],
+        environment: const {}, installedExe: '', installedModel: '');
     if (Platform.isWindows) {
       expect(fallback!.provider, SttProvider.windows);
       expect(fallback.language, 'pt-BR');
@@ -388,11 +390,13 @@ void main() {
     expect(
         SttEngine.resolve(
             const SttConfig(provider: SttProvider.openai), const [],
-            environment: const {}),
+            environment: const {}, installedExe: '', installedModel: ''),
         isNull);
 
     final viaEnv = SttEngine.resolve(auto, const [],
-        environment: const {'GROQ_API_KEY': 'g'});
+        environment: const {'GROQ_API_KEY': 'g'},
+        installedExe: '',
+        installedModel: '');
     expect(viaEnv!.provider, SttProvider.groq);
 
     final gpt = AiModelConfig(
@@ -404,13 +408,15 @@ void main() {
       apiKey: 'k',
     );
     final viaModel = SttEngine.resolve(auto, [gpt],
-        environment: const {'GROQ_API_KEY': 'g'});
+        environment: const {'GROQ_API_KEY': 'g'},
+        installedExe: '',
+        installedModel: '');
     expect(viaModel!.provider, SttProvider.openai);
     expect(viaModel.apiKey, 'k');
 
     final local = SttEngine.resolve(
         auto.copyWith(whisperExe: 'w.exe', whisperModel: 'm.bin'), [gpt],
-        environment: const {});
+        environment: const {}, installedExe: '', installedModel: '');
     expect(local!.provider, SttProvider.whisperLocal);
   });
 
@@ -535,5 +541,27 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Llama 3.2 3B'), findsOneWidget);
     expect(find.text('Catálogo'.toUpperCase()), findsOneWidget);
+  });
+
+  test('Conversa por voz: se a voz falhar, o erro aparece', () async {
+    final chat = ChatSession(sender: (m, t, s) async => const AiReply('Olá!'));
+    final model = AiModelConfig(
+        id: 'm',
+        name: 'x',
+        provider: AiProvider.ollama,
+        baseUrl: 'http://x',
+        model: 'y');
+    // Piper apontando para arquivos que não existem: a fala falha.
+    final voice = VoiceConfig(
+        id: 'v',
+        name: 'piper',
+        provider: VoiceProvider.piper,
+        piperExe: 'nao.exe',
+        piperModel: 'nao.onnx');
+    await chat.send('Oi',
+        model: model, assistantName: 'Stephanie', voice: voice);
+    expect(chat.messages.last.text, 'Olá!');
+    expect(chat.voiceError.value, contains('piper'));
+    expect(chat.speaking.value, isFalse);
   });
 }

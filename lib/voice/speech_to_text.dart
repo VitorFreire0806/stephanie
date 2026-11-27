@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import '../ai/ai_models.dart';
 import '../ai/http_json.dart';
+import 'whisper_installer.dart';
 
 /// Quem transforma a fala do microfone em texto.
 enum SttProvider { auto, windows, openai, groq, whisperLocal, openaiCompatible }
@@ -134,7 +135,9 @@ class SttEngine {
   /// Escolhe o motor a partir da configuração, dos modelos conectados e das
   /// variáveis de ambiente. Devolve null se não houver nenhum disponível.
   static SttEngine? resolve(SttConfig c, List<AiModelConfig> models,
-      {Map<String, String>? environment}) {
+      {Map<String, String>? environment,
+      String? installedExe,
+      String? installedModel}) {
     final env = environment ?? Platform.environment;
     String keyFrom(AiProvider p, String host, String variable) {
       for (final m in models) {
@@ -147,14 +150,26 @@ class SttEngine {
       return env[variable] ?? '';
     }
 
-    SttEngine? local() => c.whisperExe.isNotEmpty && c.whisperModel.isNotEmpty
-        ? SttEngine(
-            provider: SttProvider.whisperLocal,
-            description: 'whisper.cpp local',
-            whisperExe: c.whisperExe,
-            whisperModel: c.whisperModel,
-            language: c.language)
-        : null;
+    SttEngine? local() {
+      // Caminhos digitados ou o whisper.cpp instalado pelo próprio app.
+      final exe = c.whisperExe.isNotEmpty
+          ? c.whisperExe
+          : (installedExe ?? WhisperInstaller.findExe());
+      final model = c.whisperModel.isNotEmpty
+          ? c.whisperModel
+          : (installedModel ??
+              WhisperInstaller.findModel(WhisperModelSize.small) ??
+              WhisperInstaller.findModel(WhisperModelSize.base));
+      return exe != null && model != null && exe.isNotEmpty && model.isNotEmpty
+          ? SttEngine(
+              provider: SttProvider.whisperLocal,
+              description: 'whisper.cpp local',
+              whisperExe: exe,
+              whisperModel: model,
+              language: c.language)
+          : null;
+    }
+
     SttEngine? openai() {
       final k = c.apiKey.isNotEmpty && c.provider == SttProvider.openai
           ? c.apiKey

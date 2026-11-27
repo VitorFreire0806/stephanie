@@ -35,6 +35,9 @@ class ChatSession extends ChangeNotifier {
   /// true enquanto a resposta está sendo falada.
   final speaking = ValueNotifier<bool>(false);
 
+  /// Erro da última tentativa de falar (a tela mostra um aviso).
+  final voiceError = ValueNotifier<String?>(null);
+
   static Future<AiReply> _defaultSender(
           AiModelConfig m, List<ChatTurn> turns, String system) =>
       AiClient(m).chat(turns, system: system);
@@ -81,8 +84,10 @@ class ChatSession extends ChangeNotifier {
         speaking.value = true;
         try {
           await VoiceEngine(voice).speak(speakable(answer));
-        } catch (_) {
+        } catch (e) {
           // Sem voz não impede a conversa: a resposta já está na tela.
+          voiceError.value =
+              'Não consegui falar a resposta: ${e is HttpFailure ? e.message : e}';
         } finally {
           speaking.value = false;
         }
@@ -127,6 +132,7 @@ class ChatSession extends ChangeNotifier {
   void dispose() {
     thinking.dispose();
     speaking.dispose();
+    voiceError.dispose();
     super.dispose();
   }
 }

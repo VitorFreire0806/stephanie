@@ -42,6 +42,7 @@ Future<HttpResult> httpRequest(
   Map<String, String> headers = const {},
   Object? jsonBody,
   String? rawBody,
+  List<int>? bytesBody,
   Duration timeout = const Duration(seconds: 60),
   Duration connectTimeout = const Duration(seconds: 10),
 }) async {
@@ -56,6 +57,9 @@ Future<HttpResult> httpRequest(
       req.add(utf8.encode(jsonEncode(jsonBody)));
     } else if (rawBody != null) {
       req.add(utf8.encode(rawBody));
+    } else if (bytesBody != null) {
+      req.contentLength = bytesBody.length;
+      req.add(bytesBody);
     }
     final resp = await req.close().timeout(timeout);
     final builder = BytesBuilder(copy: false);

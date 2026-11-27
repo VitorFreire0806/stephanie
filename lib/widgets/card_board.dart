@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../cards/cards.dart';
 import '../theme.dart';
+import 'chat_history.dart';
+import 'chat_overlay.dart';
 import 'particle_network.dart';
 
 /// Colunas de cards nas laterais e a rede no centro.
@@ -17,20 +19,68 @@ class CardBoard extends StatefulWidget {
 class _CardBoardState extends State<CardBoard> {
   CardKind? _dragging;
 
+  /// O histórico continua montado enquanto a animação de fechar acontece.
+  bool _historyMounted = false;
+
   void _setDragging(CardKind? k) => setState(() => _dragging = k);
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final p = app.palette;
+    if (app.showHistory) _historyMounted = true;
     return LayoutBuilder(builder: (context, c) {
       final side = (c.maxWidth * 0.2).clamp(200.0, 320.0);
+      final historyWidth = (c.maxWidth * 0.2).clamp(240.0, 360.0);
       return Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(width: side, child: _column(app, p, isLeft: true)),
           const SizedBox(width: 20),
-          Expanded(child: ParticleNetwork(palette: p)),
+          Expanded(
+            child: ParticleNetwork(
+              palette: p,
+              excited: app.chat.thinking,
+              overlay: const ChatOverlay(),
+              actions: [
+                NetworkButton(
+                  icon: Icons.history_rounded,
+                  label: app.showHistory
+                      ? 'Esconder histórico'
+                      : 'Mostrar histórico',
+                  palette: p,
+                  active: app.showHistory,
+                  onPressed: app.toggleHistory,
+                ),
+              ],
+            ),
+          ),
+          // Histórico: abre e fecha ajustando a largura; a rede se redimensiona junto.
+          AnimatedContainer(
+            duration: MediaQuery.disableAnimationsOf(context)
+                ? Duration.zero
+                : const Duration(milliseconds: 280),
+            curve: Curves.easeOutCubic,
+            width: app.showHistory ? historyWidth + 20 : 0,
+            onEnd: () {
+              if (!app.showHistory && _historyMounted) {
+                setState(() => _historyMounted = false);
+              }
+            },
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.centerLeft,
+                minWidth: historyWidth + 20,
+                maxWidth: historyWidth + 20,
+                child: Padding(
+                  padding: const EdgeInsets.only(left: 20),
+                  child: app.showHistory || _historyMounted
+                      ? const ChatHistoryPanel()
+                      : null,
+                ),
+              ),
+            ),
+          ),
           const SizedBox(width: 20),
           SizedBox(width: side, child: _column(app, p, isLeft: false)),
         ],

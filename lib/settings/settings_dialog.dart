@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_models.dart';
@@ -9,6 +12,9 @@ import '../services/server_probe.dart';
 import '../services/updates.dart';
 import '../system/secret_store.dart';
 import '../theme.dart';
+import '../voice/mic_recorder.dart';
+import '../voice/speech_to_text.dart';
+import '../voice/voice_loop.dart';
 import '../voice/voices.dart';
 import '../widgets/panels.dart';
 

@@ -72,6 +72,21 @@ class _HomeScreenState extends State<HomeScreen> {
     ));
   }
 
+  void _notify(String message, {bool openVoices = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      width: 560,
+      duration: const Duration(seconds: 7),
+      content: Text(message),
+      action: openVoices
+          ? SnackBarAction(
+              label: 'Configurar',
+              onPressed: () => showSettings(context, tab: SettingsTab.vozes),
+            )
+          : null,
+    ));
+  }
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -116,7 +131,23 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 20),
 
               // Base: caixa de texto
-              PromptBar(palette: palette, assistantName: app.assistantName),
+              ListenableBuilder(
+                listenable: app.voice,
+                builder: (context, _) => PromptBar(
+                  palette: palette,
+                  assistantName: app.assistantName,
+                  hasModel: app.activeModel != null,
+                  thinking: app.chat.thinking,
+                  onSend: app.sendMessage,
+                  micOn: app.voice.listening,
+                  micLevel: app.voice.level,
+                  micStatus: app.voice.status,
+                  onMic: () =>
+                      app.voice.toggle((msg) => _notify(msg, openVoices: true)),
+                  conversationOn: app.voiceConversation,
+                  onConversation: app.toggleConversation,
+                ),
+              ),
             ],
           ),
         ),

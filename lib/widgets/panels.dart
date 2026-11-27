@@ -1,17 +1,88 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 
-/// Caixa de texto para os comandos futuros. Por enquanto não envia nada.
-class PromptBar extends StatelessWidget {
-  const PromptBar(
-      {super.key, required this.palette, required this.assistantName});
+/// Caixa de texto da conversa. Enter envia; Shift+Enter quebra a linha.
+class PromptBar extends StatefulWidget {
+  const PromptBar({
+    super.key,
+    required this.palette,
+    required this.assistantName,
+    required this.onSend,
+    required this.thinking,
+    this.hasModel = true,
+    this.micOn = false,
+    this.onMic,
+    this.micLevel,
+    this.micStatus,
+    this.conversationOn = false,
+    this.onConversation,
+  });
 
   final StephaniePalette palette;
   final String assistantName;
+  final ValueChanged<String> onSend;
+
+  /// true enquanto a assistente está pensando: o envio fica bloqueado.
+  final ValueListenable<bool> thinking;
+  final bool hasModel;
+
+  /// Microfone ligado (ouvindo).
+  final bool micOn;
+  final VoidCallback? onMic;
+  final ValueListenable<double>? micLevel;
+  final ValueListenable<String?>? micStatus;
+
+  /// Modo conversa: ela responde falando.
+  final bool conversationOn;
+  final VoidCallback? onConversation;
+
+  @override
+  State<PromptBar> createState() => _PromptBarState();
+}
+
+class _PromptBarState extends State<PromptBar> {
+  final _text = TextEditingController();
+  late final _focus = FocusNode(onKeyEvent: _onKey);
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    final enter = e.logicalKey == LogicalKeyboardKey.enter ||
+        e.logicalKey == LogicalKeyboardKey.numpadEnter;
+    if (e is KeyDownEvent &&
+        enter &&
+        !HardwareKeyboard.instance.isShiftPressed) {
+      _send();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  void _send() {
+    final t = _text.text.trim();
+    if (t.isEmpty || widget.thinking.value) return;
+    widget.onSend(t);
+    _text.clear();
+    _focus.requestFocus();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final palette = widget.palette;
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.only(left: 22, right: 8),
@@ -20,26 +91,169 @@ class PromptBar extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         border: Border.all(color: palette.border),
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: TextField(
-              minLines: 1,
-              maxLines: 5,
-              style: TextStyle(color: palette.text, fontSize: 15),
-              decoration: InputDecoration(
-                border: InputBorder.none,
-                hintText: 'Fale com a $assistantName…',
-                hintStyle: TextStyle(color: palette.mutedText),
+      child: ListenableBuilder(
+        listenable: Listenable.merge(
+            [widget.thinking, if (widget.micStatus != null) widget.micStatus!]),
+        builder: (context, _) {
+          final thinking = widget.thinking.value;
+          final micStatus = widget.micOn ? widget.micStatus?.value : null;
+          return Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _text,
+                  focusNode: _focus,
+                  minLines: 1,
+                  maxLines: 5,
+                  keyboardType: TextInputType.multiline,
+                  style: TextStyle(color: palette.text, fontSize: 15),
+                  decoration: InputDecoration(
+                    border: InputBorder.none,
+                    hintText: !widget.hasModel
+                        ? 'Conecte um modelo em Configurações > Modelos de IA'
+                        : thinking
+                            ? '${widget.assistantName} está pensando…'
+                            : micStatus ??
+                                (widget.micOn
+                                    ? 'Pode falar'
+                                    : 'Fale com a ${widget.assistantName}…'),
+                    hintStyle: TextStyle(color: palette.mutedText),
+                  ),
+                ),
               ),
+              if (widget.onMic != null)
+                _MicButton(
+                  on: widget.micOn,
+                  level: widget.micLevel,
+                  palette: palette,
+                  onPressed: widget.onMic!,
+                ),
+              if (widget.onConversation != null)
+                _BarToggle(
+                  icon: widget.conversationOn
+                      ? Icons.record_voice_over_rounded
+                      : Icons.voice_over_off_rounded,
+                  tooltip: widget.conversationOn
+                      ? 'Conversa por voz ligada: ela responde falando'
+                      : 'Ligar conversa por voz',
+                  on: widget.conversationOn,
+                  palette: palette,
+                  onPressed: widget.onConversation!,
+                ),
+              const SizedBox(width: 4),
+              if (thinking)
+                Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(
+                        strokeWidth: 2, color: palette.accent),
+                  ),
+                )
+              else
+                IconButton(
+                  tooltip: 'Enviar',
+                  onPressed: _text.text.trim().isEmpty ? null : _send,
+                  icon: const Icon(Icons.arrow_upward_rounded),
+                  color: palette.accent,
+                  disabledColor: palette.mutedText.withValues(alpha: 0.6),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Botão do microfone: pulsa com o volume da voz enquanto está ligado.
+class _MicButton extends StatelessWidget {
+  const _MicButton({
+    required this.on,
+    required this.level,
+    required this.palette,
+    required this.onPressed,
+  });
+
+  final bool on;
+  final ValueListenable<double>? level;
+  final StephaniePalette palette;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    return ValueListenableBuilder<double>(
+      valueListenable: level ?? ValueNotifier(0),
+      builder: (context, v, child) => Container(
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: on && v > 0.04
+              ? [
+                  BoxShadow(
+                      color: p.accent.withValues(alpha: 0.45 * v + 0.1),
+                      blurRadius: 6 + 18 * v)
+                ]
+              : null,
+        ),
+        child: child,
+      ),
+      child: _BarToggle(
+        icon: on ? Icons.mic_rounded : Icons.mic_off_rounded,
+        tooltip:
+            on ? 'Desligar microfone' : 'Ligar microfone para falar com ela',
+        on: on,
+        palette: p,
+        onPressed: onPressed,
+      ),
+    );
+  }
+}
+
+/// Botão redondo que fica destacado quando ligado.
+class _BarToggle extends StatelessWidget {
+  const _BarToggle({
+    required this.icon,
+    required this.tooltip,
+    required this.on,
+    required this.palette,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final bool on;
+  final StephaniePalette palette;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        toggled: on,
+        label: tooltip,
+        child: Material(
+          color: on ? p.accent.withValues(alpha: 0.18) : Colors.transparent,
+          shape: CircleBorder(
+            side: BorderSide(
+                color:
+                    on ? p.accent.withValues(alpha: 0.55) : Colors.transparent),
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox(
+              width: 38,
+              height: 38,
+              child: Icon(icon, size: 20, color: on ? p.accent : p.mutedText),
             ),
           ),
-          IconButton(
-            onPressed: null, // ainda sem função
-            icon: const Icon(Icons.arrow_upward_rounded),
-            disabledColor: palette.mutedText.withValues(alpha: 0.6),
-          ),
-        ],
+        ),
       ),
     );
   }

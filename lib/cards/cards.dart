@@ -80,10 +80,20 @@ class _StatusCardState extends State<StatusCard> {
                 ? 'nenhuma'
                 : (voice.summary.isEmpty ? voice.name : voice.summary),
             palette: p),
-        KeyValue('Microfone', '',
+        ListenableBuilder(
+          listenable: app.voice,
+          builder: (context, _) => KeyValue('Microfone', '',
+              palette: p,
+              trailing: app.voice.listening
+                  ? StatusPill('ligado', tone: PillTone.ok, palette: p)
+                  : StatusPill('desligado',
+                      tone: PillTone.neutral, palette: p)),
+        ),
+        KeyValue('Resposta falada', '',
             palette: p,
-            trailing:
-                StatusPill('desligado', tone: PillTone.neutral, palette: p)),
+            trailing: app.voiceConversation
+                ? StatusPill('ligada', tone: PillTone.ok, palette: p)
+                : StatusPill('desligada', tone: PillTone.neutral, palette: p)),
         KeyValue(
             'Sessão', formatDuration(DateTime.now().difference(app.startedAt)),
             palette: p),

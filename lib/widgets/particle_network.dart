@@ -1,8 +1,8 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../theme.dart';
@@ -10,9 +10,26 @@ import '../theme.dart';
 /// Rede de partículas 3D: 500 pontos soltos num cubo invisível de 800 unidades,
 /// ligados quando ficam a menos de 150 unidades um do outro.
 class ParticleNetwork extends StatefulWidget {
-  const ParticleNetwork({super.key, required this.palette});
+  const ParticleNetwork(
+      {super.key,
+      required this.palette,
+      this.excited,
+      this.overlay,
+      this.actions = const []});
 
   final StephaniePalette palette;
+
+  /// Enquanto for true (a assistente pensando), a rede acelera e brilha mais.
+  final ValueListenable<bool>? excited;
+
+  /// Conteúdo desenhado por cima da rede (a conversa).
+  final Widget? overlay;
+
+  /// Botões extras no canto, à esquerda do pausar.
+  final List<Widget> actions;
+
+  /// Quantas vezes mais rápido a rede gira e se move enquanto pensa.
+  static const thinkingSpeed = 3.5;
 
   @override
   State<ParticleNetwork> createState() => _ParticleNetworkState();
@@ -24,6 +41,9 @@ class _ParticleNetworkState extends State<ParticleNetwork>
   final _frame = _FrameNotifier();
   late final Ticker _ticker = createTicker(_onTick);
   Duration _last = Duration.zero;
+
+  /// Velocidade atual (1 = normal). Muda aos poucos até o alvo.
+  double _speed = 1;
 
   /// Pausa pedida pelo botão.
   bool _userPaused = false;
@@ -76,7 +96,15 @@ class _ParticleNetworkState extends State<ParticleNetwork>
     // Movimento pelo tempo real decorrido, não pela taxa de quadros.
     final dt = (elapsed - _last).inMicroseconds / 1e6;
     _last = elapsed;
-    _sim.step(dt.clamp(0.0, 0.05));
+    final step = dt.clamp(0.0, 0.05);
+    // Aproximação exponencial: acelera e desacelera de forma suave,
+    // sem depender da taxa de quadros.
+    final thinking = widget.excited?.value ?? false;
+    final target = thinking ? ParticleNetwork.thinkingSpeed : 1.0;
+    _speed += (target - _speed) * (1 - math.exp(-step * 2.5));
+    _sim.energy =
+        ((_speed - 1) / (ParticleNetwork.thinkingSpeed - 1)).clamp(0.0, 1.0);
+    _sim.step(step * _speed);
     _frame.tick();
   }
 
@@ -122,13 +150,26 @@ class _ParticleNetworkState extends State<ParticleNetwork>
                 willChange: true,
               ),
             ),
+            if (widget.overlay != null) widget.overlay!,
             Positioned(
               right: 14,
-              bottom: 14,
-              child: _PauseButton(
-                running: running,
-                palette: p,
-                onPressed: _togglePause,
+              top: 14,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final a in widget.actions) ...[
+                    a,
+                    const SizedBox(width: 8)
+                  ],
+                  NetworkButton(
+                    icon: running
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    label: running ? 'Pausar animação' : 'Retomar animação',
+                    palette: p,
+                    onPressed: _togglePause,
+                  ),
+                ],
               ),
             ),
           ],
@@ -142,37 +183,57 @@ class _FrameNotifier extends ChangeNotifier {
   void tick() => notifyListeners();
 }
 
-class _PauseButton extends StatelessWidget {
-  const _PauseButton({
-    required this.running,
+/// Botão redondo pequeno usado no canto da rede (pausar, histórico…).
+class NetworkButton extends StatelessWidget {
+  const NetworkButton({
+    super.key,
+    required this.icon,
+    required this.label,
     required this.palette,
     required this.onPressed,
+    this.active = false,
   });
 
-  final bool running;
+  final IconData icon;
+  final String label;
   final StephaniePalette palette;
   final VoidCallback onPressed;
+
+  /// Destacado quando o que ele controla está aberto.
+  final bool active;
 
   @override
   Widget build(BuildContext context) {
     final dark = palette.brightness == Brightness.dark;
-    return Semantics(
-      button: true,
-      label: running ? 'Pausar animação' : 'Retomar animação',
-      child: Material(
-        color: (dark ? Colors.white : Colors.black).withValues(alpha: 0.06),
-        shape: const CircleBorder(),
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onPressed,
-          child: SizedBox(
-            width: 32,
-            height: 32,
-            child: Icon(
-              running ? Icons.pause_rounded : Icons.play_arrow_rounded,
-              size: 18,
-              color:
-                  dark ? palette.accent.withValues(alpha: 0.8) : palette.accent,
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        toggled: active,
+        label: label,
+        child: Material(
+          color: active
+              ? palette.accent.withValues(alpha: 0.18)
+              : (dark ? Colors.white : Colors.black).withValues(alpha: 0.06),
+          shape: CircleBorder(
+            side: BorderSide(
+                color: active
+                    ? palette.accent.withValues(alpha: 0.5)
+                    : Colors.transparent),
+          ),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onPressed,
+            child: SizedBox(
+              width: 32,
+              height: 32,
+              child: Icon(
+                icon,
+                size: 18,
+                color: dark && !active
+                    ? palette.accent.withValues(alpha: 0.8)
+                    : palette.accent,
+              ),
             ),
           ),
         ),
@@ -200,6 +261,9 @@ class _Simulation {
   final pos = Float64List(count * 3);
   final vel = Float64List(count * 3);
   double angle = 0;
+
+  /// 0 = calma, 1 = pensando: aumenta o brilho.
+  double energy = 0;
 
   void step(double dt) {
     for (var i = 0; i < count * 3; i++) {
@@ -264,7 +328,10 @@ class _NetworkPainter extends CustomPainter {
           ..shader = ui.Gradient.radial(
             Offset(cx, cy),
             math.min(w, h) * 0.62,
-            [glow.withValues(alpha: 0.13), glow.withValues(alpha: 0.0)],
+            [
+              glow.withValues(alpha: 0.13 + 0.14 * sim.energy),
+              glow.withValues(alpha: 0.0)
+            ],
           ),
       );
     }

@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:stephanie/ai/ai_models.dart';
+import 'package:stephanie/ai/chat_session.dart';
 import 'package:stephanie/ai/discovery.dart';
 import 'package:stephanie/app_state.dart';
 import 'package:stephanie/main.dart';
@@ -9,7 +13,12 @@ import 'package:stephanie/services/calendar_ics.dart';
 import 'package:stephanie/settings/settings_dialog.dart';
 import 'package:stephanie/system/secret_store.dart';
 import 'package:stephanie/theme.dart';
+import 'package:stephanie/voice/mic_recorder.dart';
+import 'package:stephanie/voice/speech_to_text.dart';
+import 'package:stephanie/voice/voice_loop.dart';
 import 'package:stephanie/widgets/card_board.dart';
+import 'package:stephanie/widgets/chat_history.dart';
+import 'package:stephanie/widgets/chat_overlay.dart';
 import 'package:stephanie/widgets/particle_network.dart';
 
 AppController _offline() => AppController()
@@ -252,5 +261,171 @@ void main() {
         pickModel(AiProvider.openai,
             ['gpt-4o-audio', 'gpt-5', 'gpt-4o', 'whisper-1']),
         'gpt-5');
+  });
+
+  testWidgets('Conversa: pensa, responde na tela e limpa o raciocínio',
+      (tester) async {
+    final pending = Completer<AiReply>();
+    List<ChatTurn>? sentTurns;
+    final app = AppController(
+      chat: ChatSession(sender: (model, turns, system) {
+        sentTurns = turns;
+        return pending.future;
+      }),
+    )
+      ..persist = false
+      ..live = false
+      ..addModel(AiModelConfig(
+        id: 'local',
+        name: 'Ollama',
+        provider: AiProvider.ollama,
+        baseUrl: 'http://localhost:11434',
+        model: 'gemma4:latest',
+      ));
+    await _pumpApp(tester, app);
+
+    await tester.enterText(find.byType(TextField).last, 'Oi, tudo bem?');
+    await tester.testTextInput.receiveAction(TextInputAction.newline);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(app.chat.thinking.value, isTrue);
+    expect(find.text('Stephanie está pensando'), findsOneWidget);
+    expect(sentTurns!.last.text, 'Oi, tudo bem?');
+
+    pending.complete(
+        const AiReply('<think>vou cumprimentar</think>Olá! Tudo ótimo.'));
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(app.chat.thinking.value, isFalse);
+    expect(find.text('Olá! Tudo ótimo.'), findsOneWidget);
+    expect(find.textContaining('vou cumprimentar'), findsNothing);
+  });
+
+  test('Sem modelo conectado, avisa em vez de travar', () async {
+    final chat = ChatSession(
+        sender: (m, t, s) => throw StateError('não deveria chamar'));
+    await chat.send('Olá', model: null, assistantName: 'Stephanie');
+    expect(chat.messages.last.error, isTrue);
+    expect(chat.thinking.value, isFalse);
+  });
+
+  testWidgets(
+      'Rede mostra só a pergunta atual; histórico mostra tudo e abre/fecha',
+      (tester) async {
+    var n = 0;
+    final app = AppController(
+      chat: ChatSession(sender: (m, t, s) async => AiReply('Resposta ${++n}')),
+    )
+      ..persist = false
+      ..live = false
+      ..addModel(AiModelConfig(
+        id: 'm',
+        name: 'Local',
+        provider: AiProvider.ollama,
+        baseUrl: 'http://localhost:11434',
+        model: 'gemma4:latest',
+      ));
+    await _pumpApp(tester, app);
+
+    await app.sendMessage('Primeira pergunta');
+    await tester.pump();
+    await app.sendMessage('Segunda pergunta');
+    await tester.pump();
+
+    final overlay = find.byType(ChatOverlay);
+    expect(
+        find.descendant(of: overlay, matching: find.text('Segunda pergunta')),
+        findsOneWidget);
+    expect(find.descendant(of: overlay, matching: find.text('Resposta 2')),
+        findsOneWidget);
+    expect(
+        find.descendant(of: overlay, matching: find.text('Primeira pergunta')),
+        findsNothing);
+
+    // Histórico fechado por padrão.
+    expect(find.byType(ChatHistoryPanel), findsNothing);
+    await tester.tap(find.byIcon(Icons.history_rounded));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    final history = find.byType(ChatHistoryPanel);
+    expect(history, findsOneWidget);
+    for (final t in [
+      'Primeira pergunta',
+      'Resposta 1',
+      'Segunda pergunta',
+      'Resposta 2'
+    ]) {
+      expect(
+          find.descendant(of: history, matching: find.text(t)), findsOneWidget);
+    }
+
+    // Fechar: a rede volta a ocupar o espaço.
+    final narrow = tester.getSize(find.byType(ParticleNetwork)).width;
+    await tester.tap(find.byIcon(Icons.history_rounded).first);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump();
+    expect(find.byType(ChatHistoryPanel), findsNothing);
+    expect(tester.getSize(find.byType(ParticleNetwork)).width,
+        greaterThan(narrow));
+  });
+
+  test('Motor de transcrição: automático escolhe o que existir', () {
+    const auto = SttConfig();
+    expect(SttEngine.resolve(auto, const [], environment: const {}), isNull);
+
+    final viaEnv = SttEngine.resolve(auto, const [],
+        environment: const {'GROQ_API_KEY': 'g'});
+    expect(viaEnv!.provider, SttProvider.groq);
+
+    final gpt = AiModelConfig(
+      id: 'g',
+      name: 'GPT',
+      provider: AiProvider.openai,
+      baseUrl: AiProvider.openai.defaultBaseUrl,
+      model: 'gpt-5',
+      apiKey: 'k',
+    );
+    final viaModel = SttEngine.resolve(auto, [gpt],
+        environment: const {'GROQ_API_KEY': 'g'});
+    expect(viaModel!.provider, SttProvider.openai);
+    expect(viaModel.apiKey, 'k');
+
+    final local = SttEngine.resolve(
+        auto.copyWith(whisperExe: 'w.exe', whisperModel: 'm.bin'), [gpt],
+        environment: const {});
+    expect(local!.provider, SttProvider.whisperLocal);
+  });
+
+  test('Transcrição: remove marcações do Whisper', () {
+    expect(VoiceLoop.cleanTranscript(' [BLANK_AUDIO] Oi (risos)  Stephanie '),
+        'Oi Stephanie');
+  });
+
+  test('WAV gerado tem cabeçalho correto', () {
+    final wav = wavFromPcm16(Uint8List(3200), 16000);
+    expect(String.fromCharCodes(wav.sublist(0, 4)), 'RIFF');
+    expect(String.fromCharCodes(wav.sublist(8, 12)), 'WAVE');
+    expect(wav.length, 44 + 3200);
+  });
+
+  testWidgets('Botões de microfone e conversa por voz', (tester) async {
+    final app = _offline();
+    await _pumpApp(tester, app);
+    expect(find.byIcon(Icons.mic_off_rounded), findsOneWidget);
+    expect(find.byIcon(Icons.voice_over_off_rounded), findsOneWidget);
+
+    // Sem motor de transcrição: avisa e não liga o microfone.
+    await tester.tap(find.byIcon(Icons.mic_off_rounded));
+    await tester.pump();
+    expect(app.voice.listening, isFalse);
+    expect(find.textContaining('Reconhecimento de fala'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.voice_over_off_rounded));
+    await tester.pump();
+    expect(app.voiceConversation, isTrue);
+    expect(find.byIcon(Icons.record_voice_over_rounded), findsOneWidget);
+    expect(app.toJson()['voiceConversation'], isTrue);
   });
 }

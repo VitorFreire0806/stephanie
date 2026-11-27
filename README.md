@@ -4,7 +4,7 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
-> **Estado:** estrutura inicial. A interface já está montada, mas a Stephanie ainda não responde. A IA vai sendo construída aos poucos.
+> **Estado:** em evolução. A Stephanie já conversa usando o modelo de IA conectado, na nuvem ou no próprio computador.
 
 ## O que já existe
 
@@ -23,8 +23,14 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
 - **Modelos de IA:** Claude (Anthropic), GPT (OpenAI), Gemini (Google), Grok (xAI), Ollama local e qualquer servidor compatível com a API da OpenAI (LM Studio, llama.cpp, vLLM, Groq, OpenRouter…). Cada modelo é testado ao conectar, e o marcado como ativo aparece no card de status.
   - **Busca automática:** ao abrir, o app procura chaves de API já configuradas nas variáveis de ambiente (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `XAI_API_KEY`, `GROQ_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY`) e IAs rodando no computador (Ollama, LM Studio, Jan, llama.cpp, vLLM, KoboldCpp, text-generation-webui, GPT4All). O que responder é conectado sozinho. A chave fica na variável de ambiente e não é copiada para o arquivo de configurações. O que o usuário remover não volta sozinho, e a conexão automática pode ser desligada.
 - **Vozes:** vozes do Windows e do Piper, que funcionam sem internet (o Piper é baixado pelo usuário), e vozes da nuvem da OpenAI, da ElevenLabs e do Azure (como a Francisca, `pt-BR-FranciscaNeural`). Cada voz pode ser ouvida antes de usar.
+- **Microfone e conversa por voz:** na caixa de texto há um botão de microfone, que liga e desliga a escuta, e ao lado dele o botão de conversa por voz, que faz a assistente responder falando.
+  - **Escuta:** o app grava pela API de áudio do Windows e percebe sozinho quando a pessoa termina de falar (cerca de 1 s de silêncio).
+  - **Transcrição:** pelo Whisper da OpenAI ou do Groq, por um servidor compatível ou pelo whisper.cpp local, sem internet. O modo automático usa a chave de um modelo conectado ou de uma variável de ambiente.
+  - **Ciclo de conversa:** enquanto ela pensa e fala, o microfone pausa e depois volta a ouvir.
+  - **Voz:** sem voz escolhida, ela usa a voz padrão do Windows.
+  - **Configuração:** em Configurações > Vozes > Reconhecimento de fala, com o botão "Testar microfone".
 - **Nome da assistente:** muda em Configurações > Geral. O padrão é Stephanie.
-- **Caixa de texto** na base, para as futuras conversas com a Stephanie. Por enquanto nada é enviado.
+- **Conversa:** a caixa de texto na base fala com o modelo ativo. Enter envia e Shift+Enter quebra a linha. Por cima da parte de baixo da rede aparece só a pergunta atual e a resposta dela; ao fazer uma nova pergunta, a anterior sai da tela. A conversa inteira fica no **histórico**, um card com barra de rolagem que abre e fecha pelo botão ao lado do pausar. Ao abrir ou fechar, a rede se redimensiona. Enquanto a assistente pensa, a rede acelera (até 3,5×) e o brilho aumenta, voltando ao ritmo normal aos poucos. Se houver uma voz ativa, a resposta também é falada. O raciocínio interno de modelos como o DeepSeek-R1 (`<think>…</think>`) fica de fora. A conversa fica só na memória e não é salva em disco.
 - **Quatro temas:** claro, escuro limão (`#C5FF3D`), escuro vermelho (`#FF1E24`) e azul royal (`#2F6BFF`).
 - **Configurações** (engrenagem ao lado dos temas):
   - **Geral:** nome da assistente.

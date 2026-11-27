@@ -6,6 +6,23 @@ import '../app_state.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '0.6.0',
+    'Microfone para falar com a assistente (Whisper da OpenAI ou do Groq, servidor '
+        'compatível ou whisper.cpp local) e modo conversa, em que ela responde falando. '
+        'O microfone pausa enquanto ela pensa e fala.'
+  ),
+  (
+    '0.5.0',
+    'Histórico da conversa num card ao lado da rede, que abre e fecha pelo botão '
+        'junto ao pausar. Sobre a rede fica só a pergunta atual e a resposta dela.'
+  ),
+  (
+    '0.4.0',
+    'Conversa: a caixa de texto fala com o modelo ativo e a resposta aparece '
+        'sobre a rede, que acelera e brilha mais enquanto a assistente pensa. '
+        'Com uma voz ativa, a resposta também é falada.'
+  ),
+  (
     '0.3.0',
     'Modelos de IA (Claude, GPT, Gemini, Grok, Ollama e servidores locais compatíveis) '
         'com busca e conexão automática do que já existe no computador, '

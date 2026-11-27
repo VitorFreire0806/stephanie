@@ -977,7 +977,246 @@ class _VoicesTabState extends State<_VoicesTab> {
             ],
           ),
         ),
+        const _Section('Reconhecimento de fala (microfone)'),
+        const _SttBox(),
       ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Reconhecimento de fala
+
+class _SttBox extends StatefulWidget {
+  const _SttBox();
+
+  @override
+  State<_SttBox> createState() => _SttBoxState();
+}
+
+class _SttBoxState extends State<_SttBox> {
+  late SttConfig _c = AppScope.read(context).stt;
+  late final _key = TextEditingController(text: _c.apiKey);
+  late final _baseUrl = TextEditingController(text: _c.baseUrl);
+  late final _model = TextEditingController(text: _c.model);
+  late final _exe = TextEditingController(text: _c.whisperExe);
+  late final _bin = TextEditingController(text: _c.whisperModel);
+  late final _lang = TextEditingController(text: _c.language);
+  String? _message;
+  bool _error = false;
+  bool _testing = false;
+
+  @override
+  void dispose() {
+    for (final c in [_key, _baseUrl, _model, _exe, _bin, _lang]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _show(String message, {bool error = false}) {
+    if (!mounted) return;
+    setState(() {
+      _message = message;
+      _error = error;
+    });
+  }
+
+  SttConfig _read() => _c.copyWith(
+        apiKey: _key.text.trim(),
+        baseUrl: _baseUrl.text.trim(),
+        model: _model.text.trim(),
+        whisperExe: _exe.text.trim().replaceAll('"', ''),
+        whisperModel: _bin.text.trim().replaceAll('"', ''),
+        language: _lang.text.trim().isEmpty ? 'pt' : _lang.text.trim(),
+      );
+
+  void _save() {
+    final app = AppScope.read(context);
+    _c = _read();
+    app.setStt(_c);
+    final engine = SttEngine.resolve(_c, app.models);
+    _show(
+      engine == null
+          ? 'Salvo, mas ainda não há como transcrever: falta chave ou caminho.'
+          : 'Salvo. Em uso: ${engine.description}.',
+      error: engine == null,
+    );
+  }
+
+  /// Ouve uma fala (até 10 s) e mostra o que foi entendido.
+  Future<void> _test() async {
+    final app = AppScope.read(context);
+    final engine = SttEngine.resolve(_read(), app.models);
+    if (engine == null) {
+      _show('Escolha e configure um motor primeiro.', error: true);
+      return;
+    }
+    if (app.voice.listening) app.voice.stop();
+    final done = Completer<Uint8List?>();
+    final rec = MicRecorder(
+      onUtterance: (wav) {
+        if (!done.isCompleted) done.complete(wav);
+      },
+      onError: (m) {
+        if (!done.isCompleted) done.completeError(m);
+      },
+    );
+    try {
+      rec.start();
+    } catch (e) {
+      rec.dispose();
+      _show(
+          'Não consegui abrir o microfone: ${e is StateError ? e.message : e}',
+          error: true);
+      return;
+    }
+    setState(() => _testing = true);
+    _show('Fale uma frase agora…');
+    try {
+      final wav = await done.future
+          .timeout(const Duration(seconds: 10), onTimeout: () => null);
+      rec.dispose();
+      if (wav == null) {
+        _show('Não ouvi nada. Confira o microfone e o volume.', error: true);
+        return;
+      }
+      _show('Transcrevendo…');
+      final text = VoiceLoop.cleanTranscript(await engine.transcribe(wav));
+      _show(
+          text.isEmpty
+              ? 'Ouvi um som, mas não entendi palavras.'
+              : 'Entendi: "$text"',
+          error: text.isEmpty);
+    } catch (e) {
+      _show(e is HttpFailure ? e.message : '$e', error: true);
+    } finally {
+      rec.dispose();
+      if (mounted) setState(() => _testing = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final engine = SttEngine.resolve(_c, app.models);
+    final needsKey = _c.provider == SttProvider.openai ||
+        _c.provider == SttProvider.groq ||
+        _c.provider == SttProvider.openaiCompatible;
+    final local = _c.provider == SttProvider.whisperLocal ||
+        _c.provider == SttProvider.auto;
+    return _Box(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(engine == null ? Icons.mic_off_rounded : Icons.mic_rounded,
+                  size: 18,
+                  color: engine == null ? StephaniePalette.warn : p.accent),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  engine == null
+                      ? 'Nenhum motor disponível ainda. Configure um abaixo para usar o microfone.'
+                      : 'Em uso: ${engine.description}',
+                  style: TextStyle(color: p.text, fontSize: 13),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          _providerChips<SttProvider>(
+            p: p,
+            values: SttProvider.values,
+            selected: _c.provider,
+            label: (v) => v.label,
+            onSelected: (v) =>
+                setState(() => _c = _read().copyWith(provider: v)),
+          ),
+          const SizedBox(height: 12),
+          _helpBox(p, _c.provider.help),
+          const SizedBox(height: 12),
+          if (needsKey) ...[
+            TextField(
+              controller: _key,
+              obscureText: true,
+              style: TextStyle(color: p.text),
+              decoration: _input(
+                  p,
+                  _c.provider == SttProvider.openaiCompatible
+                      ? 'Chave (só se o servidor pedir)'
+                      : 'Chave da API (vazio = a do modelo conectado ou da variável)'),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (_c.provider == SttProvider.openaiCompatible) ...[
+            TextField(
+              controller: _baseUrl,
+              style: TextStyle(color: p.text),
+              decoration:
+                  _input(p, 'Endereço', hint: 'http://localhost:8000/v1'),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (needsKey) ...[
+            TextField(
+              controller: _model,
+              style: TextStyle(color: p.text),
+              decoration: _input(p, 'Modelo (opcional)',
+                  hint: _c.provider == SttProvider.groq
+                      ? 'whisper-large-v3-turbo'
+                      : 'whisper-1'),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (local) ...[
+            TextField(
+              controller: _exe,
+              style: TextStyle(color: p.text),
+              decoration: _input(p, 'whisper.cpp: caminho do whisper-cli.exe',
+                  hint: 'C:\\whisper\\whisper-cli.exe'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _bin,
+              style: TextStyle(color: p.text),
+              decoration: _input(p, 'whisper.cpp: caminho do modelo .bin',
+                  hint: 'C:\\whisper\\ggml-small.bin'),
+            ),
+            const SizedBox(height: 10),
+          ],
+          Row(
+            children: [
+              SizedBox(
+                width: 120,
+                child: TextField(
+                  controller: _lang,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Idioma', hint: 'pt'),
+                ),
+              ),
+              const Spacer(),
+              OutlinedButton.icon(
+                onPressed: _testing ? null : _test,
+                icon: Icon(Icons.mic_none_rounded, size: 18, color: p.accent),
+                label: Text(_testing ? 'Ouvindo…' : 'Testar microfone',
+                    style: TextStyle(color: p.text)),
+                style:
+                    OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                  style: _primary(p),
+                  onPressed: _save,
+                  child: const Text('Salvar')),
+            ],
+          ),
+          _resultText(_message, _error),
+          if (needsKey) _keyNotice(p),
+        ],
+      ),
     );
   }
 }

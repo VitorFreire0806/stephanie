@@ -6,13 +6,16 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import 'ai/ai_models.dart';
+import 'ai/chat_session.dart';
 import 'ai/discovery.dart';
 import 'system/secret_store.dart';
 import 'theme.dart';
+import 'voice/speech_to_text.dart';
+import 'voice/voice_loop.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '0.3.0';
+const kAppVersion = '0.6.0';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
@@ -182,6 +185,9 @@ class AppController extends ChangeNotifier {
   List<VoiceConfig> voices = [];
   String? activeModelId;
 
+  /// Painel de histórico da conversa aberto ao lado da rede.
+  bool showHistory = false;
+
   /// Conecta sozinho as IAs encontradas neste computador ao abrir o app.
   bool autoConnectAi = true;
 
@@ -213,6 +219,54 @@ class AppController extends ChangeNotifier {
       if (v.id == activeVoiceId) return v;
     }
     return null;
+  }
+
+  AppController({ChatSession? chat}) : chat = chat ?? ChatSession();
+
+  /// Como a fala do microfone vira texto.
+  SttConfig stt = const SttConfig();
+
+  /// Modo conversa: a assistente responde também falando.
+  bool voiceConversation = false;
+
+  /// Microfone → transcrição → conversa.
+  late final VoiceLoop voice = VoiceLoop(
+    chat: chat,
+    resolveEngine: () => SttEngine.resolve(stt, models),
+    send: sendMessage,
+  );
+
+  /// Voz usada no modo conversa: a escolhida em Configurações ou, se não
+  /// houver, a voz padrão do Windows.
+  VoiceConfig? get conversationVoice =>
+      activeVoice ??
+      (Platform.isWindows
+          ? VoiceConfig(
+              id: 'windows-default',
+              name: 'Voz do Windows',
+              provider: VoiceProvider.windows)
+          : null);
+
+  /// Conversa atual com a assistente (não é salva em disco).
+  final ChatSession chat;
+
+  /// Envia uma mensagem para o modelo ativo. No modo conversa, a resposta
+  /// também é falada.
+  Future<void> sendMessage(String text) => chat.send(
+        text,
+        model: activeModel,
+        assistantName: assistantName,
+        voice: voiceConversation ? conversationVoice : null,
+      );
+
+  void toggleConversation() {
+    voiceConversation = !voiceConversation;
+    _changed();
+  }
+
+  void setStt(SttConfig c) {
+    stt = c;
+    _changed();
   }
 
   final DateTime startedAt = DateTime.now();
@@ -281,6 +335,12 @@ class AppController extends ChangeNotifier {
       ];
       activeModelId = j['activeModel'] as String?;
       autoConnectAi = j['autoConnectAi'] as bool? ?? true;
+      showHistory = j['showHistory'] as bool? ?? false;
+      voiceConversation = j['voiceConversation'] as bool? ?? false;
+      if (j['stt'] is Map) {
+        stt = SttConfig.fromJson(
+            j['stt'] as Map<String, dynamic>, SecretStore.reveal);
+      }
       dismissedSources = {
         for (final d in (j['dismissedSources'] as List? ?? const []))
           d as String,
@@ -305,6 +365,9 @@ class AppController extends ChangeNotifier {
         'assistantName': assistantName,
         'activeModel': activeModelId,
         'autoConnectAi': autoConnectAi,
+        'showHistory': showHistory,
+        'voiceConversation': voiceConversation,
+        'stt': stt.toJson(SecretStore.protect),
         'dismissedSources': dismissedSources.toList(),
         'activeVoice': activeVoiceId,
         'models': [for (final m in models) m.toJson(SecretStore.protect)],
@@ -420,6 +483,11 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
+  void toggleHistory() {
+    showHistory = !showHistory;
+    _changed();
+  }
+
   void setAutoConnectAi(bool v) {
     autoConnectAi = v;
     _changed();
@@ -511,6 +579,8 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    voice.dispose();
+    chat.dispose();
     _saveTimer?.cancel();
     super.dispose();
   }

@@ -6,6 +6,11 @@ import '../app_state.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '0.8.0',
+    'Loja de modelos: baixa modelos de IA locais pelo Ollama com barra de progresso, mostra o '
+        'que cabe na memória do PC, conecta o modelo sozinho e instala o próprio Ollama pelo winget.'
+  ),
+  (
     '0.7.0',
     'Servidores por SSH (chave ou senha), com CPU, memória, disco, temperatura e sistema '
         'lidos direto do Linux e proteção contra troca da chave do servidor. Transcrição com a '

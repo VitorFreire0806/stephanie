@@ -29,6 +29,12 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
   - **Ciclo de conversa:** enquanto ela pensa e fala, o microfone pausa e depois volta a ouvir.
   - **Voz:** sem voz escolhida, ela usa a voz padrão do Windows.
   - **Configuração:** em Configurações > Vozes > Reconhecimento de fala, com o botão "Testar microfone".
+- **Baixar modelos:** em Configurações > Baixar modelos, uma loja de modelos que rodam no próprio computador, pelo Ollama.
+  - **Catálogo:** mostra tamanho e memória necessária, e marca o que cabe neste PC.
+  - **Download:** com barra de progresso e opção de cancelar.
+  - **Depois de baixar:** o modelo fica conectado sozinho. Também dá para trocar o modelo em uso ou apagar modelos instalados.
+  - **Outros modelos:** aceita qualquer nome da biblioteca do Ollama.
+  - **Ollama:** se não estiver instalado, a assistente instala pelo `winget` (Windows); se estiver fechado, ela abre.
 - **Nome da assistente:** muda em Configurações > Geral. O padrão é Stephanie.
 - **Conversa:** a caixa de texto na base fala com o modelo ativo. Enter envia e Shift+Enter quebra a linha. Por cima da parte de baixo da rede aparece só a pergunta atual e a resposta dela; ao fazer uma nova pergunta, a anterior sai da tela. A conversa inteira fica no **histórico**, um card com barra de rolagem que abre e fecha pelo botão ao lado do pausar. Ao abrir ou fechar, a rede se redimensiona. Enquanto a assistente pensa, a rede acelera (até 3,5×) e o brilho aumenta, voltando ao ritmo normal aos poucos. Se houver uma voz ativa, a resposta também é falada. O raciocínio interno de modelos como o DeepSeek-R1 (`<think>…</think>`) fica de fora. A conversa fica só na memória e não é salva em disco.
 - **Quatro temas:** claro, escuro limão (`#C5FF3D`), escuro vermelho (`#FF1E24`) e azul royal (`#2F6BFF`).
@@ -113,7 +119,7 @@ lib/
   settings/                     tela de configurações (ai_tabs.dart: Geral, Modelos e Vozes)
   system/system_monitor.dart    sensores do computador (Windows e Linux)
   services/                     servidores, agendas .ics e verificação de versão
-  ai/                           conexão com os modelos de IA (nuvem e locais)
+  ai/                           conexão com os modelos de IA (nuvem e locais) e loja do Ollama
   voice/voices.dart             vozes locais e da nuvem
   voice/mic_recorder.dart       microfone (waveIn no Windows, parec/arecord no Linux)
   voice/speech_to_text.dart     transcrição (Whisper, whisper.cpp, fala do Windows)

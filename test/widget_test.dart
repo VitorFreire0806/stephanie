@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:stephanie/ai/ai_models.dart';
 import 'package:stephanie/ai/chat_session.dart';
 import 'package:stephanie/ai/discovery.dart';
+import 'package:stephanie/ai/ollama_manager.dart';
 import 'package:stephanie/app_state.dart';
 import 'package:stephanie/main.dart';
 import 'package:stephanie/services/calendar_ics.dart';
@@ -486,5 +487,53 @@ void main() {
     final old = ServerConfig.fromJson(
         {'id': 'x', 'name': 'Site', 'url': 'https://a.b'}, SecretStore.reveal);
     expect(old.isSsh, isFalse);
+  });
+
+  test('Loja: progresso do download do Ollama', () {
+    final p = PullProgress('llama3.2:3b');
+    OllamaManager.applyPullLine(p, {'status': 'pulling manifest'});
+    expect(p.status, 'Preparando…');
+    OllamaManager.applyPullLine(p, {
+      'status': 'pulling abc123',
+      'digest': 'abc123',
+      'total': 2000,
+      'completed': 500
+    });
+    expect(p.fraction, 0.25);
+    expect(p.status, 'Baixando…');
+    OllamaManager.applyPullLine(p, {'status': 'success'});
+    expect(p.done, isTrue);
+
+    final bad = PullProgress('nao-existe');
+    OllamaManager.applyPullLine(
+        bad, {'error': 'pull model manifest: file does not exist'});
+    expect(bad.error, contains('não existe'));
+  });
+
+  test('Loja: modelo baixado é conectado, usado e esquecido ao apagar', () {
+    final app = _offline();
+    app.connectOllamaModel('llama3.2:3b');
+    expect(app.activeModel!.model, 'llama3.2:3b');
+    app.connectOllamaModel('llama3.2:3b');
+    expect(app.models.length, 1);
+
+    app.connectOllamaModel('qwen2.5:7b');
+    expect(app.activeModel!.model, 'llama3.2:3b');
+    app.useOllamaModel('qwen2.5:7b');
+    expect(app.activeModel!.model, 'qwen2.5:7b');
+
+    app.forgetOllamaModel('qwen2.5:7b');
+    expect(app.models.map((m) => m.model), ['llama3.2:3b']);
+    expect(app.activeModel!.model, 'llama3.2:3b');
+  });
+
+  testWidgets('Aba Baixar modelos abre com o catálogo', (tester) async {
+    await _pumpApp(tester, _offline());
+    await tester.tap(find.byIcon(Icons.settings_rounded));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Baixar modelos').first);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Llama 3.2 3B'), findsOneWidget);
+    expect(find.text('Catálogo'.toUpperCase()), findsOneWidget);
   });
 }

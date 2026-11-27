@@ -6,12 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_models.dart';
 import '../ai/discovery.dart';
+import '../ai/ollama_manager.dart';
 import '../ai/http_json.dart';
 import '../app_state.dart';
 import '../services/calendar_ics.dart';
 import '../services/server_probe.dart';
 import '../services/updates.dart';
 import '../system/secret_store.dart';
+import '../system/system_monitor.dart';
 import '../theme.dart';
 import '../voice/mic_recorder.dart';
 import '../voice/speech_to_text.dart';
@@ -21,10 +23,12 @@ import '../voice/windows_dictation.dart';
 import '../widgets/panels.dart';
 
 part 'ai_tabs.dart';
+part 'store_tab.dart';
 
 enum SettingsTab {
   geral,
   modelos,
+  loja,
   vozes,
   agendas,
   servidores,
@@ -37,6 +41,7 @@ extension on SettingsTab {
   String get label => switch (this) {
         SettingsTab.geral => 'Geral',
         SettingsTab.modelos => 'Modelos de IA',
+        SettingsTab.loja => 'Baixar modelos',
         SettingsTab.vozes => 'Vozes',
         SettingsTab.agendas => 'Agendas',
         SettingsTab.servidores => 'Servidores',
@@ -48,6 +53,7 @@ extension on SettingsTab {
   IconData get icon => switch (this) {
         SettingsTab.geral => Icons.badge_outlined,
         SettingsTab.modelos => Icons.auto_awesome_rounded,
+        SettingsTab.loja => Icons.download_for_offline_outlined,
         SettingsTab.vozes => Icons.record_voice_over_outlined,
         SettingsTab.agendas => Icons.event_rounded,
         SettingsTab.servidores => Icons.dns_rounded,
@@ -160,6 +166,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                 child: switch (_tab) {
                   SettingsTab.geral => const _GeneralTab(),
                   SettingsTab.modelos => const _ModelsTab(),
+                  SettingsTab.loja => const _StoreTab(),
                   SettingsTab.vozes => const _VoicesTab(),
                   SettingsTab.agendas => const _AgendasTab(),
                   SettingsTab.servidores => const _ServersTab(),

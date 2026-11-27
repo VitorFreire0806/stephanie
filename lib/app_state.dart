@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'ai/ai_models.dart';
 import 'ai/chat_session.dart';
 import 'ai/discovery.dart';
+import 'ai/ollama_manager.dart';
 import 'system/secret_store.dart';
 import 'theme.dart';
 import 'voice/speech_to_text.dart';
@@ -15,7 +16,7 @@ import 'voice/voice_loop.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '0.7.0';
+const kAppVersion = '0.8.0';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
@@ -283,6 +284,49 @@ class AppController extends ChangeNotifier {
 
   /// Modo conversa: a assistente responde também falando.
   bool voiceConversation = false;
+
+  /// Loja de modelos locais (Ollama): baixa e já conecta.
+  late final OllamaManager ollama = OllamaManager()
+    ..onModelReady = connectOllamaModel;
+
+  /// Conecta um modelo do Ollama recém-baixado (se ainda não estiver conectado).
+  void connectOllamaModel(String model) {
+    final exists =
+        models.any((m) => m.provider == AiProvider.ollama && m.model == model);
+    if (!exists) {
+      final cfg = AiModelConfig(
+        id: newId(),
+        name: 'Ollama · $model',
+        provider: AiProvider.ollama,
+        baseUrl: 'http://localhost:11434',
+        model: model,
+        sourceId: 'ollama:$model',
+        lastOk: true,
+      );
+      models.add(cfg);
+      activeModelId ??= cfg.id;
+    }
+    _changed();
+  }
+
+  /// Usa um modelo local como o ativo.
+  void useOllamaModel(String model) {
+    connectOllamaModel(model);
+    final m = models
+        .firstWhere((m) => m.provider == AiProvider.ollama && m.model == model);
+    activeModelId = m.id;
+    _changed();
+  }
+
+  /// Depois de apagar o modelo do disco, tira também as conexões dele.
+  void forgetOllamaModel(String model) {
+    models.removeWhere(
+        (m) => m.provider == AiProvider.ollama && m.model == model);
+    if (activeModel == null) {
+      activeModelId = models.isEmpty ? null : models.first.id;
+    }
+    _changed();
+  }
 
   /// Microfone → transcrição → conversa.
   late final VoiceLoop voice = VoiceLoop(
@@ -642,6 +686,7 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    ollama.dispose();
     voice.dispose();
     chat.dispose();
     _saveTimer?.cancel();

@@ -6,6 +6,7 @@ import '../ai/chat_session.dart';
 import '../ai/http_json.dart';
 import 'mic_recorder.dart';
 import 'speech_to_text.dart';
+import 'windows_dictation.dart';
 
 /// Liga o microfone à conversa: ouve, transcreve, envia e espera a resposta
 /// (e a fala dela) antes de voltar a ouvir.
@@ -30,24 +31,26 @@ class VoiceLoop extends ChangeNotifier {
   final status = ValueNotifier<String?>(null);
 
   MicRecorder? _rec;
+  WindowsDictation? _dictation;
   SttEngine? _engine;
   bool _transcribing = false;
 
-  bool get listening => _rec?.isRunning ?? false;
+  bool get listening => (_rec?.isRunning ?? false) || _dictation != null;
   String? get engineName => _engine?.description;
 
   /// Liga o microfone. Devolve uma mensagem de erro se não for possível.
   String? start() {
     if (listening) return null;
-    if (!MicRecorder.supported) {
-      return 'O microfone ainda só funciona no Windows.';
-    }
     final engine = resolveEngine();
     if (engine == null) {
       return 'Para usar o microfone, escolha como transcrever a fala em '
           'Configurações > Vozes > Reconhecimento de fala.';
     }
     _engine = engine;
+    if (engine.listensDirectly) return _startDictation(engine);
+    if (!MicRecorder.supported) {
+      return 'Não há gravador de áudio disponível neste sistema.';
+    }
     final rec = MicRecorder(onUtterance: _onUtterance, onError: _onError);
     rec.level.addListener(() => level.value = rec.level.value);
     rec.speaking.addListener(() {
@@ -68,7 +71,44 @@ class VoiceLoop extends ChangeNotifier {
     return null;
   }
 
+  /// Fala do Windows: o próprio Windows ouve e devolve o texto pronto.
+  String? _startDictation(SttEngine engine) {
+    final d = WindowsDictation(
+      language: engine.language,
+      onListening: () {
+        if (!_busy) status.value = 'Pode falar';
+      },
+      onText: (text) {
+        // Enquanto ela pensa ou fala, o que for ouvido é descartado.
+        if (_busy || _transcribing) return;
+        final t = cleanTranscript(text);
+        if (t.isEmpty) return;
+        _transcribing = true;
+        send(t).whenComplete(() {
+          _transcribing = false;
+          _updatePause();
+        });
+      },
+      onError: (m) {
+        _dictation = null;
+        status.value = m;
+        notifyListeners();
+      },
+    );
+    _dictation = d;
+    status.value = 'Preparando a fala do Windows…';
+    d.start().catchError((Object e) {
+      _dictation = null;
+      status.value = 'Não consegui iniciar a fala do Windows: $e';
+      notifyListeners();
+    });
+    notifyListeners();
+    return null;
+  }
+
   void stop() {
+    _dictation?.stop();
+    _dictation = null;
     _rec?.dispose();
     _rec = null;
     level.value = 0;
@@ -88,6 +128,12 @@ class VoiceLoop extends ChangeNotifier {
   bool get _busy => chat.thinking.value || chat.speaking.value;
 
   void _updatePause() {
+    if (_dictation != null) {
+      status.value = chat.speaking.value
+          ? 'Respondendo…'
+          : (chat.thinking.value ? null : 'Pode falar');
+      return;
+    }
     final rec = _rec;
     if (rec == null) return;
     rec.paused = _transcribing || _busy;
@@ -138,6 +184,7 @@ class VoiceLoop extends ChangeNotifier {
     chat.thinking.removeListener(_updatePause);
     chat.speaking.removeListener(_updatePause);
     _rec?.dispose();
+    _dictation?.stop();
     level.dispose();
     status.dispose();
     super.dispose();

@@ -402,15 +402,17 @@ class KeyValue extends StatelessWidget {
                 style: TextStyle(color: palette.mutedText, fontSize: 13)),
           ),
           const SizedBox(width: 8),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: palette.text, fontSize: 13),
+          // Sem valor (só o selo), o rótulo pode usar todo o espaço.
+          if (value.isNotEmpty)
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: palette.text, fontSize: 13),
+              ),
             ),
-          ),
           if (trailing != null) ...[const SizedBox(width: 8), trailing!],
         ],
       ),

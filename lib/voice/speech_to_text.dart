@@ -7,11 +7,12 @@ import '../ai/ai_models.dart';
 import '../ai/http_json.dart';
 
 /// Quem transforma a fala do microfone em texto.
-enum SttProvider { auto, openai, groq, whisperLocal, openaiCompatible }
+enum SttProvider { auto, windows, openai, groq, whisperLocal, openaiCompatible }
 
 extension SttProviderInfo on SttProvider {
   String get label => switch (this) {
         SttProvider.auto => 'Automático',
+        SttProvider.windows => 'Fala do Windows',
         SttProvider.openai => 'OpenAI (Whisper)',
         SttProvider.groq => 'Groq (Whisper)',
         SttProvider.whisperLocal => 'whisper.cpp (local)',
@@ -21,7 +22,11 @@ extension SttProviderInfo on SttProvider {
   String get help => switch (this) {
         SttProvider.auto =>
           'Usa o que estiver disponível: o whisper.cpp local, se configurado; senão a chave da '
-              'OpenAI ou do Groq (de um modelo conectado ou da variável de ambiente).',
+              'OpenAI ou do Groq (de um modelo conectado ou da variável de ambiente); senão a fala '
+              'do próprio Windows.',
+        SttProvider.windows =>
+          'Reconhecimento de fala que já vem no Windows: gratuito, sem chave e sem download. '
+              'Usa o pacote de fala do idioma (Configurações do Windows > Hora e idioma > Fala).',
         SttProvider.openai =>
           'Transcrição da OpenAI. Usa a chave do modelo GPT conectado, a variável OPENAI_API_KEY '
               'ou a chave digitada aqui.',
@@ -184,9 +189,18 @@ class SttEngine {
               language: c.language);
     }
 
+    SttEngine? windows() => Platform.isWindows
+        ? SttEngine(
+            provider: SttProvider.windows,
+            description: 'fala do Windows',
+            language: windowsLanguage(c.language))
+        : null;
+
     switch (c.provider) {
       case SttProvider.auto:
-        return local() ?? openai() ?? groq();
+        return local() ?? openai() ?? groq() ?? windows();
+      case SttProvider.windows:
+        return windows();
       case SttProvider.openai:
         return openai();
       case SttProvider.groq:
@@ -206,8 +220,29 @@ class SttEngine {
     }
   }
 
+  /// O Windows usa códigos completos (pt-BR); "pt" vira o padrão do idioma.
+  static String windowsLanguage(String code) {
+    final c = code.trim();
+    if (c.contains('-')) return c;
+    return const {
+          'pt': 'pt-BR',
+          'en': 'en-US',
+          'es': 'es-ES',
+          'fr': 'fr-FR',
+          'it': 'it-IT',
+          'de': 'de-DE'
+        }[c] ??
+        'pt-BR';
+  }
+
+  /// Usa o microfone por conta própria (não recebe arquivos de áudio).
+  bool get listensDirectly => provider == SttProvider.windows;
+
   /// Transforma o áudio WAV em texto.
   Future<String> transcribe(Uint8List wav) async {
+    if (listensDirectly) {
+      throw StateError('A fala do Windows ouve o microfone diretamente.');
+    }
     if (provider == SttProvider.whisperLocal) return _whisperCpp(wav);
 
     final boundary = 'stephanie${math.Random().nextInt(1 << 30)}';

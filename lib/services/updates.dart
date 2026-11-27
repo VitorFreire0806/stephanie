@@ -6,6 +6,12 @@ import '../app_state.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '0.7.0',
+    'Servidores por SSH (chave ou senha), com CPU, memória, disco, temperatura e sistema '
+        'lidos direto do Linux e proteção contra troca da chave do servidor. Transcrição com a '
+        'fala nativa do Windows. Preparação para Linux: microfone, vozes, chaveiro e build.'
+  ),
+  (
     '0.6.0',
     'Microfone para falar com a assistente (Whisper da OpenAI ou do Groq, servidor '
         'compatível ou whisper.cpp local) e modo conversa, em que ela responde falando. '

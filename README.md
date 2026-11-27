@@ -16,7 +16,7 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
 - **Seis cards**, que podem ser arrastados pelo título (inclusive de um lado para o outro) e excluídos pelo ×:
   - **Status da Stephanie:** estado, voz, microfone, tempo de sessão e versão.
   - **Este computador:** CPU, memória, disco, temperatura, bateria e tempo ligado. Lê os sensores de qualquer PC Windows ou Linux.
-  - **Servidores:** qualquer servidor (Raspberry, VPS, NAS ou site). Mostra se está no ar e quanto tempo leva para responder. Com o agente opcional, mostra também CPU, memória, disco e temperatura.
+  - **Servidores:** qualquer servidor Linux (Raspberry, VPS, NAS) **por SSH**, com chave ou senha. A Stephanie entra no servidor, lê CPU, memória, disco, temperatura, sistema e tempo ligado, e não instala nem altera nada nele. Na primeira conexão ela guarda a impressão digital da chave do servidor e recusa a conexão se ela mudar. Também aceita sites e servidores por HTTP, com o agente opcional.
   - **Agenda de hoje:** compromissos de Google Agenda, Outlook, iCloud ou qualquer agenda com link .ics.
   - **Tarefas:** lista simples, salva no computador.
   - **Ações rápidas:** atalhos que ainda vão ganhar função.
@@ -25,7 +25,7 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
 - **Vozes:** vozes do Windows e do Piper, que funcionam sem internet (o Piper é baixado pelo usuário), e vozes da nuvem da OpenAI, da ElevenLabs e do Azure (como a Francisca, `pt-BR-FranciscaNeural`). Cada voz pode ser ouvida antes de usar.
 - **Microfone e conversa por voz:** na caixa de texto há um botão de microfone, que liga e desliga a escuta, e ao lado dele o botão de conversa por voz, que faz a assistente responder falando.
   - **Escuta:** o app grava pela API de áudio do Windows e percebe sozinho quando a pessoa termina de falar (cerca de 1 s de silêncio).
-  - **Transcrição:** pelo Whisper da OpenAI ou do Groq, por um servidor compatível ou pelo whisper.cpp local, sem internet. O modo automático usa a chave de um modelo conectado ou de uma variável de ambiente.
+  - **Transcrição:** pela fala nativa do Windows (gratuita, sem chave e sem download), pelo Whisper da OpenAI ou do Groq, por um servidor compatível ou pelo whisper.cpp local, sem internet. O modo automático usa o whisper.cpp, se configurado; senão a chave de um modelo conectado ou de uma variável de ambiente; e por último a fala do Windows.
   - **Ciclo de conversa:** enquanto ela pensa e fala, o microfone pausa e depois volta a ouvir.
   - **Voz:** sem voz escolhida, ela usa a voz padrão do Windows.
   - **Configuração:** em Configurações > Vozes > Reconhecimento de fala, com o botão "Testar microfone".
@@ -80,6 +80,28 @@ flutter analyze
 flutter test
 ```
 
+## Linux
+
+O código já está preparado para Linux, e a pasta `linux/` tem o projeto nativo. Ainda não foi compilado nem testado numa máquina Linux.
+
+Para compilar (Ubuntu/Debian):
+
+```bash
+sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev
+flutter build linux --release
+```
+
+Programas usados em tempo de execução, todos opcionais:
+
+| Para quê | Pacote |
+| --- | --- |
+| Microfone | `pulseaudio-utils` (`parec`) ou `alsa-utils` (`arecord`) |
+| Voz do sistema | `espeak-ng` (ou `speech-dispatcher`, `spd-say`) |
+| Guardar chaves no chaveiro | `libsecret-tools` (`secret-tool`) |
+| Tocar áudio das vozes da nuvem | `pulseaudio-utils` (`paplay`) ou `alsa-utils` (`aplay`) |
+
+No Linux, a transcrição usa o whisper.cpp local ou o Whisper da OpenAI/Groq: a "fala do Windows" não existe lá. Os sensores do computador são lidos de `/proc` e `/sys`.
+
 ## Estrutura
 
 ```
@@ -93,7 +115,11 @@ lib/
   services/                     servidores, agendas .ics e verificação de versão
   ai/                           conexão com os modelos de IA (nuvem e locais)
   voice/voices.dart             vozes locais e da nuvem
-  system/secret_store.dart      criptografia das chaves de API
+  voice/mic_recorder.dart       microfone (waveIn no Windows, parec/arecord no Linux)
+  voice/speech_to_text.dart     transcrição (Whisper, whisper.cpp, fala do Windows)
+  voice/windows_dictation.dart  ditado nativo do Windows
+  voice/voice_loop.dart         microfone → transcrição → conversa → resposta falada
+  system/secret_store.dart      chaves e senhas: DPAPI no Windows, chaveiro no Linux
   widgets/
     card_board.dart             colunas de cards com arrastar e excluir
     particle_network.dart       rede de partículas 3D (simulação e desenho)
@@ -101,6 +127,7 @@ lib/
 agent/stephanie_agent.py        agente de métricas para servidores Linux
 assets/branding/                logo TL da Tech Lab (fonte do ícone do app)
 windows/                        projeto nativo do Windows (gerado pelo Flutter)
+linux/                          projeto nativo do Linux (gerado pelo Flutter)
 test/                           testes da tela, dos cards e da leitura de agendas
 ```
 

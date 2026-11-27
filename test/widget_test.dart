@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:stephanie/ai/discovery.dart';
 import 'package:stephanie/app_state.dart';
 import 'package:stephanie/main.dart';
 import 'package:stephanie/services/calendar_ics.dart';
+import 'package:stephanie/services/server_probe.dart';
 import 'package:stephanie/settings/settings_dialog.dart';
 import 'package:stephanie/system/secret_store.dart';
 import 'package:stephanie/theme.dart';
@@ -373,7 +375,20 @@ void main() {
 
   test('Motor de transcrição: automático escolhe o que existir', () {
     const auto = SttConfig();
-    expect(SttEngine.resolve(auto, const [], environment: const {}), isNull);
+    // Sem chave nem whisper.cpp: no Windows usa a fala do sistema.
+    final fallback = SttEngine.resolve(auto, const [], environment: const {});
+    if (Platform.isWindows) {
+      expect(fallback!.provider, SttProvider.windows);
+      expect(fallback.language, 'pt-BR');
+      expect(fallback.listensDirectly, isTrue);
+    } else {
+      expect(fallback, isNull);
+    }
+    expect(
+        SttEngine.resolve(
+            const SttConfig(provider: SttProvider.openai), const [],
+            environment: const {}),
+        isNull);
 
     final viaEnv = SttEngine.resolve(auto, const [],
         environment: const {'GROQ_API_KEY': 'g'});
@@ -411,7 +426,8 @@ void main() {
   });
 
   testWidgets('Botões de microfone e conversa por voz', (tester) async {
-    final app = _offline();
+    // Motor escolhido sem chave: não há como transcrever.
+    final app = _offline()..stt = const SttConfig(provider: SttProvider.openai);
     await _pumpApp(tester, app);
     expect(find.byIcon(Icons.mic_off_rounded), findsOneWidget);
     expect(find.byIcon(Icons.voice_over_off_rounded), findsOneWidget);
@@ -427,5 +443,48 @@ void main() {
     expect(app.voiceConversation, isTrue);
     expect(find.byIcon(Icons.record_voice_over_rounded), findsOneWidget);
     expect(app.toJson()['voiceConversation'], isTrue);
+  });
+
+  test('SSH: lê as métricas do Linux', () {
+    final out = [
+      'HOST:raspberrypi',
+      'cpu  100 0 100 800 0 0 0 0 0 0',
+      'cpu  150 0 150 900 0 0 0 0 0 0',
+      'MemTotal:        3884000 kB',
+      'MemAvailable:    1942000 kB',
+      'DISK:/dev/root 30000000 12000000 16000000 43% /',
+      'TEMP:52500',
+      'UP:86400.55',
+      'OS:Debian GNU/Linux 12 (bookworm)',
+    ].join('\n');
+    final m = parseSshMetrics(out);
+    expect(m['hostname'], 'raspberrypi');
+    expect((m['cpu'] as num).round(), 50);
+    expect(m['mem_total'], 3884000 * 1024);
+    expect(m['mem_used'], (3884000 - 1942000) * 1024);
+    expect(m['disk_used'], 12000000 * 1024);
+    expect(m['temp'], 52.5);
+    expect(m['uptime'], 86401);
+    expect(m['os'], 'Debian GNU/Linux 12 (bookworm)');
+  });
+
+  test(
+      'Servidor SSH: senha não vai em texto puro e servidores antigos continuam HTTP',
+      () {
+    final s = ServerConfig(
+        id: 'r',
+        name: 'Pi',
+        sshHost: '192.168.1.50',
+        sshUser: 'pi',
+        sshPassword: 'segredo123');
+    final j = s.toJson(SecretStore.protect);
+    expect(j.toString().contains('segredo123'), isFalse);
+    expect(
+        ServerConfig.fromJson(j, SecretStore.reveal).sshPassword, 'segredo123');
+    expect(s.address, 'pi@192.168.1.50');
+
+    final old = ServerConfig.fromJson(
+        {'id': 'x', 'name': 'Site', 'url': 'https://a.b'}, SecretStore.reveal);
+    expect(old.isSsh, isFalse);
   });
 }

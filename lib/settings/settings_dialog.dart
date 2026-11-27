@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +17,7 @@ import '../voice/mic_recorder.dart';
 import '../voice/speech_to_text.dart';
 import '../voice/voice_loop.dart';
 import '../voice/voices.dart';
+import '../voice/windows_dictation.dart';
 import '../widgets/panels.dart';
 
 part 'ai_tabs.dart';
@@ -536,7 +538,15 @@ class _ServersTab extends StatefulWidget {
 }
 
 class _ServersTabState extends State<_ServersTab> {
+  ServerConnection _mode = ServerConnection.ssh;
+  bool _usePassword = false;
   final _name = TextEditingController();
+  final _host = TextEditingController();
+  final _port = TextEditingController(text: '22');
+  final _user = TextEditingController();
+  final _keyPath = TextEditingController();
+  final _passphrase = TextEditingController();
+  final _password = TextEditingController();
   final _url = TextEditingController();
   final _metrics = TextEditingController();
   final _token = TextEditingController();
@@ -544,64 +554,132 @@ class _ServersTabState extends State<_ServersTab> {
   bool _error = false;
   bool _busy = false;
 
+  List<TextEditingController> get _all => [
+        _name,
+        _host,
+        _user,
+        _keyPath,
+        _passphrase,
+        _password,
+        _url,
+        _metrics,
+        _token
+      ];
+
   @override
   void dispose() {
-    for (final c in [_name, _url, _metrics, _token]) {
+    for (final c in [..._all, _port]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  Future<void> _add() async {
+  void _show(String m, bool error) => setState(() {
+        _message = m;
+        _error = error;
+      });
+
+  ServerConfig? _draft() {
+    if (_mode == ServerConnection.ssh) {
+      final host = _host.text.trim(), user = _user.text.trim();
+      final port = int.tryParse(_port.text.trim()) ?? 0;
+      if (host.isEmpty || user.isEmpty) {
+        _show('Informe o endereço do servidor e o usuário.', true);
+        return null;
+      }
+      if (port <= 0 || port > 65535) {
+        _show('Porta inválida.', true);
+        return null;
+      }
+      if (_usePassword && _password.text.isEmpty) {
+        _show('Digite a senha do usuário.', true);
+        return null;
+      }
+      return ServerConfig(
+        id: newId(),
+        name: _name.text.trim().isEmpty ? host : _name.text.trim(),
+        connection: ServerConnection.ssh,
+        sshHost: host,
+        sshPort: port,
+        sshUser: user,
+        sshKeyPath:
+            _usePassword ? '' : _keyPath.text.trim().replaceAll('"', ''),
+        sshPassphrase: _usePassword ? '' : _passphrase.text,
+        sshPassword: _usePassword ? _password.text : '',
+      );
+    }
     final url = _url.text.trim(), metrics = _metrics.text.trim();
     final ok = RegExp(r'^https?://');
     if (!ok.hasMatch(url) || (metrics.isNotEmpty && !ok.hasMatch(metrics))) {
-      setState(() {
-        _message =
-            'Use endereços completos, começando com http:// ou https://.';
-        _error = true;
-      });
-      return;
+      _show(
+          'Use endereços completos, começando com http:// ou https://.', true);
+      return null;
     }
-    final s = ServerConfig(
+    return ServerConfig(
       id: newId(),
       name: _name.text.trim().isEmpty ? Uri.parse(url).host : _name.text.trim(),
+      connection: ServerConnection.http,
       url: url,
       metricsUrl: metrics,
       token: _token.text.trim(),
     );
-    setState(() {
-      _busy = true;
-      _message = 'Testando…';
-      _error = false;
-    });
+  }
+
+  Future<void> _add() async {
+    final s = _draft();
+    if (s == null) return;
+    setState(() => _busy = true);
+    _show(s.isSsh ? 'Conectando por SSH…' : 'Testando…', false);
     final st = await probeServer(s);
     if (!mounted) return;
+    setState(() => _busy = false);
+
+    // Por SSH, só adiciona se o login funcionar: assim a senha errada não fica salva.
+    if (s.isSsh && !st.online) {
+      _show(
+          switch (st.error) {
+            'login recusado' =>
+              'Login recusado. Confira usuário, senha ou chave.',
+            'porta SSH fechada' =>
+              'O servidor recusou a conexão na porta ${s.sshPort}. O SSH está ativo?',
+            'sem resposta' =>
+              'O servidor não respondeu. Confira o endereço e a rede.',
+            _ => 'Não conectou (${st.error ?? 'erro'}).',
+          },
+          true);
+      return;
+    }
+    if (st.newHostKey != null) s.hostKey = st.newHostKey!;
     AppScope.read(context).addServer(s);
-    for (final c in [_name, _url, _metrics, _token]) {
+    for (final c in _all) {
       c.clear();
     }
-    setState(() {
-      _busy = false;
-      _error = !st.online;
-      _message = st.online
-          ? 'Servidor adicionado: no ar${st.latencyMs != null ? ' (${st.latencyMs} ms)' : ''}'
-              '${st.metrics != null ? ', com métricas' : metrics.isNotEmpty ? ', mas as métricas não responderam' : ''}.'
-          : 'Servidor adicionado, mas não respondeu agora (${st.error ?? 'erro'}). O card continua tentando.';
-    });
+    final m = st.metrics;
+    _show(
+        s.isSsh
+            ? 'Conectado por SSH em ${st.latencyMs} ms'
+                '${m?['hostname'] != null ? ' · ${m!['hostname']}' : ''}'
+                '${st.os != null ? ' · ${st.os}' : ''}.'
+            : st.online
+                ? 'Servidor adicionado: no ar${st.latencyMs != null ? ' (${st.latencyMs} ms)' : ''}'
+                    '${m != null ? ', com métricas' : ''}.'
+                : 'Servidor adicionado, mas não respondeu agora (${st.error ?? 'erro'}). O card continua tentando.',
+        !st.online);
   }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final p = app.palette;
+    final ssh = _mode == ServerConnection.ssh;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _Title(
             'Servidores',
-            'Qualquer pessoa pode acompanhar o próprio servidor: Raspberry Pi, VPS, NAS ou um site. '
-                'A Stephanie testa o endereço para saber se está no ar e, se você quiser, lê as métricas do agente.'),
+            'Qualquer pessoa pode acompanhar o próprio servidor: Raspberry Pi, VPS ou NAS. '
+                'Por SSH, a Stephanie entra no servidor e lê CPU, memória, disco, temperatura e '
+                'tempo ligado, sem instalar nada nele.'),
         if (app.servers.isNotEmpty) ...[
           const _Section('Acompanhando'),
           _Box(
@@ -609,11 +687,15 @@ class _ServersTabState extends State<_ServersTab> {
               children: [
                 for (final s in app.servers)
                   _listRow(p,
-                      leading:
-                          Icon(Icons.dns_rounded, size: 18, color: p.accent),
+                      leading: Icon(
+                          s.isSsh ? Icons.terminal_rounded : Icons.dns_rounded,
+                          size: 18,
+                          color: p.accent),
                       title: s.name,
-                      subtitle: s.url +
-                          (s.metricsUrl.isNotEmpty ? '  ·  métricas' : ''),
+                      subtitle: s.isSsh
+                          ? 'SSH · ${s.address}${s.hostKey.isEmpty ? '' : ' · ${s.hostKey.split(' ').last}'}'
+                          : s.url +
+                              (s.metricsUrl.isNotEmpty ? '  ·  métricas' : ''),
                       trailing: IconButton(
                         tooltip: 'Remover',
                         onPressed: () => app.removeServer(s.id),
@@ -629,80 +711,126 @@ class _ServersTabState extends State<_ServersTab> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              _providerChips<ServerConnection>(
+                p: p,
+                values: ServerConnection.values,
+                selected: _mode,
+                label: (v) =>
+                    v == ServerConnection.ssh ? 'SSH (recomendado)' : 'HTTP',
+                onSelected: (v) => setState(() {
+                  _mode = v;
+                  _message = null;
+                }),
+              ),
+              const SizedBox(height: 12),
               TextField(
                   controller: _name,
                   style: TextStyle(color: p.text),
-                  decoration:
-                      _input(p, 'Nome', hint: 'Ex.: Raspberry do escritório')),
+                  decoration: _input(p, 'Nome (opcional)',
+                      hint: 'Ex.: Raspberry do escritório')),
               const SizedBox(height: 10),
-              TextField(
-                  controller: _url,
-                  style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Endereço',
-                      hint: 'https://meusite.com ou http://192.168.1.50')),
-              const SizedBox(height: 10),
-              TextField(
-                  controller: _metrics,
-                  style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Métricas (opcional)',
-                      hint: 'http://192.168.1.50:8787/metrics')),
-              const SizedBox(height: 10),
-              TextField(
-                  controller: _token,
-                  obscureText: true,
-                  style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Token das métricas (opcional)')),
+              if (ssh) ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                          controller: _host,
+                          style: TextStyle(color: p.text),
+                          decoration: _input(p, 'Endereço',
+                              hint: '192.168.1.50 ou servidor.meudominio.com')),
+                    ),
+                    const SizedBox(width: 10),
+                    SizedBox(
+                      width: 90,
+                      child: TextField(
+                          controller: _port,
+                          style: TextStyle(color: p.text),
+                          decoration: _input(p, 'Porta')),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                    controller: _user,
+                    style: TextStyle(color: p.text),
+                    decoration:
+                        _input(p, 'Usuário', hint: 'pi, ubuntu, root…')),
+                const SizedBox(height: 12),
+                _providerChips<bool>(
+                  p: p,
+                  values: const [false, true],
+                  selected: _usePassword,
+                  label: (v) => v ? 'Senha' : 'Chave SSH',
+                  onSelected: (v) => setState(() => _usePassword = v),
+                ),
+                const SizedBox(height: 10),
+                if (_usePassword)
+                  TextField(
+                      controller: _password,
+                      obscureText: true,
+                      style: TextStyle(color: p.text),
+                      decoration: _input(p, 'Senha'))
+                else ...[
+                  TextField(
+                      controller: _keyPath,
+                      style: TextStyle(color: p.text),
+                      decoration: _input(
+                          p, 'Arquivo da chave privada (opcional)',
+                          hint:
+                              'Vazio = usa a chave padrão em .ssh (id_ed25519, id_rsa…)')),
+                  const SizedBox(height: 10),
+                  TextField(
+                      controller: _passphrase,
+                      obscureText: true,
+                      style: TextStyle(color: p.text),
+                      decoration:
+                          _input(p, 'Senha da chave (só se ela tiver)')),
+                ],
+              ] else ...[
+                TextField(
+                    controller: _url,
+                    style: TextStyle(color: p.text),
+                    decoration: _input(p, 'Endereço',
+                        hint: 'https://meusite.com ou http://192.168.1.50')),
+                const SizedBox(height: 10),
+                TextField(
+                    controller: _metrics,
+                    style: TextStyle(color: p.text),
+                    decoration: _input(p, 'Métricas (opcional)',
+                        hint: 'http://192.168.1.50:8787/metrics')),
+                const SizedBox(height: 10),
+                TextField(
+                    controller: _token,
+                    obscureText: true,
+                    style: TextStyle(color: p.text),
+                    decoration: _input(p, 'Token das métricas (opcional)')),
+              ],
               const SizedBox(height: 12),
               Align(
                 alignment: Alignment.centerRight,
                 child: FilledButton(
                     style: _primary(p),
                     onPressed: _busy ? null : _add,
-                    child: const Text('Testar e adicionar')),
+                    child: Text(
+                        ssh ? 'Conectar e adicionar' : 'Testar e adicionar')),
               ),
-              if (_message != null) ...[
-                const SizedBox(height: 8),
-                Text(_message!,
-                    style: TextStyle(
-                        color: _error
-                            ? StephaniePalette.warn
-                            : StephaniePalette.ok,
-                        fontSize: 12)),
-              ],
+              _resultText(_message, _error),
+              _keyNotice(p),
             ],
           ),
         ),
-        const _Section('Métricas: CPU, memória, disco e temperatura'),
+        const _Section('Como funciona'),
         _Box(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Em servidores Linux, rode o agente da Stephanie (só precisa de Python 3). '
-                'Ele está no repositório, em agent/stephanie_agent.py:',
-                style: TextStyle(color: p.text, fontSize: 12, height: 1.4),
-              ),
-              const SizedBox(height: 8),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.25),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: SelectableText(
-                  'STEPHANIE_TOKEN=um-segredo python3 stephanie_agent.py',
-                  style: TextStyle(
-                      color: p.accent, fontSize: 12, fontFamily: 'Consolas'),
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Também serve qualquer endereço que devolva JSON com os campos cpu, mem_used, '
-                'mem_total, disk_used, disk_total e temp.',
-                style: TextStyle(color: p.mutedText, fontSize: 11, height: 1.4),
-              ),
-            ],
+          child: Text(
+            ssh
+                ? 'Na primeira conexão, a Stephanie guarda a impressão digital da chave do servidor. '
+                    'Se ela mudar depois (servidor reinstalado ou alguém se passando por ele), a conexão '
+                    'é recusada. Remova e adicione de novo se a mudança for esperada. '
+                    'A Stephanie só lê informações do sistema (/proc, df); não altera nada no servidor.'
+                : 'Por HTTP, a Stephanie só sabe se o endereço responde. Para ter as métricas, rode no '
+                    'servidor o agente do repositório (agent/stephanie_agent.py) e informe o endereço '
+                    '/metrics dele. Por SSH isso não é necessário.',
+            style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.45),
           ),
         ),
       ],

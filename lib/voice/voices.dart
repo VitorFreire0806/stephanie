@@ -6,11 +6,13 @@ import '../ai/http_json.dart';
 import '../app_state.dart';
 
 /// De onde vem a voz da Stephanie.
-enum VoiceProvider { windows, piper, openai, elevenlabs, azure }
+enum VoiceProvider { system, piper, openai, elevenlabs, azure }
 
 extension VoiceProviderInfo on VoiceProvider {
   String get label => switch (this) {
-        VoiceProvider.windows => 'Vozes do Windows (local)',
+        VoiceProvider.system => Platform.isWindows
+            ? 'Vozes do Windows (local)'
+            : 'Vozes do sistema (local)',
         VoiceProvider.piper => 'Piper (local, baixada)',
         VoiceProvider.openai => 'OpenAI',
         VoiceProvider.elevenlabs => 'ElevenLabs',
@@ -18,14 +20,16 @@ extension VoiceProviderInfo on VoiceProvider {
       };
 
   bool get isLocal =>
-      this == VoiceProvider.windows || this == VoiceProvider.piper;
+      this == VoiceProvider.system || this == VoiceProvider.piper;
   bool get needsKey => !isLocal;
   bool get canList => this != VoiceProvider.piper;
 
   String get help => switch (this) {
-        VoiceProvider.windows =>
-          'Usa as vozes já instaladas no Windows, sem internet e sem custo. Para ter mais '
-              'vozes em português: Configurações do Windows > Hora e idioma > Fala > Adicionar vozes.',
+        VoiceProvider.system => Platform.isWindows
+            ? 'Usa as vozes já instaladas no Windows, sem internet e sem custo. Para ter mais '
+                'vozes em português: Configurações do Windows > Hora e idioma > Fala > Adicionar vozes.'
+            : 'Usa o espeak-ng (ou o spd-say) do Linux, sem internet. Instale com '
+                '"sudo apt install espeak-ng". Para vozes mais naturais, use o Piper.',
         VoiceProvider.piper =>
           'Vozes neurais que rodam no computador, sem internet. Baixe o programa piper '
               '(github.com/rhasspy/piper/releases) e uma voz .onnx com o .onnx.json ao lado '
@@ -97,9 +101,10 @@ class VoiceConfig {
 
   factory VoiceConfig.fromJson(
       Map<String, dynamic> j, String Function(String) reveal) {
-    final provider = VoiceProvider.values.firstWhere(
-        (p) => p.name == j['provider'],
-        orElse: () => VoiceProvider.windows);
+    // Configurações antigas chamavam as vozes do sistema de 'windows'.
+    final saved = j['provider'] == 'windows' ? 'system' : j['provider'];
+    final provider = VoiceProvider.values
+        .firstWhere((p) => p.name == saved, orElse: () => VoiceProvider.system);
     return VoiceConfig(
       id: j['id'] as String? ?? newId(),
       name: j['name'] as String? ?? provider.label,
@@ -122,7 +127,8 @@ class VoiceEngine {
 
   Future<List<String>> listVoices() async {
     switch (config.provider) {
-      case VoiceProvider.windows:
+      case VoiceProvider.system:
+        if (Platform.isLinux) return _linuxVoices();
         final out = await _powershell(r'''
 Add-Type -AssemblyName System.Speech
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
@@ -178,7 +184,8 @@ $s.GetInstalledVoices() | Where-Object Enabled | ForEach-Object { $_.VoiceInfo.N
   /// Fala o texto pelos alto-falantes.
   Future<void> speak(String text) async {
     switch (config.provider) {
-      case VoiceProvider.windows:
+      case VoiceProvider.system:
+        if (Platform.isLinux) return _linuxSpeak(text, config.voice);
         final voice = config.voice.replaceAll("'", "''");
         final t = text.replaceAll("'", "''");
         await _powershell('''
@@ -248,6 +255,43 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
             rawBody: ssml);
         _check(r);
         return _play(await _save(r.bytes));
+    }
+  }
+
+  /// Vozes do espeak-ng, com as de português primeiro.
+  static Future<List<String>> _linuxVoices() async {
+    try {
+      final r = await Process.run('espeak-ng', ['--voices']);
+      final names = <String>[];
+      for (final line in (r.stdout as String).split('\n').skip(1)) {
+        final cols = line.trim().split(RegExp(r'\s+'));
+        if (cols.length >= 2) names.add(cols[1]);
+      }
+      names.sort((a, b) {
+        final pa = a.startsWith('pt') ? 0 : 1, pb = b.startsWith('pt') ? 0 : 1;
+        return pa != pb ? pa - pb : a.compareTo(b);
+      });
+      return names;
+    } on ProcessException {
+      throw const HttpFailure(
+          'Instale o espeak-ng: sudo apt install espeak-ng');
+    }
+  }
+
+  /// Fala com o espeak-ng; se não houver, tenta o spd-say.
+  static Future<void> _linuxSpeak(String text, String voice) async {
+    try {
+      await Process.run(
+          'espeak-ng', ['-v', voice.isEmpty ? 'pt-br' : voice, text]);
+      return;
+    } on ProcessException {
+      // segue para o spd-say
+    }
+    try {
+      await Process.run('spd-say', ['-w', '-l', 'pt', text]);
+    } on ProcessException {
+      throw const HttpFailure(
+          'Nenhuma voz do sistema encontrada. Instale o espeak-ng: sudo apt install espeak-ng');
     }
   }
 

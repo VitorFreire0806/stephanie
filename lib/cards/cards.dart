@@ -279,9 +279,11 @@ class _ServerCardState extends State<ServerCard> {
 
   Future<void> _poll() async {
     if (!mounted) return;
-    final servers = [...AppScope.read(context).servers];
+    final app = AppScope.read(context);
+    final servers = [...app.servers];
     await Future.wait(servers.map((s) async {
       final st = await probeServer(s);
+      if (st.newHostKey != null) app.rememberHostKey(s.id, st.newHostKey!);
       if (mounted) setState(() => _status[s.id] = st);
     }));
   }
@@ -346,6 +348,8 @@ class _ServerCardState extends State<ServerCard> {
             : StatusPill(st.error ?? 'fora do ar',
                 tone: PillTone.bad, palette: p);
     final details = <String>[
+      if (s.isSsh) 'SSH',
+      if (st?.os != null) st!.os!,
       if (st?.latencyMs != null) '${st!.latencyMs} ms',
       if (app(context).servers.length > 1 && st?.cpu != null)
         'CPU ${st!.cpu!.round()}%',

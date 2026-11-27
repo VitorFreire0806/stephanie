@@ -5,19 +5,52 @@ import 'dart:typed_data';
 
 import 'package:ffi/ffi.dart';
 
-/// Guarda chaves de API no settings.json sem deixá-las em texto puro.
+//// Guarda chaves de API e senhas no settings.json sem deixá-las em texto puro.
 ///
-/// No Windows usa a DPAPI (CryptProtectData): só o mesmo usuário, no mesmo
-/// computador, consegue abrir. Em outros sistemas fica só codificado e a tela
-/// de configurações avisa isso.
+/// - Windows: DPAPI (CryptProtectData). Só o mesmo usuário, no mesmo
+///   computador, consegue abrir.
+/// - Linux: chaveiro do sistema (GNOME Keyring / KWallet) pelo `secret-tool`.
+///   O arquivo guarda só uma referência.
+/// - Sem nenhum dos dois: fica só codificado, e a tela de configurações avisa.
 class SecretStore {
-  static bool get isProtected => Platform.isWindows;
+  static bool get isProtected => Platform.isWindows || _hasSecretTool;
+
+  static bool? _secretTool;
+  static bool get _hasSecretTool {
+    if (!Platform.isLinux) return false;
+    return _secretTool ??= (() {
+      try {
+        return Process.runSync('which', ['secret-tool']).exitCode == 0;
+      } catch (_) {
+        return false;
+      }
+    })();
+  }
+
+  /// Evita gravar a mesma senha no chaveiro a cada salvamento.
+  static final _keyringCache = <String, String>{};
 
   static String protect(String plain) {
     if (plain.isEmpty) return '';
     if (Platform.isWindows) {
       try {
         return 'dpapi:${base64Encode(_dpapi(utf8.encode(plain), encrypt: true))}';
+      } catch (_) {}
+    }
+    if (_hasSecretTool) {
+      final cached = _keyringCache[plain];
+      if (cached != null) return cached;
+      final id = _fingerprint(plain);
+      try {
+        // A senha vai por variável de ambiente para o pipe, nunca na linha de comando.
+        final r = Process.runSync('sh', [
+          '-c',
+          'printf %s "\$STEPHANIE_SECRET" | secret-tool store --label="Stephanie" app stephanie id "\$STEPHANIE_ID"',
+        ], environment: {
+          'STEPHANIE_SECRET': plain,
+          'STEPHANIE_ID': id
+        });
+        if (r.exitCode == 0) return _keyringCache[plain] = 'keyring:$id';
       } catch (_) {}
     }
     return 'b64:${base64Encode(utf8.encode(plain))}';
@@ -30,6 +63,14 @@ class SecretStore {
         return utf8
             .decode(_dpapi(base64Decode(stored.substring(6)), encrypt: false));
       }
+      if (stored.startsWith('keyring:')) {
+        final r = Process.runSync('secret-tool',
+            ['lookup', 'app', 'stephanie', 'id', stored.substring(8)]);
+        if (r.exitCode != 0) return '';
+        final plain = r.stdout as String;
+        _keyringCache[plain] = stored;
+        return plain;
+      }
       if (stored.startsWith('b64:')) {
         return utf8.decode(base64Decode(stored.substring(4)));
       }
@@ -37,6 +78,16 @@ class SecretStore {
       return '';
     }
     return stored; // valor antigo, sem prefixo
+  }
+
+  /// Identificador estável do segredo no chaveiro (FNV-1a de 64 bits).
+  static String _fingerprint(String s) {
+    var h = 0xcbf29ce484222325;
+    for (final b in utf8.encode(s)) {
+      h ^= b;
+      h = (h * 0x100000001b3) & 0xFFFFFFFFFFFFFFFF;
+    }
+    return h.toUnsigned(64).toRadixString(16);
   }
 }
 

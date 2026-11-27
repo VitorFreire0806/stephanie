@@ -671,7 +671,7 @@ class _VoicesTab extends StatefulWidget {
 }
 
 class _VoicesTabState extends State<_VoicesTab> {
-  VoiceProvider _provider = VoiceProvider.windows;
+  VoiceProvider _provider = VoiceProvider.system;
   final _name = TextEditingController();
   final _key = TextEditingController();
   final _region = TextEditingController(text: 'brazilsouth');
@@ -931,7 +931,7 @@ class _VoicesTabState extends State<_VoicesTab> {
                         controller: _voice,
                         style: TextStyle(color: p.text),
                         decoration: _input(p, 'Voz',
-                            hint: _provider == VoiceProvider.windows
+                            hint: _provider == VoiceProvider.system
                                 ? 'Vazio = voz padrão do Windows'
                                 : null),
                       ),
@@ -1053,6 +1053,24 @@ class _SttBoxState extends State<_SttBox> {
       return;
     }
     if (app.voice.listening) app.voice.stop();
+    if (engine.listensDirectly) {
+      setState(() => _testing = true);
+      _show('Fale uma frase agora…');
+      try {
+        final text =
+            await WindowsDictation.listenOnce(language: engine.language);
+        _show(
+            text.isEmpty
+                ? 'Não ouvi nada. Confira o microfone.'
+                : 'Entendi: "$text"',
+            error: text.isEmpty);
+      } catch (e) {
+        _show(e is StateError ? e.message : '$e', error: true);
+      } finally {
+        if (mounted) setState(() => _testing = false);
+      }
+      return;
+    }
     final done = Completer<Uint8List?>();
     final rec = MicRecorder(
       onUtterance: (wav) {
@@ -1129,7 +1147,11 @@ class _SttBoxState extends State<_SttBox> {
           const SizedBox(height: 12),
           _providerChips<SttProvider>(
             p: p,
-            values: SttProvider.values,
+            // "Fala do Windows" só aparece no Windows.
+            values: [
+              for (final v in SttProvider.values)
+                if (v != SttProvider.windows || Platform.isWindows) v,
+            ],
             selected: _c.provider,
             label: (v) => v.label,
             onSelected: (v) =>

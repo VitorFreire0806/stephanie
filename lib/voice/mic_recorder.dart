@@ -10,11 +10,12 @@ import 'package:flutter/foundation.dart';
 /// Grava o microfone em PCM 16 kHz mono e entrega cada fala completa
 /// (do começo da voz até ~1 s de silêncio) como um arquivo WAV.
 ///
-/// Usa a API waveIn do Windows por FFI, sem plugins. Só funciona no Windows.
+/// No Windows usa a API waveIn por FFI; no Linux, o `parec` (PulseAudio /
+/// PipeWire) ou o `arecord` (ALSA). Não precisa de plugins.
 class MicRecorder {
   MicRecorder({this.onUtterance, this.onError});
 
-  static bool get supported => Platform.isWindows;
+  static bool get supported => Platform.isWindows || Platform.isLinux;
 
   static const sampleRate = 16000;
   static const _chunkMs = 100;
@@ -36,6 +37,8 @@ class MicRecorder {
 
   _WaveIn? _dev;
   Timer? _poll;
+  Process? _linux;
+  final _pending = BytesBuilder();
 
   // Detecção de voz.
   double _noise = 300;
@@ -44,16 +47,65 @@ class MicRecorder {
   int _silentMs = 0;
   int _speechMs = 0;
 
-  bool get isRunning => _dev != null;
+  bool get isRunning => _dev != null || _linux != null;
 
+  /// Abre o microfone. No Linux é assíncrono por baixo, mas erros de
+  /// início chegam por [onError].
   void start() {
-    if (_dev != null) return;
-    if (!supported) {
-      throw UnsupportedError(
-          'Microfone disponível só no Windows por enquanto.');
+    if (isRunning) return;
+    if (Platform.isWindows) {
+      _dev = _WaveIn.open(sampleRate, _chunkBytes, _buffers);
+      _poll = Timer.periodic(const Duration(milliseconds: 30), (_) => _drain());
+    } else if (Platform.isLinux) {
+      _startLinux();
+    } else {
+      throw UnsupportedError('Microfone ainda não disponível neste sistema.');
     }
-    _dev = _WaveIn.open(sampleRate, _chunkBytes, _buffers);
-    _poll = Timer.periodic(const Duration(milliseconds: 30), (_) => _drain());
+  }
+
+  /// Gravadores de linha de comando, em ordem de preferência.
+  static const linuxRecorders = <(String, List<String>)>[
+    (
+      'parec',
+      [
+        '--raw',
+        '--format=s16le',
+        '--rate=16000',
+        '--channels=1',
+        '--latency-msec=50'
+      ]
+    ),
+    ('arecord', ['-q', '-f', 'S16_LE', '-r', '16000', '-c', '1', '-t', 'raw']),
+  ];
+
+  Future<void> _startLinux() async {
+    for (final (cmd, args) in linuxRecorders) {
+      try {
+        final p = await Process.start(cmd, args);
+        _linux = p;
+        p.stderr.drain<void>();
+        p.stdout.listen((data) {
+          _pending.add(data);
+          while (_pending.length >= _chunkBytes) {
+            final all = _pending.takeBytes();
+            _process(Uint8List.fromList(all.sublist(0, _chunkBytes)));
+            _pending.add(all.sublist(_chunkBytes));
+          }
+        });
+        p.exitCode.then((code) {
+          if (identical(_linux, p) && code != 0) {
+            _linux = null;
+            onError?.call(
+                'O gravador "$cmd" parou (código $code). Confira o microfone.');
+          }
+        });
+        return;
+      } on ProcessException {
+        continue; // programa não instalado: tenta o próximo
+      }
+    }
+    onError?.call(
+        'Instale o pulseaudio-utils (parec) ou o alsa-utils (arecord) para usar o microfone.');
   }
 
   void stop() {
@@ -61,6 +113,10 @@ class MicRecorder {
     _poll = null;
     _dev?.close();
     _dev = null;
+    final linux = _linux;
+    _linux = null;
+    linux?.kill();
+    _pending.clear();
     _resetSpeech();
     level.value = 0;
   }

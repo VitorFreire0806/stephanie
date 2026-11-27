@@ -15,7 +15,7 @@ import 'voice/voice_loop.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '0.6.0';
+const kAppVersion = '0.7.0';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
@@ -49,19 +49,32 @@ String newId() =>
     DateTime.now().microsecondsSinceEpoch.toRadixString(36) +
     math.Random().nextInt(1 << 20).toRadixString(36);
 
+/// Como a Stephanie conversa com o servidor.
+enum ServerConnection { ssh, http }
+
 /// Um servidor qualquer que o usuário quer acompanhar.
 class ServerConfig {
   ServerConfig({
     required this.id,
     required this.name,
-    required this.url,
+    this.connection = ServerConnection.ssh,
+    this.url = '',
     this.metricsUrl = '',
     this.token = '',
+    this.sshHost = '',
+    this.sshPort = 22,
+    this.sshUser = '',
+    this.sshKeyPath = '',
+    this.sshPassword = '',
+    this.sshPassphrase = '',
+    this.hostKey = '',
   });
 
   final String id;
   final String name;
+  final ServerConnection connection;
 
+  // ---- HTTP
   /// Endereço testado para saber se está no ar (qualquer URL HTTP/HTTPS).
   final String url;
 
@@ -71,20 +84,62 @@ class ServerConfig {
   /// Opcional: enviado como "Authorization: Bearer" ao pedir as métricas.
   final String token;
 
-  Map<String, dynamic> toJson() => {
+  // ---- SSH
+  final String sshHost;
+  final int sshPort;
+  final String sshUser;
+
+  /// Chave privada. Vazio = procura em ~/.ssh (id_ed25519, id_ecdsa, id_rsa).
+  final String sshKeyPath;
+  final String sshPassword;
+  final String sshPassphrase;
+
+  /// Impressão digital da chave do servidor, gravada na primeira conexão.
+  /// Se mudar depois, a conexão é recusada (proteção contra servidor falso).
+  String hostKey;
+
+  bool get isSsh => connection == ServerConnection.ssh;
+
+  /// Texto curto para listas ("vitor@192.168.1.50" ou o endereço HTTP).
+  String get address => isSsh
+      ? '${sshUser.isEmpty ? '' : '$sshUser@'}$sshHost${sshPort == 22 ? '' : ':$sshPort'}'
+      : url;
+
+  Map<String, dynamic> toJson(String Function(String) protect) => {
         'id': id,
         'name': name,
+        'connection': connection.name,
         'url': url,
         'metricsUrl': metricsUrl,
-        'token': token,
+        'token': protect(token),
+        'sshHost': sshHost,
+        'sshPort': sshPort,
+        'sshUser': sshUser,
+        'sshKeyPath': sshKeyPath,
+        'sshPassword': protect(sshPassword),
+        'sshPassphrase': protect(sshPassphrase),
+        'hostKey': hostKey,
       };
 
-  factory ServerConfig.fromJson(Map<String, dynamic> j) => ServerConfig(
+  factory ServerConfig.fromJson(
+          Map<String, dynamic> j, String Function(String) reveal) =>
+      ServerConfig(
         id: j['id'] as String? ?? newId(),
         name: j['name'] as String? ?? 'Servidor',
+        // Servidores antigos (sem o campo) eram HTTP.
+        connection: j['connection'] == 'ssh'
+            ? ServerConnection.ssh
+            : ServerConnection.http,
         url: j['url'] as String? ?? '',
         metricsUrl: j['metricsUrl'] as String? ?? '',
-        token: j['token'] as String? ?? '',
+        token: reveal(j['token'] as String? ?? ''),
+        sshHost: j['sshHost'] as String? ?? '',
+        sshPort: j['sshPort'] as int? ?? 22,
+        sshUser: j['sshUser'] as String? ?? '',
+        sshKeyPath: j['sshKeyPath'] as String? ?? '',
+        sshPassword: reveal(j['sshPassword'] as String? ?? ''),
+        sshPassphrase: reveal(j['sshPassphrase'] as String? ?? ''),
+        hostKey: j['hostKey'] as String? ?? '',
       );
 }
 
@@ -240,11 +295,11 @@ class AppController extends ChangeNotifier {
   /// houver, a voz padrão do Windows.
   VoiceConfig? get conversationVoice =>
       activeVoice ??
-      (Platform.isWindows
+      (Platform.isWindows || Platform.isLinux
           ? VoiceConfig(
               id: 'windows-default',
               name: 'Voz do Windows',
-              provider: VoiceProvider.windows)
+              provider: VoiceProvider.system)
           : null);
 
   /// Conversa atual com a assistente (não é salva em disco).
@@ -315,7 +370,7 @@ class AppController extends ChangeNotifier {
       right.removeWhere(left.contains);
       servers = [
         for (final s in (j['servers'] as List? ?? const []))
-          ServerConfig.fromJson(s as Map<String, dynamic>),
+          ServerConfig.fromJson(s as Map<String, dynamic>, SecretStore.reveal),
       ];
       calendars = [
         for (final c in (j['calendars'] as List? ?? const []))
@@ -359,7 +414,7 @@ class AppController extends ChangeNotifier {
         'theme': theme.name,
         'left': [for (final k in left) k.name],
         'right': [for (final k in right) k.name],
-        'servers': [for (final s in servers) s.toJson()],
+        'servers': [for (final s in servers) s.toJson(SecretStore.protect)],
         'calendars': [for (final c in calendars) c.toJson()],
         'tasks': [for (final t in tasks) t.toJson()],
         'assistantName': assistantName,
@@ -439,6 +494,14 @@ class AppController extends ChangeNotifier {
   // ---- Servidores
   void addServer(ServerConfig s) {
     servers.add(s);
+    _changed();
+  }
+
+  /// Grava a impressão digital do servidor na primeira conexão SSH.
+  void rememberHostKey(String id, String fingerprint) {
+    for (final s in servers) {
+      if (s.id == id && s.hostKey.isEmpty) s.hostKey = fingerprint;
+    }
     _changed();
   }
 

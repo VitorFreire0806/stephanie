@@ -1,0 +1,769 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../app_state.dart';
+import '../services/calendar_ics.dart';
+import '../services/server_probe.dart';
+import '../settings/settings_dialog.dart';
+import '../system/system_monitor.dart';
+import '../theme.dart';
+import '../widgets/panels.dart';
+
+/// Conteúdo de cada card (o cabeçalho e a moldura ficam no DashboardCard).
+Widget buildCardBody(CardKind kind) => switch (kind) {
+      CardKind.status => const StatusCard(),
+      CardKind.pc => const PcCard(),
+      CardKind.server => const ServerCard(),
+      CardKind.agenda => const AgendaCard(),
+      CardKind.tasks => const TasksCard(),
+      CardKind.actions => const ActionsCard(),
+    };
+
+// ---------------------------------------------------------------------------
+// 1. Status da Stephanie
+
+class StatusCard extends StatefulWidget {
+  const StatusCard({super.key});
+
+  @override
+  State<StatusCard> createState() => _StatusCardState();
+}
+
+class _StatusCardState extends State<StatusCard> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer =
+        Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text('Pronta',
+                style: TextStyle(
+                    color: p.text, fontSize: 22, fontWeight: FontWeight.w600)),
+            StatusPill('IA não conectada', tone: PillTone.warn, palette: p),
+          ],
+        ),
+        const SizedBox(height: 8),
+        KeyValue('Voz', 'Francisca · pt-BR', palette: p),
+        KeyValue('Microfone', '',
+            palette: p,
+            trailing:
+                StatusPill('desligado', tone: PillTone.neutral, palette: p)),
+        KeyValue(
+            'Sessão', formatDuration(DateTime.now().difference(app.startedAt)),
+            palette: p),
+        KeyValue('Versão', 'v$kAppVersion', palette: p),
+        const SizedBox(height: 8),
+        _Wave(color: p.accent),
+      ],
+    );
+  }
+}
+
+class _Wave extends StatelessWidget {
+  const _Wave({required this.color});
+
+  final Color color;
+  static const _h = [
+    .3,
+    .55,
+    .8,
+    .45,
+    .7,
+    .35,
+    .85,
+    .5,
+    .25,
+    .65,
+    .4,
+    .9,
+    .5,
+    .3,
+    .6,
+    .2
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 22,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          for (final h in _h)
+            Container(
+              width: 3,
+              height: 22 * h,
+              margin: const EdgeInsets.only(right: 3),
+              decoration: BoxDecoration(
+                // Ondas apagadas: ela ainda não está ouvindo nem falando.
+                color: color.withValues(alpha: 0.28),
+                borderRadius: BorderRadius.circular(3),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 2. Este computador (qualquer PC onde a Stephanie estiver rodando)
+
+class PcCard extends StatefulWidget {
+  const PcCard({super.key});
+
+  @override
+  State<PcCard> createState() => _PcCardState();
+}
+
+class _PcCardState extends State<PcCard> {
+  SystemMonitor? _monitor;
+  Timer? _timer;
+  PcSnapshot? _snap;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_monitor == null && AppScope.read(context).live) {
+      _monitor = SystemMonitor();
+      _poll();
+      _timer = Timer.periodic(const Duration(seconds: 2), (_) => _poll());
+    }
+  }
+
+  Future<void> _poll() async {
+    final s = await _monitor!.sample();
+    if (mounted) setState(() => _snap = s);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _monitor?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).palette;
+    final s = _snap;
+    double? frac(int? a, int? b) =>
+        (a == null || b == null || b == 0) ? null : a / b;
+    final sub = [s?.machine, s?.os].whereType<String>().join(' · ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(sub.isEmpty ? 'Lendo sensores…' : sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                color: p.text, fontSize: 13, fontWeight: FontWeight.w600)),
+        if (s?.cpuName != null)
+          Text(s!.cpuName!,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: p.mutedText, fontSize: 11)),
+        const SizedBox(height: 8),
+        MetricBar(
+          label: 'CPU',
+          value: s?.cpu == null ? '—' : '${s!.cpu!.round()}%',
+          fraction: s?.cpu == null ? null : s!.cpu! / 100,
+          palette: p,
+        ),
+        MetricBar(
+          label: 'Memória',
+          value: s?.memTotal == null
+              ? '—'
+              : '${formatBytes(s!.memUsed)} / ${formatBytes(s.memTotal)}',
+          fraction: frac(s?.memUsed, s?.memTotal),
+          palette: p,
+        ),
+        MetricBar(
+          label: 'Disco ${s?.diskLabel ?? ''}'.trim(),
+          value: s?.diskTotal == null
+              ? '—'
+              : '${formatBytes(s!.diskUsed)} / ${formatBytes(s.diskTotal)}',
+          fraction: frac(s?.diskUsed, s?.diskTotal),
+          palette: p,
+        ),
+        KeyValue(
+            'Temperatura',
+            s?.tempC == null
+                ? 'indisponível'
+                : '${s!.tempC!.toStringAsFixed(0)} °C',
+            palette: p),
+        if (s?.battery != null)
+          KeyValue('Bateria',
+              '${s!.battery}%${s.charging == true ? ' · carregando' : ''}',
+              palette: p),
+        KeyValue('Ligado há', formatDuration(s?.uptime), palette: p),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 3. Servidores (Raspberry da Tech Lab ou o servidor pessoal de cada usuário)
+
+class ServerCard extends StatefulWidget {
+  const ServerCard({super.key});
+
+  @override
+  State<ServerCard> createState() => _ServerCardState();
+}
+
+class _ServerCardState extends State<ServerCard> {
+  final _status = <String, ServerStatus>{};
+  Timer? _timer;
+  String _signature = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = AppScope.of(context);
+    final sig = app.servers
+        .map((s) => '${s.id}|${s.url}|${s.metricsUrl}|${s.token}')
+        .join(';');
+    if (sig != _signature && app.live) {
+      _signature = sig;
+      scheduleMicrotask(_poll);
+      _timer ??= Timer.periodic(const Duration(seconds: 30), (_) => _poll());
+    }
+  }
+
+  Future<void> _poll() async {
+    if (!mounted) return;
+    final servers = [...AppScope.read(context).servers];
+    await Future.wait(servers.map((s) async {
+      final st = await probeServer(s);
+      if (mounted) setState(() => _status[s.id] = st);
+    }));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    if (app.servers.isEmpty) {
+      return EmptyHint(
+        'Acompanhe o seu servidor: Raspberry, VPS, NAS ou qualquer endereço HTTP.',
+        action: 'Adicionar servidor',
+        onAction: () => showSettings(context, tab: SettingsTab.servidores),
+        palette: p,
+      );
+    }
+    final single =
+        app.servers.length == 1 ? _status[app.servers.first.id] : null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final s in app.servers) _row(s, _status[s.id], p),
+        if (single?.metrics != null) ...[
+          const SizedBox(height: 6),
+          MetricBar(
+              label: 'CPU',
+              value: '${single!.cpu?.round() ?? '—'}%',
+              fraction: single.cpu == null ? null : single.cpu! / 100,
+              palette: p),
+          MetricBar(
+              label: 'Memória',
+              value: single.memFraction == null
+                  ? '—'
+                  : '${(single.memFraction! * 100).round()}%',
+              fraction: single.memFraction,
+              palette: p),
+          MetricBar(
+              label: 'Disco',
+              value: single.diskFraction == null
+                  ? '—'
+                  : '${(single.diskFraction! * 100).round()}%',
+              fraction: single.diskFraction,
+              palette: p),
+          if (single.temp != null)
+            KeyValue('Temperatura', '${single.temp!.round()} °C', palette: p),
+        ],
+      ],
+    );
+  }
+
+  Widget _row(ServerConfig s, ServerStatus? st, StephaniePalette p) {
+    final pill = st == null
+        ? StatusPill('testando…', tone: PillTone.neutral, palette: p)
+        : st.online
+            ? StatusPill('no ar', tone: PillTone.ok, palette: p)
+            : StatusPill(st.error ?? 'fora do ar',
+                tone: PillTone.bad, palette: p);
+    final details = <String>[
+      if (st?.latencyMs != null) '${st!.latencyMs} ms',
+      if (app(context).servers.length > 1 && st?.cpu != null)
+        'CPU ${st!.cpu!.round()}%',
+      if (app(context).servers.length > 1 && st?.temp != null)
+        '${st!.temp!.round()} °C',
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: p.text, fontSize: 13)),
+                if (details.isNotEmpty)
+                  Text(details.join(' · '),
+                      style: TextStyle(color: p.mutedText, fontSize: 11)),
+              ],
+            ),
+          ),
+          pill,
+        ],
+      ),
+    );
+  }
+
+  AppController app(BuildContext c) => AppScope.read(c);
+}
+
+// ---------------------------------------------------------------------------
+// 4. Agenda de hoje (Google, Outlook, iCloud ou qualquer link .ics)
+
+class AgendaCard extends StatefulWidget {
+  const AgendaCard({super.key});
+
+  @override
+  State<AgendaCard> createState() => _AgendaCardState();
+}
+
+class _AgendaCardState extends State<AgendaCard> {
+  List<AgendaEvent> _events = [];
+  final _errors = <String>[];
+  bool _loading = false;
+  String _signature = '';
+  Timer? _timer;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final app = AppScope.of(context);
+    final sig = app.calendars.map((c) => '${c.id}|${c.url}').join(';');
+    if (sig != _signature && app.live) {
+      _signature = sig;
+      scheduleMicrotask(_load);
+      _timer ??= Timer.periodic(const Duration(minutes: 15), (_) => _load());
+    }
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+    final cals = [...AppScope.read(context).calendars];
+    if (cals.isEmpty) {
+      setState(() => _events = []);
+      return;
+    }
+    setState(() => _loading = true);
+    final today = DateTime.now();
+    final all = <AgendaEvent>[];
+    final errors = <String>[];
+    await Future.wait(cals.map((c) async {
+      try {
+        all.addAll(await fetchEventsForDay(c, today));
+      } catch (_) {
+        errors.add(c.name);
+      }
+    }));
+    all.sort((a, b) {
+      if (a.allDay != b.allDay) return a.allDay ? -1 : 1;
+      return a.start.compareTo(b.start);
+    });
+    if (!mounted) return;
+    setState(() {
+      _events = all;
+      _errors
+        ..clear()
+        ..addAll(errors);
+      _loading = false;
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  static const _dias = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+  static const _meses = [
+    'jan',
+    'fev',
+    'mar',
+    'abr',
+    'mai',
+    'jun',
+    'jul',
+    'ago',
+    'set',
+    'out',
+    'nov',
+    'dez'
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final now = DateTime.now();
+    final today =
+        '${_dias[now.weekday - 1]}, ${now.day} ${_meses[now.month - 1]}';
+    if (app.calendars.isEmpty) {
+      return EmptyHint(
+        'Conecte Google Agenda, Outlook, iCloud ou qualquer agenda com link .ics.',
+        action: 'Conectar agenda',
+        onAction: () => showSettings(context, tab: SettingsTab.agendas),
+        palette: p,
+      );
+    }
+    String two(int v) => v.toString().padLeft(2, '0');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(today, style: TextStyle(color: p.mutedText, fontSize: 12)),
+        const SizedBox(height: 6),
+        if (_loading && _events.isEmpty)
+          Text('Carregando…',
+              style: TextStyle(color: p.mutedText, fontSize: 13))
+        else if (_events.isEmpty)
+          Text('Nenhum compromisso hoje.',
+              style: TextStyle(color: p.mutedText, fontSize: 13)),
+        for (final e in _events)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 48,
+                  child: Text(
+                      e.allDay
+                          ? 'dia'
+                          : '${two(e.start.hour)}:${two(e.start.minute)}',
+                      style: TextStyle(
+                          color: p.mutedText,
+                          fontSize: 13,
+                          fontFeatures: const [FontFeature.tabularFigures()])),
+                ),
+                Container(
+                  width: 6,
+                  height: 6,
+                  margin: const EdgeInsets.only(right: 8),
+                  decoration: BoxDecoration(
+                      color: Color(e.calendar.color), shape: BoxShape.circle),
+                ),
+                Expanded(
+                  child: Text(e.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: p.text, fontSize: 13)),
+                ),
+              ],
+            ),
+          ),
+        if (_errors.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text('Não consegui ler: ${_errors.join(', ')}',
+                style:
+                    const TextStyle(color: StephaniePalette.bad, fontSize: 11)),
+          ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 5. Tarefas
+
+class TasksCard extends StatefulWidget {
+  const TasksCard({super.key});
+
+  @override
+  State<TasksCard> createState() => _TasksCardState();
+}
+
+class _TasksCardState extends State<TasksCard> {
+  final _input = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _add() {
+    AppScope.read(context).addTask(_input.text);
+    _input.clear();
+    _focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final done = app.tasks.where((t) => t.done).length;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (app.tasks.isNotEmpty)
+          Text('$done de ${app.tasks.length} feitas',
+              style: TextStyle(color: p.mutedText, fontSize: 12)),
+        for (final t in app.tasks) _TaskRow(task: t, palette: p),
+        const SizedBox(height: 6),
+        Row(
+          children: [
+            Icon(Icons.add_rounded, size: 16, color: p.mutedText),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _input,
+                focusNode: _focus,
+                onSubmitted: (_) => _add(),
+                style: TextStyle(color: p.text, fontSize: 13),
+                decoration: InputDecoration(
+                  isDense: true,
+                  border: InputBorder.none,
+                  hintText: 'Nova tarefa',
+                  hintStyle: TextStyle(color: p.mutedText, fontSize: 13),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _TaskRow extends StatefulWidget {
+  const _TaskRow({required this.task, required this.palette});
+
+  final TaskItem task;
+  final StephaniePalette palette;
+
+  @override
+  State<_TaskRow> createState() => _TaskRowState();
+}
+
+class _TaskRowState extends State<_TaskRow> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.palette, t = widget.task;
+    final app = AppScope.read(context);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 3),
+        child: Row(
+          children: [
+            GestureDetector(
+              onTap: () => app.toggleTask(t.id),
+              child: MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: Container(
+                  width: 15,
+                  height: 15,
+                  decoration: BoxDecoration(
+                    color: t.done ? p.accent : Colors.transparent,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                        color:
+                            t.done ? p.accent : p.text.withValues(alpha: 0.3),
+                        width: 1.5),
+                  ),
+                  child: t.done
+                      ? Icon(Icons.check_rounded,
+                          size: 11, color: p.networkBackground)
+                      : null,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                t.text,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13,
+                  color: t.done ? p.mutedText : p.text,
+                  decoration: t.done ? TextDecoration.lineThrough : null,
+                  decorationColor: p.mutedText,
+                ),
+              ),
+            ),
+            AnimatedOpacity(
+              opacity: _hover ? 1 : 0,
+              duration: const Duration(milliseconds: 120),
+              child: InkWell(
+                onTap: () => app.removeTask(t.id),
+                borderRadius: BorderRadius.circular(6),
+                child: Padding(
+                  padding: const EdgeInsets.all(2),
+                  child:
+                      Icon(Icons.close_rounded, size: 14, color: p.mutedText),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// 6. Ações rápidas
+
+class ActionsCard extends StatelessWidget {
+  const ActionsCard({super.key});
+
+  static const _actions = [
+    (Icons.request_quote_outlined, 'Novo orçamento'),
+    (Icons.play_arrow_rounded, 'Gerar vídeo'),
+    (Icons.publish_rounded, 'Publicar site'),
+    (Icons.backup_outlined, 'Fazer backup'),
+  ];
+
+  /// Altura fixa dos botões: todos ficam iguais, em qualquer tamanho de janela.
+  static const _tileHeight = 64.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).palette;
+    Widget tile((IconData, String) a) => Expanded(
+          child: _ActionTile(
+            icon: a.$1,
+            label: a.$2,
+            allLabels: [for (final x in _actions) x.$2],
+            palette: p,
+          ),
+        );
+    return Column(
+      children: [
+        for (var r = 0; r < _actions.length; r += 2) ...[
+          if (r > 0) const SizedBox(height: 8),
+          SizedBox(
+            height: _tileHeight,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                tile(_actions[r]),
+                const SizedBox(width: 8),
+                tile(_actions[r + 1]),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.label,
+    required this.allLabels,
+    required this.palette,
+  });
+
+  final IconData icon;
+  final String label;
+
+  /// Todos os rótulos: cada botão reserva o espaço do maior, então os quatro
+  /// encolhem na mesma proporção e o texto fica do mesmo tamanho em todos.
+  final List<String> allLabels;
+  final StephaniePalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = palette;
+    final style = TextStyle(color: p.text, fontSize: 12);
+    return Material(
+      color: p.text.withValues(alpha: 0.04),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: p.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Em breve: a Stephanie ainda vai aprender a "$label".'),
+          behavior: SnackBarBehavior.floating,
+          width: 420,
+        )),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 18, color: p.accent),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    for (final other in allLabels)
+                      if (other != label)
+                        Visibility(
+                          visible: false,
+                          maintainSize: true,
+                          maintainAnimation: true,
+                          maintainState: true,
+                          child: Text(other, maxLines: 1, style: style),
+                        ),
+                    Text(label, maxLines: 1, style: style),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -1,0 +1,856 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app_state.dart';
+import '../services/calendar_ics.dart';
+import '../services/server_probe.dart';
+import '../services/updates.dart';
+import '../theme.dart';
+import '../widgets/panels.dart';
+
+enum SettingsTab { agendas, servidores, servicos, cards, versao }
+
+extension on SettingsTab {
+  String get label => switch (this) {
+        SettingsTab.agendas => 'Agendas',
+        SettingsTab.servidores => 'Servidores',
+        SettingsTab.servicos => 'Serviços',
+        SettingsTab.cards => 'Cards',
+        SettingsTab.versao => 'Versão',
+      };
+
+  IconData get icon => switch (this) {
+        SettingsTab.agendas => Icons.event_rounded,
+        SettingsTab.servidores => Icons.dns_rounded,
+        SettingsTab.servicos => Icons.hub_rounded,
+        SettingsTab.cards => Icons.dashboard_customize_rounded,
+        SettingsTab.versao => Icons.history_rounded,
+      };
+}
+
+Future<void> showSettings(BuildContext context, {SettingsTab tab = SettingsTab.agendas}) {
+  return showDialog<void>(
+    context: context,
+    builder: (_) => SettingsDialog(initialTab: tab),
+  );
+}
+
+class SettingsDialog extends StatefulWidget {
+  const SettingsDialog({super.key, this.initialTab = SettingsTab.agendas});
+
+  final SettingsTab initialTab;
+
+  @override
+  State<SettingsDialog> createState() => _SettingsDialogState();
+}
+
+class _SettingsDialogState extends State<SettingsDialog> {
+  late SettingsTab _tab = widget.initialTab;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final screen = MediaQuery.sizeOf(context);
+    return Dialog(
+      backgroundColor: p.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: BorderSide(color: p.border),
+      ),
+      child: SizedBox(
+        width: (screen.width - 80).clamp(600.0, 940.0),
+        height: (screen.height - 80).clamp(420.0, 640.0),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Menu lateral
+            Container(
+              width: 200,
+              padding: const EdgeInsets.fromLTRB(14, 22, 14, 14),
+              decoration: BoxDecoration(border: Border(right: BorderSide(color: p.border))),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(left: 10, bottom: 18),
+                    child: Text('Configurações',
+                        style: TextStyle(color: p.text, fontSize: 17, fontWeight: FontWeight.w600)),
+                  ),
+                  for (final t in SettingsTab.values)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Material(
+                        color: t == _tab ? p.accent.withValues(alpha: 0.12) : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => setState(() => _tab = t),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            child: Row(
+                              children: [
+                                Icon(t.icon, size: 18, color: t == _tab ? p.accent : p.mutedText),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(t.label,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                          color: t == _tab ? p.text : p.mutedText, fontSize: 14)),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pop(),
+                    child: Text('Fechar', style: TextStyle(color: p.mutedText)),
+                  ),
+                ],
+              ),
+            ),
+            // Conteúdo
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(28, 26, 28, 28),
+                child: switch (_tab) {
+                  SettingsTab.agendas => const _AgendasTab(),
+                  SettingsTab.servidores => const _ServersTab(),
+                  SettingsTab.servicos => const _ServicesTab(),
+                  SettingsTab.cards => const _CardsTab(),
+                  SettingsTab.versao => const _VersionTab(),
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Peças comuns das abas
+
+class _Title extends StatelessWidget {
+  const _Title(this.title, this.subtitle);
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).palette;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: TextStyle(color: p.text, fontSize: 20, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          Text(subtitle, style: TextStyle(color: p.mutedText, fontSize: 13, height: 1.4)),
+        ],
+      ),
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).palette;
+    return Padding(
+      padding: const EdgeInsets.only(top: 14, bottom: 8),
+      child: Text(label.toUpperCase(),
+          style: TextStyle(color: p.mutedText, fontSize: 11, letterSpacing: 1.6, fontWeight: FontWeight.w600)),
+    );
+  }
+}
+
+class _Box extends StatelessWidget {
+  const _Box({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).palette;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: p.text.withValues(alpha: 0.03),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: p.border),
+      ),
+      child: child,
+    );
+  }
+}
+
+InputDecoration _input(StephaniePalette p, String label, {String? hint}) => InputDecoration(
+      labelText: label,
+      hintText: hint,
+      isDense: true,
+      labelStyle: TextStyle(color: p.mutedText),
+      hintStyle: TextStyle(color: p.mutedText.withValues(alpha: 0.6)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: p.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: p.accent),
+      ),
+    );
+
+ButtonStyle _primary(StephaniePalette p) => FilledButton.styleFrom(
+      backgroundColor: p.accent,
+      foregroundColor: p.brightness == Brightness.dark && p.accent.computeLuminance() > 0.4
+          ? Colors.black
+          : Colors.white,
+    );
+
+Widget _listRow(StephaniePalette p,
+    {required Widget leading, required String title, String? subtitle, Widget? trailing}) {
+  return Padding(
+    padding: const EdgeInsets.symmetric(vertical: 6),
+    child: Row(
+      children: [
+        leading,
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: TextStyle(color: p.text, fontSize: 14)),
+              if (subtitle != null)
+                Text(subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: p.mutedText, fontSize: 12)),
+            ],
+          ),
+        ),
+        if (trailing != null) trailing,
+      ],
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Agendas
+
+class _AgendasTab extends StatefulWidget {
+  const _AgendasTab();
+
+  @override
+  State<_AgendasTab> createState() => _AgendasTabState();
+}
+
+class _AgendasTabState extends State<_AgendasTab> {
+  static const _colors = [0xFF2F6BFF, 0xFFC5FF3D, 0xFFFF5A5F, 0xFFFFB547, 0xFF4ADE80, 0xFFB57CFF];
+
+  CalendarProvider _provider = CalendarProvider.google;
+  final _name = TextEditingController();
+  final _url = TextEditingController();
+  int _color = _colors.first;
+  String? _message;
+  bool _error = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final url = _url.text.trim();
+    if (!RegExp(r'^(https?|webcals?)://').hasMatch(url)) {
+      setState(() {
+        _message = 'Cole o link completo da agenda (começa com https:// ou webcal://).';
+        _error = true;
+      });
+      return;
+    }
+    final cal = CalendarSource(
+      id: newId(),
+      name: _name.text.trim().isEmpty ? _provider.label : _name.text.trim(),
+      provider: _provider,
+      url: url,
+      color: _color,
+    );
+    setState(() {
+      _busy = true;
+      _message = 'Testando o link…';
+      _error = false;
+    });
+    try {
+      final events = await fetchEventsForDay(cal, DateTime.now());
+      if (!mounted) return;
+      AppScope.read(context).addCalendar(cal);
+      _name.clear();
+      _url.clear();
+      setState(() {
+        _message = 'Agenda conectada. ${events.length} compromisso(s) hoje.';
+        _error = false;
+      });
+    } catch (e) {
+      setState(() {
+        _message = 'Não consegui ler essa agenda. Confira se o link é o endereço iCal (.ics) e se está acessível.';
+        _error = true;
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Title('Agendas',
+            'Conecte quantas agendas quiser. Os compromissos de hoje aparecem no card Agenda. '
+                'A conexão é só de leitura, pelo link iCal (.ics) de cada agenda.'),
+        if (app.calendars.isNotEmpty) ...[
+          const _Section('Conectadas'),
+          _Box(
+            child: Column(
+              children: [
+                for (final c in app.calendars)
+                  _listRow(p,
+                      leading: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(color: Color(c.color), shape: BoxShape.circle)),
+                      title: c.name,
+                      subtitle: c.provider.label,
+                      trailing: IconButton(
+                        tooltip: 'Remover',
+                        onPressed: () => app.removeCalendar(c.id),
+                        icon: Icon(Icons.delete_outline_rounded, color: p.mutedText, size: 20),
+                      )),
+              ],
+            ),
+          ),
+        ],
+        const _Section('Adicionar agenda'),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final pr in CalendarProvider.values)
+                    ChoiceChip(
+                      label: Text(pr.label),
+                      selected: pr == _provider,
+                      onSelected: (_) => setState(() => _provider = pr),
+                      selectedColor: p.accent.withValues(alpha: 0.18),
+                      labelStyle: TextStyle(color: pr == _provider ? p.text : p.mutedText, fontSize: 12),
+                      side: BorderSide(color: pr == _provider ? p.accent : p.border),
+                      backgroundColor: Colors.transparent,
+                      showCheckmark: false,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: p.accent.withValues(alpha: 0.06),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline_rounded, size: 16, color: p.accent),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(_provider.help,
+                          style: TextStyle(color: p.text, fontSize: 12, height: 1.4)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _name,
+                style: TextStyle(color: p.text),
+                decoration: _input(p, 'Nome', hint: 'Ex.: Trabalho, Pessoal, Equipe'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: _url,
+                style: TextStyle(color: p.text),
+                decoration: _input(p, 'Link iCal (.ics)', hint: 'https://…/basic.ics'),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Text('Cor', style: TextStyle(color: p.mutedText, fontSize: 13)),
+                  const SizedBox(width: 12),
+                  for (final c in _colors)
+                    GestureDetector(
+                      onTap: () => setState(() => _color = c),
+                      child: Container(
+                        margin: const EdgeInsets.only(right: 8),
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: c == _color ? p.text : Colors.transparent, width: 1.5),
+                        ),
+                        child: Container(
+                            width: 14,
+                            height: 14,
+                            decoration: BoxDecoration(color: Color(c), shape: BoxShape.circle)),
+                      ),
+                    ),
+                  const Spacer(),
+                  FilledButton(
+                    style: _primary(p),
+                    onPressed: _busy ? null : _add,
+                    child: const Text('Testar e conectar'),
+                  ),
+                ],
+              ),
+              if (_message != null) ...[
+                const SizedBox(height: 10),
+                Text(_message!,
+                    style: TextStyle(
+                        color: _error ? StephaniePalette.bad : StephaniePalette.ok, fontSize: 12)),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'Os links ficam salvos apenas neste computador. Trate-os como senha: '
+          'quem tiver o link consegue ver a agenda.',
+          style: TextStyle(color: p.mutedText, fontSize: 11),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Servidores
+
+class _ServersTab extends StatefulWidget {
+  const _ServersTab();
+
+  @override
+  State<_ServersTab> createState() => _ServersTabState();
+}
+
+class _ServersTabState extends State<_ServersTab> {
+  final _name = TextEditingController();
+  final _url = TextEditingController();
+  final _metrics = TextEditingController();
+  final _token = TextEditingController();
+  String? _message;
+  bool _error = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    for (final c in [_name, _url, _metrics, _token]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final url = _url.text.trim(), metrics = _metrics.text.trim();
+    final ok = RegExp(r'^https?://');
+    if (!ok.hasMatch(url) || (metrics.isNotEmpty && !ok.hasMatch(metrics))) {
+      setState(() {
+        _message = 'Use endereços completos, começando com http:// ou https://.';
+        _error = true;
+      });
+      return;
+    }
+    final s = ServerConfig(
+      id: newId(),
+      name: _name.text.trim().isEmpty ? Uri.parse(url).host : _name.text.trim(),
+      url: url,
+      metricsUrl: metrics,
+      token: _token.text.trim(),
+    );
+    setState(() {
+      _busy = true;
+      _message = 'Testando…';
+      _error = false;
+    });
+    final st = await probeServer(s);
+    if (!mounted) return;
+    AppScope.read(context).addServer(s);
+    for (final c in [_name, _url, _metrics, _token]) {
+      c.clear();
+    }
+    setState(() {
+      _busy = false;
+      _error = !st.online;
+      _message = st.online
+          ? 'Servidor adicionado: no ar${st.latencyMs != null ? ' (${st.latencyMs} ms)' : ''}'
+              '${st.metrics != null ? ', com métricas' : metrics.isNotEmpty ? ', mas as métricas não responderam' : ''}.'
+          : 'Servidor adicionado, mas não respondeu agora (${st.error ?? 'erro'}). O card continua tentando.';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Title('Servidores',
+            'Qualquer pessoa pode acompanhar o próprio servidor: Raspberry Pi, VPS, NAS ou um site. '
+                'A Stephanie testa o endereço para saber se está no ar e, se você quiser, lê as métricas do agente.'),
+        if (app.servers.isNotEmpty) ...[
+          const _Section('Acompanhando'),
+          _Box(
+            child: Column(
+              children: [
+                for (final s in app.servers)
+                  _listRow(p,
+                      leading: Icon(Icons.dns_rounded, size: 18, color: p.accent),
+                      title: s.name,
+                      subtitle: s.url + (s.metricsUrl.isNotEmpty ? '  ·  métricas' : ''),
+                      trailing: IconButton(
+                        tooltip: 'Remover',
+                        onPressed: () => app.removeServer(s.id),
+                        icon: Icon(Icons.delete_outline_rounded, color: p.mutedText, size: 20),
+                      )),
+              ],
+            ),
+          ),
+        ],
+        const _Section('Adicionar servidor'),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                  controller: _name,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Nome', hint: 'Ex.: Raspberry do escritório')),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: _url,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Endereço', hint: 'https://meusite.com ou http://192.168.1.50')),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: _metrics,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Métricas (opcional)', hint: 'http://192.168.1.50:8787/metrics')),
+              const SizedBox(height: 10),
+              TextField(
+                  controller: _token,
+                  obscureText: true,
+                  style: TextStyle(color: p.text),
+                  decoration: _input(p, 'Token das métricas (opcional)')),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton(
+                    style: _primary(p),
+                    onPressed: _busy ? null : _add,
+                    child: const Text('Testar e adicionar')),
+              ),
+              if (_message != null) ...[
+                const SizedBox(height: 8),
+                Text(_message!,
+                    style: TextStyle(color: _error ? StephaniePalette.warn : StephaniePalette.ok, fontSize: 12)),
+              ],
+            ],
+          ),
+        ),
+        const _Section('Métricas: CPU, memória, disco e temperatura'),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Em servidores Linux, rode o agente da Stephanie (só precisa de Python 3). '
+                'Ele está no repositório, em agent/stephanie_agent.py:',
+                style: TextStyle(color: p.text, fontSize: 12, height: 1.4),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: SelectableText(
+                  'STEPHANIE_TOKEN=um-segredo python3 stephanie_agent.py',
+                  style: TextStyle(color: p.accent, fontSize: 12, fontFamily: 'Consolas'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Também serve qualquer endereço que devolva JSON com os campos cpu, mem_used, '
+                'mem_total, disk_used, disk_total e temp.',
+                style: TextStyle(color: p.mutedText, fontSize: 11, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Serviços
+
+class _ServicesTab extends StatelessWidget {
+  const _ServicesTab();
+
+  static const _services = [
+    (Icons.auto_awesome_rounded, 'Modelo de IA',
+        'O cérebro da Stephanie. Conecta por chave de API (Claude) e dá vida à caixa de texto.'),
+    (Icons.code_rounded, 'GitHub',
+        'Repositórios, commits e pull requests. Conecta por login do GitHub (OAuth).'),
+    (Icons.mail_outline_rounded, 'E-mail',
+        'Gmail ou Outlook: resumo da caixa de entrada e rascunhos. Conecta por login da conta.'),
+    (Icons.chat_bubble_outline_rounded, 'WhatsApp',
+        'Mensagens de clientes. Conecta pela API oficial do WhatsApp Business.'),
+    (Icons.photo_camera_outlined, 'Instagram',
+        'Posts, comentários e métricas. Conecta por conta profissional (Meta).'),
+    (Icons.webhook_rounded, 'Webhooks',
+        'Qualquer outro sistema: a Stephanie recebe e envia avisos por URL.'),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Title('Serviços',
+            'Outros serviços que a Stephanie vai poder usar. Agendas e servidores já funcionam nas '
+                'abas próprias; os serviços abaixo entram nas próximas versões.'),
+        LayoutBuilder(builder: (context, box) {
+          final w = (box.maxWidth - 12) / 2;
+          return Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final (icon, name, desc) in _services)
+                SizedBox(
+                  width: w,
+                  child: _Box(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(icon, size: 18, color: p.accent),
+                            const SizedBox(width: 8),
+                            Expanded(
+                                child: Text(name,
+                                    style: TextStyle(color: p.text, fontSize: 14, fontWeight: FontWeight.w600))),
+                            StatusPill('em breve', tone: PillTone.neutral, palette: p),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(desc, style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        }),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Cards
+
+class _CardsTab extends StatelessWidget {
+  const _CardsTab();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    String where(CardKind k) {
+      final l = app.left.indexOf(k), r = app.right.indexOf(k);
+      if (l >= 0) return 'Esquerda · posição ${l + 1}';
+      if (r >= 0) return 'Direita · posição ${r + 1}';
+      return 'Oculto';
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Title('Cards',
+            'Arraste um card pelo título para trocá-lo de lugar, inclusive de um lado para o outro. '
+                'O × no canto do card o exclui da tela; aqui você o traz de volta.'),
+        _Box(
+          child: Column(
+            children: [
+              for (final k in CardKind.values)
+                _listRow(p,
+                    leading: Icon(k.icon, size: 18, color: app.hidden.contains(k) ? p.mutedText : p.accent),
+                    title: k.title,
+                    subtitle: where(k),
+                    trailing: app.hidden.contains(k)
+                        ? TextButton(
+                            onPressed: () => app.showCard(k),
+                            child: Text('Mostrar', style: TextStyle(color: p.accent)))
+                        : TextButton(
+                            onPressed: () => app.hideCard(k),
+                            child: Text('Excluir', style: TextStyle(color: p.mutedText)))),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(
+            onPressed: app.resetLayout,
+            icon: Icon(Icons.restart_alt_rounded, size: 18, color: p.accent),
+            label: Text('Restaurar disposição padrão', style: TextStyle(color: p.text)),
+            style: OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Versão
+
+class _VersionTab extends StatefulWidget {
+  const _VersionTab();
+
+  @override
+  State<_VersionTab> createState() => _VersionTabState();
+}
+
+class _VersionTabState extends State<_VersionTab> {
+  UpdateInfo? _info;
+  bool _checking = false;
+
+  Future<void> _check() async {
+    setState(() => _checking = true);
+    final info = await checkForUpdates();
+    if (mounted) {
+      setState(() {
+        _info = info;
+        _checking = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).palette;
+    const repo = 'https://github.com/$kRepoOwner/$kRepoName';
+    final info = _info;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const _Title('Versão', 'Qual versão está instalada, se existe uma mais nova e o que mudou em cada uma.'),
+        _Box(
+          child: Row(
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Stephanie v$kAppVersion',
+                      style: TextStyle(color: p.text, fontSize: 18, fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 4),
+                  Text('Licença Apache 2.0 · Tech Lab Development',
+                      style: TextStyle(color: p.mutedText, fontSize: 12)),
+                ],
+              ),
+              const Spacer(),
+              OutlinedButton(
+                onPressed: () => openUrl(repo),
+                style: OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
+                child: Text('Abrir no GitHub', style: TextStyle(color: p.text)),
+              ),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: _primary(p),
+                onPressed: _checking ? null : _check,
+                child: Text(_checking ? 'Verificando…' : 'Verificar atualizações'),
+              ),
+            ],
+          ),
+        ),
+        if (info != null) ...[
+          const SizedBox(height: 10),
+          if (info.error != null)
+            Text(info.error!, style: TextStyle(color: p.mutedText, fontSize: 12))
+          else if (info.hasUpdate)
+            Row(
+              children: [
+                Text('Nova versão disponível: v${info.latest}',
+                    style: const TextStyle(color: StephaniePalette.ok, fontSize: 13)),
+                TextButton(
+                  onPressed: info.url == null ? null : () => openUrl(info.url!),
+                  child: Text('Ver e baixar', style: TextStyle(color: p.accent)),
+                ),
+              ],
+            )
+          else
+            Text('Você está na versão mais recente.',
+                style: const TextStyle(color: StephaniePalette.ok, fontSize: 12)),
+        ],
+        const _Section('Histórico de versões'),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (v, notes) in kChangelog)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: 64,
+                        child: StatusPill('v$v',
+                            tone: v == kAppVersion ? PillTone.accent : PillTone.neutral, palette: p),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                          child: Text(notes, style: TextStyle(color: p.text, fontSize: 13, height: 1.4))),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const _Section('Onde ficam suas configurações'),
+        SelectableText(AppController.settingsFile.path,
+            style: TextStyle(color: p.mutedText, fontSize: 12, fontFamily: 'Consolas')),
+      ],
+    );
+  }
+}

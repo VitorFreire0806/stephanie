@@ -1,58 +1,53 @@
 import 'package:material_ui/material_ui.dart';
 
-import 'theme.dart';
+import 'app_state.dart';
+import 'settings/settings_dialog.dart';
+import 'widgets/card_board.dart';
 import 'widgets/panels.dart';
-import 'widgets/particle_network.dart';
 
-void main() => runApp(const StephanieApp());
-
-class StephanieApp extends StatefulWidget {
-  const StephanieApp({super.key});
-
-  @override
-  State<StephanieApp> createState() => _StephanieAppState();
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final controller = AppController();
+  await controller.load();
+  runApp(StephanieApp(controller: controller));
 }
 
-class _StephanieAppState extends State<StephanieApp> {
-  StephanieTheme _theme = StephanieTheme.limao;
+class StephanieApp extends StatelessWidget {
+  const StephanieApp({super.key, required this.controller});
+
+  final AppController controller;
 
   @override
   Widget build(BuildContext context) {
-    final palette = StephaniePalette.of(_theme);
-    return MaterialApp(
-      title: 'Stephanie',
-      debugShowCheckedModeBanner: false,
-      theme: palette.toThemeData(),
-      home: HomeScreen(
-        palette: palette,
-        theme: _theme,
-        onThemeChanged: (t) => setState(() => _theme = t),
+    return AppScope(
+      controller: controller,
+      child: ListenableBuilder(
+        listenable: controller,
+        builder: (context, _) => MaterialApp(
+          title: 'Stephanie',
+          debugShowCheckedModeBanner: false,
+          theme: controller.palette.toThemeData(),
+          home: const HomeScreen(),
+        ),
       ),
     );
   }
 }
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({
-    super.key,
-    required this.palette,
-    required this.theme,
-    required this.onThemeChanged,
-  });
-
-  final StephaniePalette palette;
-  final StephanieTheme theme;
-  final ValueChanged<StephanieTheme> onThemeChanged;
+  const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final palette = app.palette;
     return Scaffold(
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
           child: Column(
             children: [
-              // Topo: nome
+              // Topo: nome, temas e configurações
               SizedBox(
                 height: 56,
                 child: Stack(
@@ -70,9 +65,10 @@ class HomeScreen extends StatelessWidget {
                     Align(
                       alignment: Alignment.centerRight,
                       child: ThemePicker(
-                        current: theme,
+                        current: app.theme,
                         palette: palette,
-                        onChanged: onThemeChanged,
+                        onChanged: app.setTheme,
+                        onSettings: () => showSettings(context),
                       ),
                     ),
                   ],
@@ -80,24 +76,8 @@ class HomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Meio: cards | animação | cards
-              Expanded(
-                child: LayoutBuilder(
-                  builder: (context, c) {
-                    final side = (c.maxWidth * 0.18).clamp(170.0, 280.0);
-                    return Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        SizedBox(width: side, child: CardColumn(palette: palette)),
-                        const SizedBox(width: 20),
-                        Expanded(child: ParticleNetwork(palette: palette)),
-                        const SizedBox(width: 20),
-                        SizedBox(width: side, child: CardColumn(palette: palette)),
-                      ],
-                    );
-                  },
-                ),
-              ),
+              // Meio: cards | rede | cards
+              const Expanded(child: CardBoard()),
               const SizedBox(height: 20),
 
               // Base: caixa de texto

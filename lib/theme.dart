@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Os três temas da Stephanie.
-enum StephanieTheme { claro, limao, vermelho }
+enum StephanieTheme { claro, limao, vermelho, azul }
 
 /// Cores da interface e da rede de partículas para cada tema.
 class StephaniePalette {
@@ -42,6 +42,12 @@ class StephaniePalette {
   static const _quasePreto = Color(0xFF07080A);
   static const _limao = Color(0xFFC5FF3D);
   static const _vermelho = Color(0xFFFF1E24);
+  static const _azulRoyal = Color(0xFF2F6BFF);
+
+  /// Cores de estado, iguais em todos os temas.
+  static const ok = Color(0xFF4ADE80);
+  static const warn = Color(0xFFFFB547);
+  static const bad = Color(0xFFFF5A5F);
 
   static StephaniePalette of(StephanieTheme theme) => switch (theme) {
         StephanieTheme.claro => const StephaniePalette(
@@ -82,6 +88,20 @@ class StephaniePalette {
             point: _vermelho,
             line: _vermelho,
             glow: _vermelho,
+          ),
+        // Mesmo fundo preto dos temas escuros; só os destaques ficam em azul royal.
+        StephanieTheme.azul => const StephaniePalette(
+            brightness: Brightness.dark,
+            background: Color(0xFF0B0C0F),
+            surface: Color(0xFF121419),
+            border: Color(0x14FFFFFF),
+            text: Color(0xFFF2F4F0),
+            mutedText: Color(0xFF7D828C),
+            accent: _azulRoyal,
+            networkBackground: _quasePreto,
+            point: _azulRoyal,
+            line: _azulRoyal,
+            glow: _azulRoyal,
           ),
       };
 

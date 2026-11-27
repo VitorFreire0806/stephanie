@@ -1,12 +1,13 @@
 name: stephanie
 description: "Stephanie — a IA da Tech Lab Development."
 publish_to: 'none'
-version: 0.1.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.5.0
 
 dependencies:
+  ffi: ^2.2.0
   flutter:
     sdk: flutter
   material_ui: ^1.1.0

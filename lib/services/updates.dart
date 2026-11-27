@@ -1,0 +1,62 @@
+import 'dart:convert';
+import 'dart:io';
+
+import '../app_state.dart';
+
+/// Histórico mostrado em Configurações > Versão.
+const kChangelog = <(String, String)>[
+  ('0.2.0', 'Cards com dados reais (status, computador, servidores, agenda, '
+      'tarefas e ações), arrastar e excluir cards, tema azul royal e '
+      'tela de configurações.'),
+  ('0.1.0', 'Estrutura inicial: título, rede de partículas 3D, cards vazios, '
+      'caixa de texto e três temas.'),
+];
+
+class UpdateInfo {
+  const UpdateInfo({this.latest, this.url, this.error});
+
+  final String? latest;
+  final String? url;
+  final String? error;
+
+  bool get hasUpdate => latest != null && _compare(latest!, kAppVersion) > 0;
+}
+
+/// Consulta a última release publicada no GitHub.
+Future<UpdateInfo> checkForUpdates() async {
+  final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+  try {
+    final req = await client.getUrl(Uri.parse(
+        'https://api.github.com/repos/$kRepoOwner/$kRepoName/releases/latest'));
+    req.headers
+      ..set(HttpHeaders.userAgentHeader, 'Stephanie/$kAppVersion')
+      ..set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
+    final resp = await req.close().timeout(const Duration(seconds: 12));
+    final body = await resp.transform(utf8.decoder).join();
+    if (resp.statusCode == 404) {
+      return const UpdateInfo(error: 'Ainda não há versões publicadas no GitHub.');
+    }
+    if (resp.statusCode != 200) {
+      return UpdateInfo(error: 'GitHub respondeu ${resp.statusCode}.');
+    }
+    final j = jsonDecode(body) as Map<String, dynamic>;
+    return UpdateInfo(
+      latest: (j['tag_name'] as String? ?? '').replaceFirst(RegExp('^v'), ''),
+      url: j['html_url'] as String?,
+    );
+  } catch (_) {
+    return const UpdateInfo(error: 'Sem conexão com o GitHub.');
+  } finally {
+    client.close(force: true);
+  }
+}
+
+int _compare(String a, String b) {
+  final pa = a.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+  final pb = b.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+  for (var i = 0; i < 3; i++) {
+    final x = i < pa.length ? pa[i] : 0, y = i < pb.length ? pb[i] : 0;
+    if (x != y) return x.compareTo(y);
+  }
+  return 0;
+}

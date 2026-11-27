@@ -13,9 +13,33 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
   - O movimento segue o tempo real, não a taxa de quadros.
   - Um botão pausa e retoma a animação, que também pausa sozinha com a janela minimizada.
   - Se o sistema estiver com animações reduzidas, a rede começa parada.
-- **Cards laterais:** três de cada lado, ainda vazios, reservados para os próximos módulos.
+- **Seis cards**, que podem ser arrastados pelo título (inclusive de um lado para o outro) e excluídos pelo ×:
+  - **Status da Stephanie:** estado, voz, microfone, tempo de sessão e versão.
+  - **Este computador:** CPU, memória, disco, temperatura, bateria e tempo ligado. Lê os sensores de qualquer PC Windows ou Linux.
+  - **Servidores:** qualquer servidor (Raspberry, VPS, NAS ou site). Mostra se está no ar e quanto tempo leva para responder. Com o agente opcional, mostra também CPU, memória, disco e temperatura.
+  - **Agenda de hoje:** compromissos de Google Agenda, Outlook, iCloud ou qualquer agenda com link .ics.
+  - **Tarefas:** lista simples, salva no computador.
+  - **Ações rápidas:** atalhos que ainda vão ganhar função.
 - **Caixa de texto** na base, para as futuras conversas com a Stephanie. Por enquanto nada é enviado.
-- **Três temas:** claro, escuro limão (`#C5FF3D`) e escuro vermelho (`#FF1E24`), escolhidos pelas bolinhas no canto superior direito.
+- **Quatro temas:** claro, escuro limão (`#C5FF3D`), escuro vermelho (`#FF1E24`) e azul royal (`#2F6BFF`).
+- **Configurações** (engrenagem ao lado dos temas):
+  - **Agendas:** conectar várias agendas.
+  - **Servidores:** adicionar servidores.
+  - **Serviços:** o que vem a seguir (modelo de IA, GitHub, e-mail, WhatsApp, Instagram, webhooks).
+  - **Cards:** mostrar de novo os cards excluídos e restaurar a disposição padrão.
+  - **Versão:** versão instalada, busca de atualizações no GitHub e histórico de versões.
+
+As configurações ficam salvas só no computador de cada pessoa: `%APPDATA%\TechLab\Stephanie\settings.json` no Windows e `~/.config/stephanie/settings.json` no Linux.
+
+### Agente para servidores
+
+Para o card Servidores mostrar CPU, memória, disco e temperatura, rode o agente no servidor Linux. Ele só usa a biblioteca padrão do Python 3:
+
+```bash
+STEPHANIE_TOKEN=um-segredo python3 agent/stephanie_agent.py
+```
+
+Depois, em **Configurações > Servidores**, informe `http://SEU_SERVIDOR:8787/metrics` como endereço de métricas e o mesmo token. Qualquer endereço que devolva JSON com os campos `cpu`, `mem_used`, `mem_total`, `disk_used`, `disk_total` e `temp` também funciona.
 
 ## Como rodar
 
@@ -48,14 +72,21 @@ flutter test
 
 ```
 lib/
-  main.dart                     tela principal: título, cards, rede e caixa de texto
-  theme.dart                    paletas dos três temas
+  main.dart                     tela principal: título, temas, quadro de cards e caixa de texto
+  app_state.dart                configurações salvas (tema, cards, servidores, agendas, tarefas)
+  theme.dart                    paletas dos quatro temas
+  cards/cards.dart              conteúdo dos seis cards
+  settings/settings_dialog.dart tela de configurações
+  system/system_monitor.dart    sensores do computador (Windows e Linux)
+  services/                     servidores, agendas .ics e verificação de versão
   widgets/
+    card_board.dart             colunas de cards com arrastar e excluir
     particle_network.dart       rede de partículas 3D (simulação e desenho)
-    panels.dart                 cards vazios, caixa de texto e seletor de tema
+    panels.dart                 caixa de texto, seletor de tema e peças dos cards
+agent/stephanie_agent.py        agente de métricas para servidores Linux
 assets/branding/                logo TL da Tech Lab (fonte do ícone do app)
 windows/                        projeto nativo do Windows (gerado pelo Flutter)
-test/                           teste da estrutura da tela
+test/                           testes da tela, dos cards e da leitura de agendas
 ```
 
 > Nesta versão do Flutter o Material Design vem do pacote `material_ui`. Por isso os imports são `package:material_ui/material_ui.dart`, e não `package:flutter/material.dart`.

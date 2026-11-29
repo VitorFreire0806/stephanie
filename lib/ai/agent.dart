@@ -36,9 +36,23 @@ class ToolCall {
   final Map<String, dynamic> args;
 }
 
+/// Imagem anexada a uma mensagem (ex.: print da tela), em base64.
+class AgentImage {
+  const AgentImage(this.mime, this.base64);
+
+  final String mime;
+  final String base64;
+
+  /// Detecta PNG ou JPEG pelos primeiros bytes.
+  factory AgentImage.fromBytes(List<int> bytes) {
+    final png = bytes.length > 4 && bytes[0] == 0x89 && bytes[1] == 0x50;
+    return AgentImage(png ? 'image/png' : 'image/jpeg', base64Encode(bytes));
+  }
+}
+
 /// Mensagem do ciclo do agente, independente do provedor.
 class AgentMsg {
-  AgentMsg.user(this.text)
+  AgentMsg.user(this.text, {this.images = const []})
       : role = 'user',
         calls = const [],
         raw = null,
@@ -48,6 +62,7 @@ class AgentMsg {
 
   AgentMsg.assistant(this.text, {this.calls = const [], this.raw})
       : role = 'assistant',
+        images = const [],
         callId = null,
         toolName = null,
         isError = false;
@@ -55,11 +70,13 @@ class AgentMsg {
   AgentMsg.tool(this.callId, this.toolName, this.text, {this.isError = false})
       : role = 'tool',
         calls = const [],
+        images = const [],
         raw = null;
 
   final String role;
   final String text;
   final List<ToolCall> calls;
+  final List<AgentImage> images;
 
   /// Resposta original do provedor, repetida como veio (o Claude exige os
   /// blocos de raciocínio intactos; o Gemini, as assinaturas).
@@ -187,7 +204,23 @@ class AgentClient {
     final messages = <Map<String, dynamic>>[];
     for (final m in msgs) {
       if (m.role == 'user') {
-        messages.add({'role': 'user', 'content': m.text});
+        messages.add({
+          'role': 'user',
+          'content': m.images.isEmpty
+              ? m.text
+              : [
+                  for (final i in m.images)
+                    {
+                      'type': 'image',
+                      'source': {
+                        'type': 'base64',
+                        'media_type': i.mime,
+                        'data': i.base64
+                      }
+                    },
+                  {'type': 'text', 'text': m.text},
+                ],
+        });
       } else if (m.role == 'assistant') {
         messages.add({
           'role': 'assistant',
@@ -313,7 +346,19 @@ class AgentClient {
       {'role': 'system', 'content': system},
       for (final m in msgs)
         if (m.role == 'user')
-          {'role': 'user', 'content': m.text}
+          {
+            'role': 'user',
+            'content': m.images.isEmpty
+                ? m.text
+                : [
+                    {'type': 'text', 'text': m.text},
+                    for (final i in m.images)
+                      {
+                        'type': 'image_url',
+                        'image_url': {'url': 'data:${i.mime};base64,${i.base64}'}
+                      },
+                  ],
+          }
         else if (m.role == 'assistant')
           (m.raw as Map<String, dynamic>?) ??
               {'role': 'assistant', 'content': m.text}
@@ -411,6 +456,10 @@ class AgentClient {
         contents.add({
           'role': 'user',
           'parts': [
+            for (final i in m.images)
+              {
+                'inline_data': {'mime_type': i.mime, 'data': i.base64}
+              },
             {'text': m.text}
           ]
         });
@@ -514,7 +563,12 @@ class AgentClient {
       {'role': 'system', 'content': system},
       for (final m in msgs)
         if (m.role == 'user')
-          {'role': 'user', 'content': m.text}
+          {
+            'role': 'user',
+            'content': m.text,
+            if (m.images.isNotEmpty)
+              'images': [for (final i in m.images) i.base64],
+          }
         else if (m.role == 'assistant')
           (m.raw as Map<String, dynamic>?) ??
               {'role': 'assistant', 'content': m.text}

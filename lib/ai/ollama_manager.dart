@@ -197,6 +197,19 @@ class OllamaManager extends ChangeNotifier {
     }
   }
 
+  /// O modelo já está baixado no Ollama?
+  Future<bool> isInstalled(String model) async {
+    await refresh();
+    return installed.keys.any((k) => k == model || k.startsWith('$model:'));
+  }
+
+  /// Baixa e lança erro se não terminar (para quem precisa esperar).
+  Future<void> pullOrThrow(String model) async {
+    await pull(model);
+    final err = pulls[model]?.error;
+    if (err != null) throw StateError(err);
+  }
+
   /// Baixa um modelo, acompanhando o progresso.
   Future<void> pull(String model) async {
     final name = model.trim();

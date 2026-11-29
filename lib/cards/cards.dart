@@ -10,6 +10,7 @@ import '../settings/settings_dialog.dart';
 import '../system/system_monitor.dart';
 import '../theme.dart';
 import '../widgets/panels.dart';
+import 'feature_cards.dart';
 
 /// Conteúdo de cada card (o cabeçalho e a moldura ficam no DashboardCard).
 Widget buildCardBody(CardKind kind) => switch (kind) {
@@ -19,6 +20,9 @@ Widget buildCardBody(CardKind kind) => switch (kind) {
       CardKind.agenda => const AgendaCard(),
       CardKind.tasks => const TasksCard(),
       CardKind.actions => const ActionsCard(),
+      CardKind.sites => const SitesCard(),
+      CardKind.clients => const ClientsCard(),
+      CardKind.email => const EmailCard(),
     };
 
 // ---------------------------------------------------------------------------

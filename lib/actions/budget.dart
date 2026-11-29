@@ -13,6 +13,23 @@ class BudgetItem {
   final double unitPrice;
 
   double get total => quantity * unitPrice;
+
+  Map<String, dynamic> toJson() =>
+      {'d': description, 'q': quantity, 'v': unitPrice};
+
+  factory BudgetItem.fromJson(Map<String, dynamic> j) => BudgetItem(
+      j['d'] as String? ?? '',
+      (j['q'] as num?)?.toDouble() ?? 1,
+      (j['v'] as num?)?.toDouble() ?? 0);
+}
+
+/// Tipo do documento: orçamento ou recibo de pagamento.
+enum DocKind { budget, receipt }
+
+extension DocKindInfo on DocKind {
+  String get label => this == DocKind.budget ? 'Orçamento' : 'Recibo';
+  String get prefix => this == DocKind.budget ? 'ORC' : 'REC';
+  String get folder => this == DocKind.budget ? 'Orçamentos' : 'Recibos';
 }
 
 class Budget {
@@ -24,8 +41,19 @@ class Budget {
     this.currency = '€',
     this.validityDays = 15,
     this.notes = '',
+    this.kind = DocKind.budget,
+    this.reference = '',
+    this.clientDetails = '',
     DateTime? date,
   }) : date = date ?? DateTime.now();
+
+  final DocKind kind;
+
+  /// No recibo: o orçamento a que se refere (ex.: ORC-2026-0003).
+  final String reference;
+
+  /// NIF/CPF, morada etc. do cliente, uma informação por linha.
+  final String clientDetails;
 
   final int number;
   final String client;
@@ -38,7 +66,8 @@ class Budget {
 
   double get total => items.fold(0, (a, i) => a + i.total);
 
-  String get code => 'ORC-${date.year}-${number.toString().padLeft(4, '0')}';
+  String get code =>
+      '${kind.prefix}-${date.year}-${number.toString().padLeft(4, '0')}';
 }
 
 /// Formata dinheiro no padrão brasileiro/português: 1.234,50.
@@ -56,12 +85,12 @@ String money(double v, String currency) {
 }
 
 /// Pasta onde os orçamentos ficam (Documentos\TechLab\Orçamentos).
-Directory budgetsFolder() {
+Directory budgetsFolder([DocKind kind = DocKind.budget]) {
   final home = Platform.environment['USERPROFILE'] ??
       Platform.environment['HOME'] ??
       '.';
   final sep = Platform.pathSeparator;
-  return Directory('$home${sep}Documents${sep}TechLab${sep}Orçamentos');
+  return Directory('$home${sep}Documents${sep}TechLab$sep${kind.folder}');
 }
 
 /// Fonte com acentos e símbolo do euro: a do sistema.
@@ -106,7 +135,7 @@ Future<File> generateBudgetPdf(Budget b,
   final grey = PdfColor.fromHex('#6B7280');
 
   final doc = pw.Document(
-    title: 'Orçamento ${b.code}',
+    title: '${b.kind.label} ${b.code}',
     author: company,
     theme: pw.ThemeData.withFont(base: regular, bold: bold ?? regular),
   );
@@ -137,7 +166,7 @@ Future<File> generateBudgetPdf(Budget b,
                         fontSize: 16,
                         fontWeight: pw.FontWeight.bold,
                         color: dark)),
-                pw.Text('Orçamento',
+                pw.Text(b.kind.label,
                     style: pw.TextStyle(fontSize: 11, color: grey)),
               ],
             ),
@@ -150,8 +179,12 @@ Future<File> generateBudgetPdf(Budget b,
                       fontSize: 12, fontWeight: pw.FontWeight.bold)),
               pw.Text('Data: ${d(b.date)}',
                   style: const pw.TextStyle(fontSize: 9)),
-              pw.Text('Válido até: ${d(validUntil)}',
-                  style: const pw.TextStyle(fontSize: 9)),
+              if (b.kind == DocKind.budget)
+                pw.Text('Válido até: ${d(validUntil)}',
+                    style: const pw.TextStyle(fontSize: 9))
+              else if (b.reference.isNotEmpty)
+                pw.Text('Ref.: ${b.reference}',
+                    style: const pw.TextStyle(fontSize: 9)),
             ],
           ),
         ],
@@ -172,6 +205,9 @@ Future<File> generateBudgetPdf(Budget b,
                     pw.TextStyle(fontSize: 13, fontWeight: pw.FontWeight.bold)),
             if (b.contact.isNotEmpty)
               pw.Text(b.contact, style: const pw.TextStyle(fontSize: 10)),
+            for (final line in b.clientDetails.split('\n'))
+              if (line.trim().isNotEmpty)
+                pw.Text(line.trim(), style: const pw.TextStyle(fontSize: 10)),
           ],
         ),
       ),
@@ -219,7 +255,8 @@ Future<File> generateBudgetPdf(Budget b,
           padding: const pw.EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: pw.BoxDecoration(
               color: dark, borderRadius: pw.BorderRadius.circular(6)),
-          child: pw.Text('Total: ${money(b.total, b.currency)}',
+          child: pw.Text(
+              '${b.kind == DocKind.receipt ? 'Total recebido' : 'Total'}: ${money(b.total, b.currency)}',
               style: pw.TextStyle(
                   color: PdfColors.white,
                   fontSize: 13,
@@ -234,10 +271,24 @@ Future<File> generateBudgetPdf(Budget b,
         pw.Text(b.notes,
             style: const pw.TextStyle(fontSize: 10, lineSpacing: 2)),
       ],
+      if (b.kind == DocKind.receipt) ...[
+        pw.SizedBox(height: 22),
+        pw.Text(
+            'Declaramos ter recebido de ${b.client} o valor acima, referente aos itens descritos.',
+            style: const pw.TextStyle(fontSize: 10)),
+        pw.SizedBox(height: 40),
+        pw.Container(width: 220, height: 0.6, color: grey),
+        pw.Text(company, style: pw.TextStyle(fontSize: 9, color: grey)),
+        pw.SizedBox(height: 18),
+        pw.Text(
+            'Este recibo não substitui a fatura. Em Portugal, a fatura deve ser emitida em '
+            'software certificado pela AT; no Brasil, a nota fiscal pela prefeitura ou SEFAZ.',
+            style: pw.TextStyle(fontSize: 7.5, color: grey)),
+      ],
     ],
   ));
 
-  final dir = budgetsFolder();
+  final dir = budgetsFolder(b.kind);
   await dir.create(recursive: true);
   final safe = b.client.replaceAll(RegExp(r'[\\/:*?"<>|]'), '').trim();
   final file = File(

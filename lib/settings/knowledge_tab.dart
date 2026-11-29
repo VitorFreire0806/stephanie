@@ -143,10 +143,10 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                       Expanded(
                         child: Text(
                           kb.folders.isEmpty
-                              ? 'Lê .txt, .md, .csv, .json, .html e .docx (Word).'
+                              ? 'Lê .txt, .md, .csv, .json, .html, .docx (Word) e .pdf.'
                               : '${kb.files} documento(s) · ${kb.chunkCount} trechos'
                                   '${kb.skipped > 0 ? ' · ${kb.skipped} ignorado(s)' : ''}'
-                                  ' · lê .txt, .md, .csv, .json, .html e .docx',
+                                  ' · lê .txt, .md, .csv, .json, .html, .docx e .pdf',
                           style: TextStyle(color: p.mutedText, fontSize: 12),
                         ),
                       ),
@@ -163,6 +163,10 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
               ],
             ),
           ),
+          if (kb.folders.isNotEmpty) ...[
+            const _Section('Busca por significado'),
+            const _SemanticBox(),
+          ],
           if (!kb.isEmpty) ...[
             const _Section('Testar a busca'),
             _Box(
@@ -172,8 +176,10 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                   TextField(
                     controller: _query,
                     style: TextStyle(color: p.text),
-                    onSubmitted: (q) =>
-                        setState(() => _hits = kb.search(q, limit: 3)),
+                    onSubmitted: (q) async {
+                      final h = await kb.searchSmart(q, limit: 3);
+                      if (mounted) setState(() => _hits = h);
+                    },
                     decoration: _input(p, 'Pergunte algo e pressione Enter',
                         hint: 'ex.: quanto custa um site institucional?'),
                   ),
@@ -189,7 +195,8 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                              '${h.chunk.file.split(Platform.pathSeparator).last} · relevância ${h.score.toStringAsFixed(1)}',
+                              '${h.chunk.file.split(Platform.pathSeparator).last} · relevância ${h.score.toStringAsFixed(1)}'
+                              '${h.similarity == null ? '' : ' · significado ${(h.similarity! * 100).round()}%'}',
                               style: TextStyle(color: p.accent, fontSize: 11)),
                           const SizedBox(height: 4),
                           Text(

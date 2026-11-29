@@ -11,6 +11,7 @@ import 'ai/chat_session.dart';
 import 'ai/discovery.dart';
 import 'ai/ollama_manager.dart';
 import 'ai/tools.dart';
+import 'features/features.dart';
 import 'system/secret_store.dart';
 import 'services/alerts.dart';
 import 'services/server_monitor.dart';
@@ -23,13 +24,13 @@ import 'voice/whisper_installer.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '1.0.0';
+const kAppVersion = '1.1.0';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
 
 /// Os cards disponíveis na tela.
-enum CardKind { status, pc, server, agenda, tasks, actions }
+enum CardKind { status, pc, server, agenda, tasks, actions, sites, clients, email }
 
 extension CardKindInfo on CardKind {
   String get title => titleFor(kDefaultAssistantName);
@@ -41,6 +42,9 @@ extension CardKindInfo on CardKind {
         CardKind.agenda => 'Agenda de hoje',
         CardKind.tasks => 'Tarefas',
         CardKind.actions => 'Ações rápidas',
+        CardKind.sites => 'Sites',
+        CardKind.clients => 'Clientes',
+        CardKind.email => 'E-mail',
       };
 
   IconData get icon => switch (this) {
@@ -50,6 +54,9 @@ extension CardKindInfo on CardKind {
         CardKind.agenda => Icons.event_rounded,
         CardKind.tasks => Icons.checklist_rounded,
         CardKind.actions => Icons.bolt_rounded,
+        CardKind.sites => Icons.language_rounded,
+        CardKind.clients => Icons.people_alt_outlined,
+        CardKind.email => Icons.mail_outline_rounded,
       };
 }
 
@@ -341,14 +348,34 @@ class AppController extends ChangeNotifier {
 
   AppController({ChatSession? chat}) : chat = chat ?? ChatSession() {
     this.chat.tools = () => buildTools(this);
-    this.chat.extraContext = knowledgeContext;
+    this.chat.extraContext = conversationContext;
+  }
+
+  /// Memória, sites, e-mail, agenda própria, clientes, rotinas e afins (v1.1).
+  late final Features features = Features(this);
+
+  /// Salva e avisa a tela (usado pelos módulos de [features]).
+  void changed() => _changed();
+
+  /// Memória de longo prazo + trechos dos documentos da Tech Lab.
+  Future<String?> conversationContext(String question) async {
+    final parts = [
+      features.context(),
+      await knowledgeContext(question),
+    ].whereType<String>().toList();
+    return parts.isEmpty ? null : parts.join('\n\n');
   }
 
   /// Documentos da Tech Lab que a assistente consulta.
   final knowledge = KnowledgeBase();
 
   /// Ferramentas a mais, de outros módulos (ex.: documentos da Tech Lab).
-  List<ToolSpec> extraTools() => knowledge.folders.isEmpty
+  List<ToolSpec> extraTools() => [
+        ...features.tools(),
+        ...knowledgeTools(),
+      ];
+
+  List<ToolSpec> knowledgeTools() => knowledge.folders.isEmpty
       ? const []
       : [
           ToolSpec(
@@ -366,16 +393,17 @@ class AppController extends ChangeNotifier {
               },
               'required': ['consulta'],
             },
-            run: (a) async =>
-                knowledge.formatHits(knowledge.search('${a['consulta']}')),
+            run: (a) async => knowledge.formatHits(
+                await knowledge.searchSmart('${a['consulta']}')),
           ),
         ];
 
   /// Trechos relevantes entram sozinhos no contexto (ajuda modelos sem ferramentas).
   Future<String?> knowledgeContext(String question) async {
     if (knowledge.isEmpty) return null;
-    final hits =
-        knowledge.search(question, limit: 3).where((h) => h.relevant).toList();
+    final hits = (await knowledge.searchSmart(question, limit: 3))
+        .where((h) => h.relevant)
+        .toList();
     if (hits.isEmpty) return null;
     return 'Trechos dos documentos da Tech Lab que podem ajudar. Use-os se forem relevantes e '
         'diga de qual arquivo veio a informação:\n\n${knowledge.formatHits(hits)}';
@@ -407,6 +435,8 @@ class AppController extends ChangeNotifier {
 
   /// Conecta um modelo do Ollama recém-baixado (se ainda não estiver conectado).
   void connectOllamaModel(String model) {
+    // Modelos de vetores (busca por significado) não conversam.
+    if (model.contains('embed')) return;
     final exists =
         models.any((m) => m.provider == AiProvider.ollama && m.model == model);
     if (!exists) {
@@ -577,9 +607,17 @@ class AppController extends ChangeNotifier {
           d as String,
       };
       activeVoiceId = j['activeVoice'] as String?;
+      features.load(j['features'] as Map<String, dynamic>?);
+      knowledge.embedder = features.semanticSearch
+          ? OllamaEmbedder(model: features.embedModel)
+          : null;
+      final before = voices.length;
       dedupeVoices();
+      _repairNames();
+      if (voices.length != before) _changed();
       final name = (j['assistantName'] as String? ?? '').trim();
       assistantName = name.isEmpty ? kDefaultAssistantName : name;
+      _syncVocabulary();
       notifyListeners();
     } catch (e) {
       debugPrint('Stephanie: não foi possível ler as configurações: $e');
@@ -614,7 +652,23 @@ class AppController extends ChangeNotifier {
         'activeVoice': activeVoiceId,
         'models': [for (final m in models) m.toJson(SecretStore.protect)],
         'voices': [for (final v in voices) v.toJson(SecretStore.protect)],
+        'features': features.toJson(),
       };
+
+  /// O nome da assistente vira dica de vocabulário para a transcrição.
+  void _syncVocabulary() {
+    final ascii = assistantName.replaceAll(RegExp(r'[^\x20-\x7E]'), '').trim();
+    SttEngine.vocabulary = '${ascii.isEmpty ? kDefaultAssistantName : ascii}, Tech Lab.';
+  }
+
+  /// Nomes salvos com "Â·" (texto convertido duas vezes numa versão antiga).
+  void _repairNames() {
+    String fix(String s) => s.replaceAll('Ã‚Â·', '·').replaceAll('Â·', '·');
+    for (var i = 0; i < models.length; i++) {
+      final m = models[i];
+      if (fix(m.name) != m.name) models[i] = m.copyWith(name: fix(m.name));
+    }
+  }
 
   Timer? _saveTimer;
 
@@ -764,6 +818,7 @@ class AppController extends ChangeNotifier {
   void setAssistantName(String name) {
     final n = name.trim();
     assistantName = n.isEmpty ? kDefaultAssistantName : n;
+    _syncVocabulary();
     _changed();
   }
 
@@ -941,6 +996,7 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    features.dispose();
     wake.dispose();
     alertCenter.dispose();
     serverMonitor.dispose();

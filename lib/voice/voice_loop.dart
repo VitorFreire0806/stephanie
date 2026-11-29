@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
@@ -32,6 +33,42 @@ class VoiceLoop extends ChangeNotifier {
 
   /// Último erro, para a tela mostrar um aviso (o microfone desliga junto).
   final error = ValueNotifier<String?>(null);
+
+  /// Falar por cima interrompe a assistente (no modo conversa).
+  bool bargeIn = true;
+
+  /// Chamado quando a pessoa fala por cima da resposta.
+  void Function()? onBargeIn;
+  int _loud = 0;
+  double _echo = 0;
+
+  /// Decide, a cada pedaço de áudio, se a pessoa começou a falar por cima.
+  /// O som da própria assistente também chega ao microfone, então a voz da
+  /// pessoa precisa ficar bem acima do nível médio do eco por ~300 ms.
+  @visibleForTesting
+  bool watchBargeIn(double v) {
+    if (!bargeIn || !chat.speaking.value) {
+      _loud = 0;
+      _echo = 0;
+      return false;
+    }
+    _echo = _echo == 0 ? v : _echo * 0.96 + v * 0.04;
+    // Medido neste notebook: o eco da própria voz chega a ~0,03 e a fala
+    // normal passa de 0,075 (limiar de fala do gravador). 0,15 dá folga.
+    final limit = math.max(0.15, _echo * 2.4);
+    if (v > limit) {
+      if (++_loud >= 4) {
+        _loud = 0;
+        _echo = 0;
+        status.value = 'Pode falar';
+        onBargeIn?.call();
+        return true;
+      }
+    } else {
+      _loud = 0;
+    }
+    return false;
+  }
 
   MicRecorder? _rec;
   WindowsDictation? _dictation;
@@ -79,7 +116,10 @@ class VoiceLoop extends ChangeNotifier {
       return 'Não há gravador de áudio disponível neste sistema.';
     }
     final rec = MicRecorder(onUtterance: _onUtterance, onError: _onError);
-    rec.level.addListener(() => level.value = rec.level.value);
+    rec.level.addListener(() {
+      level.value = rec.level.value;
+      watchBargeIn(rec.level.value);
+    });
     rec.speaking.addListener(() {
       if (!_transcribing && !_busy) {
         status.value = rec.speaking.value ? 'Ouvindo você…' : 'Pode falar';

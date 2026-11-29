@@ -4,15 +4,17 @@ import 'dart:typed_data';
 
 import '../ai/http_json.dart';
 import '../app_state.dart';
+import 'neural_voices.dart';
 
 /// De onde vem a voz da Stephanie.
-enum VoiceProvider { system, piper, openai, elevenlabs, azure }
+enum VoiceProvider { system, kokoro, piper, openai, elevenlabs, azure }
 
 extension VoiceProviderInfo on VoiceProvider {
   String get label => switch (this) {
         VoiceProvider.system => Platform.isWindows
             ? 'Vozes do Windows (local)'
             : 'Vozes do sistema (local)',
+        VoiceProvider.kokoro => 'Kokoro (local, voz neural)',
         VoiceProvider.piper => 'Piper (local, baixada)',
         VoiceProvider.openai => 'OpenAI',
         VoiceProvider.elevenlabs => 'ElevenLabs',
@@ -20,9 +22,12 @@ extension VoiceProviderInfo on VoiceProvider {
       };
 
   bool get isLocal =>
-      this == VoiceProvider.system || this == VoiceProvider.piper;
+      this == VoiceProvider.system ||
+      this == VoiceProvider.piper ||
+      this == VoiceProvider.kokoro;
   bool get needsKey => !isLocal;
-  bool get canList => this != VoiceProvider.piper;
+  bool get canList =>
+      this != VoiceProvider.piper && this != VoiceProvider.kokoro;
 
   String get help => switch (this) {
         VoiceProvider.system => Platform.isWindows
@@ -30,6 +35,9 @@ extension VoiceProviderInfo on VoiceProvider {
                 'vozes em português: Configurações do Windows > Hora e idioma > Fala > Adicionar vozes.'
             : 'Usa o espeak-ng (ou o spd-say) do Linux, sem internet. Instale com '
                 '"sudo apt install espeak-ng". Para vozes mais naturais, use o Piper.',
+        VoiceProvider.kokoro =>
+          'Voz neural feminina em português (Dora), no próprio computador e sem internet. '
+              'Instale com um clique em "Vozes neurais locais", logo acima.',
         VoiceProvider.piper =>
           'Vozes neurais que rodam no computador, sem internet. Baixe o programa piper '
               '(github.com/rhasspy/piper/releases) e uma voz .onnx com o .onnx.json ao lado '
@@ -84,6 +92,11 @@ class VoiceConfig {
 
   String get summary => switch (provider) {
         VoiceProvider.piper => piperModel.split(RegExp(r'[\\/]')).last,
+        VoiceProvider.kokoro => switch (voice) {
+            '43' => 'Alex (Kokoro)',
+            '44' => 'Santa (Kokoro)',
+            _ => 'Dora (Kokoro)',
+          },
         _ => voice,
       };
 
@@ -177,6 +190,7 @@ $s.GetInstalledVoices() | Where-Object Enabled | ForEach-Object { $_.VoiceInfo.N
         });
         return all;
       case VoiceProvider.piper:
+      case VoiceProvider.kokoro:
         return const [];
     }
   }
@@ -188,12 +202,13 @@ $s.GetInstalledVoices() | Where-Object Enabled | ForEach-Object { $_.VoiceInfo.N
         if (Platform.isLinux) return _linuxSpeak(text, config.voice);
         final voice = config.voice.replaceAll("'", "''");
         final t = text.replaceAll("'", "''");
-        await _powershell('''
+        await _runTracked('''
 Add-Type -AssemblyName System.Speech
 \$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
 ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
 \$s.Speak('$t')''');
         return;
+      case VoiceProvider.kokoro:
       case VoiceProvider.piper:
       case VoiceProvider.openai:
       case VoiceProvider.elevenlabs:
@@ -202,6 +217,23 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
         await synthesizeTo(text, wav);
         return _play(wav);
     }
+  }
+
+  /// Gera o áudio num WAV temporário (para tocar com [playFile]).
+  Future<File> synthesizeToTemp(String text) async {
+    final f = _tempWav();
+    await synthesizeTo(text, f);
+    return f;
+  }
+
+  /// Toca um WAV e apaga o arquivo depois.
+  static Future<void> playFile(File wav) => _play(wav);
+
+  /// Apaga um WAV que não vai mais ser tocado.
+  static void discard(File wav) {
+    try {
+      if (wav.existsSync()) wav.deleteSync();
+    } catch (_) {}
   }
 
   /// Gera o áudio falado num arquivo WAV (usado para narrar vídeos).
@@ -238,6 +270,23 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
 \$s.Dispose()''');
         if (!out.existsSync()) {
           throw const HttpFailure('A voz do Windows não gerou o áudio.');
+        }
+        return;
+      case VoiceProvider.kokoro:
+        final dll = config.piperExe.trim(), dir = config.piperModel.trim();
+        if (!File(dll).existsSync() || !Directory(dir).existsSync()) {
+          throw const HttpFailure(
+              'A voz Kokoro não está instalada. Instale em Configurações > Vozes.');
+        }
+        try {
+          await KokoroTts.synthesize(
+              dll: dll,
+              modelDir: dir,
+              speaker: int.tryParse(config.voice) ?? 42,
+              text: text,
+              out: out);
+        } on StateError catch (e) {
+          throw HttpFailure(e.message);
         }
         return;
       case VoiceProvider.piper:
@@ -361,17 +410,57 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
     await _play(f);
   }
 
+  /// Processo que está tocando ou falando agora (para poder interromper).
+  static Process? _current;
+  static bool _stopped = false;
+
+  /// Para na hora o que estiver sendo falado (ex.: a pessoa começou a falar).
+  static void stopPlayback() {
+    _stopped = true;
+    _current?.kill();
+    _current = null;
+  }
+
+  /// Zera o pedido de parar antes de uma nova fala.
+  static void resetStop() => _stopped = false;
+
+  static bool get wasStopped => _stopped;
+
+  static Future<int> _start(String exe, List<String> args) async {
+    if (_stopped) return -1;
+    final p = await Process.start(exe, args);
+    _current = p;
+    p.stdout.drain<void>();
+    p.stderr.drain<void>();
+    final code = await p.exitCode;
+    if (identical(_current, p)) _current = null;
+    return code;
+  }
+
+  static Future<void> _runTracked(String script) async {
+    if (!Platform.isWindows) throw const HttpFailure('Disponível só no Windows.');
+    final code = await _start(
+        'powershell', ['-NoProfile', '-NonInteractive', '-Command', script]);
+    if (code > 0 && !_stopped) {
+      throw const HttpFailure('A voz do Windows não conseguiu falar.');
+    }
+  }
+
   static Future<void> _play(File wav) async {
     try {
       if (Platform.isWindows) {
         final path = wav.path.replaceAll("'", "''");
-        await _powershell(
-            "(New-Object System.Media.SoundPlayer '$path').PlaySync()");
+        await _start('powershell', [
+          '-NoProfile',
+          '-NonInteractive',
+          '-Command',
+          "(New-Object System.Media.SoundPlayer '$path').PlaySync()"
+        ]);
       } else if (Platform.isMacOS) {
-        await Process.run('afplay', [wav.path]);
+        await _start('afplay', [wav.path]);
       } else {
-        final r = await Process.run('paplay', [wav.path]);
-        if (r.exitCode != 0) await Process.run('aplay', [wav.path]);
+        final code = await _start('paplay', [wav.path]);
+        if (code != 0 && !_stopped) await _start('aplay', [wav.path]);
       }
     } finally {
       try {

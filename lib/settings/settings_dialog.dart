@@ -5,20 +5,24 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../actions/budget.dart';
 import '../ai/ai_models.dart';
 import '../ai/discovery.dart';
 import '../ai/ollama_manager.dart';
 import '../ai/http_json.dart';
 import '../app_state.dart';
+import '../features/features.dart';
 import '../knowledge/knowledge_base.dart';
 import '../services/calendar_ics.dart';
 import '../services/server_probe.dart';
 import '../services/updates.dart';
+import '../system/desktop_shell.dart';
 import '../system/secret_store.dart';
 import '../system/system_monitor.dart';
 import '../theme.dart';
 import '../voice/clap_detector.dart';
 import '../voice/mic_recorder.dart';
+import '../voice/neural_voices.dart';
 import '../voice/speech_to_text.dart';
 import '../voice/voice_loop.dart';
 import '../voice/voices.dart';
@@ -29,6 +33,7 @@ import '../widgets/panels.dart';
 part 'ai_tabs.dart';
 part 'store_tab.dart';
 part 'knowledge_tab.dart';
+part 'features_tabs.dart';
 
 enum SettingsTab {
   geral,
@@ -37,7 +42,13 @@ enum SettingsTab {
   vozes,
   agendas,
   servidores,
+  sites,
+  email,
+  clientes,
   conhecimento,
+  memoria,
+  rotinas,
+  registro,
   servicos,
   cards,
   versao
@@ -51,7 +62,13 @@ extension on SettingsTab {
         SettingsTab.vozes => 'Vozes',
         SettingsTab.agendas => 'Agendas',
         SettingsTab.servidores => 'Servidores',
+        SettingsTab.sites => 'Sites',
+        SettingsTab.email => 'E-mail',
+        SettingsTab.clientes => 'Clientes',
         SettingsTab.conhecimento => 'Conhecimento',
+        SettingsTab.memoria => 'Memória',
+        SettingsTab.rotinas => 'Rotinas',
+        SettingsTab.registro => 'Registro de ações',
         SettingsTab.servicos => 'Serviços',
         SettingsTab.cards => 'Cards',
         SettingsTab.versao => 'Versão',
@@ -64,7 +81,13 @@ extension on SettingsTab {
         SettingsTab.vozes => Icons.record_voice_over_outlined,
         SettingsTab.agendas => Icons.event_rounded,
         SettingsTab.servidores => Icons.dns_rounded,
+        SettingsTab.sites => Icons.language_rounded,
+        SettingsTab.email => Icons.mail_outline_rounded,
+        SettingsTab.clientes => Icons.people_alt_outlined,
         SettingsTab.conhecimento => Icons.menu_book_outlined,
+        SettingsTab.memoria => Icons.psychology_outlined,
+        SettingsTab.rotinas => Icons.schedule_rounded,
+        SettingsTab.registro => Icons.receipt_long_outlined,
         SettingsTab.servicos => Icons.hub_rounded,
         SettingsTab.cards => Icons.dashboard_customize_rounded,
         SettingsTab.versao => Icons.history_rounded,
@@ -125,6 +148,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                             fontSize: 17,
                             fontWeight: FontWeight.w600)),
                   ),
+                  Expanded(
+                    child: ListView(
+                      children: [
                   for (final t in SettingsTab.values)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
@@ -159,7 +185,9 @@ class _SettingsDialogState extends State<SettingsDialog> {
                         ),
                       ),
                     ),
-                  const Spacer(),
+                      ],
+                    ),
+                  ),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
                     child: Text('Fechar', style: TextStyle(color: p.mutedText)),
@@ -178,7 +206,13 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   SettingsTab.vozes => const _VoicesTab(),
                   SettingsTab.agendas => const _AgendasTab(),
                   SettingsTab.servidores => const _ServersTab(),
+                  SettingsTab.sites => const _SitesTab(),
+                  SettingsTab.email => const _EmailTab(),
+                  SettingsTab.clientes => const _ClientsTab(),
                   SettingsTab.conhecimento => const _KnowledgeTab(),
+                  SettingsTab.memoria => const _MemoryTab(),
+                  SettingsTab.rotinas => const _RoutinesTab(),
+                  SettingsTab.registro => const _LogTab(),
                   SettingsTab.servicos => const _ServicesTab(),
                   SettingsTab.cards => const _CardsTab(),
                   SettingsTab.versao => const _VersionTab(),
@@ -1188,9 +1222,15 @@ class _VersionTabState extends State<_VersionTab> {
         const _Title('Versão',
             'Qual versão está instalada, se existe uma mais nova e o que mudou em cada uma.'),
         _Box(
-          child: Row(
+          // Em janela estreita os botões descem para a linha de baixo.
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 10,
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text('Stephanie v$kAppVersion',
@@ -1203,19 +1243,24 @@ class _VersionTabState extends State<_VersionTab> {
                       style: TextStyle(color: p.mutedText, fontSize: 12)),
                 ],
               ),
-              const Spacer(),
-              OutlinedButton(
-                onPressed: () => openUrl(repo),
-                style:
-                    OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
-                child: Text('Abrir no GitHub', style: TextStyle(color: p.text)),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
-                style: _primary(p),
-                onPressed: _checking ? null : _check,
-                child:
-                    Text(_checking ? 'Verificando…' : 'Verificar atualizações'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton(
+                    onPressed: () => openUrl(repo),
+                    style: OutlinedButton.styleFrom(
+                        side: BorderSide(color: p.border)),
+                    child: Text('Abrir no GitHub',
+                        style: TextStyle(color: p.text)),
+                  ),
+                  FilledButton(
+                    style: _primary(p),
+                    onPressed: _checking ? null : _check,
+                    child: Text(
+                        _checking ? 'Verificando…' : 'Verificar atualizações'),
+                  ),
+                ],
               ),
             ],
           ),

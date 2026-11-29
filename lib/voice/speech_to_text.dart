@@ -294,6 +294,10 @@ class SttEngine {
     return (r.json['text'] as String? ?? '').trim();
   }
 
+  /// Nomes que o whisper deve escrever certo (só ASCII: o programa lê os
+  /// argumentos na página de código do Windows).
+  static String vocabulary = 'Stephanie, Tech Lab.';
+
   Future<String> _whisperCpp(Uint8List wav) async {
     if (!File(whisperExe).existsSync()) {
       throw const HttpFailure(
@@ -313,6 +317,8 @@ class SttEngine {
         '-f',
         input.path,
         if (language.isNotEmpty) ...['-l', language],
+        // Dica de vocabulário: sem ela, sai "Stefanie da Teslab".
+        if (vocabulary.isNotEmpty) ...['--prompt', vocabulary],
         '-nt',
         '-otxt',
         '-of',

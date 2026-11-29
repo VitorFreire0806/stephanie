@@ -16,6 +16,7 @@ import 'package:stephanie/ai/discovery.dart';
 import 'package:stephanie/ai/ollama_manager.dart';
 import 'package:stephanie/ai/tools.dart';
 import 'package:stephanie/app_state.dart';
+import 'package:stephanie/features/features.dart';
 import 'package:stephanie/cards/cards.dart';
 import 'package:stephanie/knowledge/knowledge_base.dart';
 import 'package:stephanie/main.dart';
@@ -75,16 +76,26 @@ void main() {
     app.hideCard(CardKind.actions);
     await tester.pump();
     expect(find.byType(DashboardCard), findsNWidgets(5));
-    expect(app.hidden, [CardKind.actions]);
+    expect(app.hidden.first, CardKind.actions);
+    // Os cards novos (sites, clientes, e-mail) começam escondidos.
+    expect(app.hidden, contains(CardKind.sites));
 
     await tester.tap(find.byIcon(Icons.settings_rounded));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.byType(SettingsDialog), findsOneWidget);
+    // O menu lateral rola: são muitas abas.
+    await tester.scrollUntilVisible(find.text('Cards'), 120,
+        scrollable: find
+            .descendant(
+                of: find.byType(SettingsDialog), matching: find.byType(Scrollable))
+            .first);
     await tester.tap(find.text('Cards').last);
     await tester.pump(const Duration(milliseconds: 400));
-    await tester.tap(find.text('Mostrar'));
+    final before = app.hidden.length;
+    await tester.tap(find.text('Mostrar').first);
     await tester.pump(const Duration(milliseconds: 400));
-    expect(app.hidden, isEmpty);
+    expect(app.hidden.length, before - 1);
+    expect(app.hidden, isNot(contains(CardKind.actions)));
   });
 
   for (final size in const [
@@ -185,6 +196,50 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Piper (local, baixada)'), findsOneWidget);
     expect(find.text('Azure (Microsoft)'), findsOneWidget);
+  });
+
+  testWidgets('Todas as abas de Configurações abrem sem erro, com dados', (tester) async {
+    final app = _offline();
+    // Dados em todas as abas novas, para desenhar listas de verdade.
+    final f = app.features;
+    f.memory.remember('O Raspberry fica na loja.');
+    f.sites.add(SiteConfig(id: 's1', name: 'Ciontek', url: 'https://ciontek.pt'));
+    f.siteMonitor.setStatus('s1', SiteStatus(checked: DateTime.now(), online: true, statusCode: 200, latencyMs: 120,
+        sslExpires: DateTime.now().add(const Duration(days: 40)), domainExpires: DateTime.now().add(const Duration(days: 300))));
+    f.emailAccounts.add(EmailAccount(id: 'e', name: 'Tech Lab', host: 'imap.gmail.com', user: 'contato@exemplo.com', password: 'x'));
+    f.clients.save(ClientInfo(id: 'c', name: 'Padaria Sol', email: 'sol@exemplo.com', taxId: '123456789'));
+    f.routines.add(Routine(id: 'r', name: 'Backup da noite', action: RoutineAction.briefing, hour: 3, minute: 0));
+    f.actionLog.add(ActionEntry(time: DateTime.now(), kind: 'backup', target: 'Raspberry', command: '/home/pi/backup.sh', ok: true, exitCode: 0, output: 'ok'));
+    await f.agenda.add(LocalEvent(id: 'ev', title: 'Reunião', start: DateTime.now().add(const Duration(days: 1))));
+    await _pumpApp(tester, app);
+    // Os cards novos também desenham.
+    for (final k in [CardKind.sites, CardKind.clients, CardKind.email]) {
+      app.showCard(k);
+    }
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.byIcon(Icons.settings_rounded));
+    await tester.pump(const Duration(milliseconds: 400));
+    final menu = find
+        .descendant(of: find.byType(SettingsDialog), matching: find.byType(Scrollable))
+        .first;
+    for (final label in ['Geral', 'Vozes', 'Agendas', 'Sites', 'E-mail', 'Clientes', 'Conhecimento',
+        'Memória', 'Rotinas', 'Registro de ações', 'Cards', 'Versão']) {
+      final item = find.descendant(of: menu, matching: find.text(label));
+      await tester.scrollUntilVisible(item, 80, scrollable: menu);
+      await tester.tap(item);
+      await tester.pump(const Duration(milliseconds: 300));
+      final ex = tester.takeException();
+      if (ex != null) debugPrint('ERRO NA ABA $label: ${(ex as FlutterError).diagnostics.map((d) => d.toString()).join(' / ')}');
+      expect(ex, isNull, reason: 'aba $label');
+      if (label == 'Rotinas') {
+        expect(find.text('Backup da noite · 03:00, todos os dias'), findsOneWidget);
+      }
+      if (label == 'Registro de ações') {
+        expect(find.textContaining('/home/pi/backup.sh'), findsOneWidget);
+      }
+    }
   });
 
   test('Chaves de API não ficam em texto puro no arquivo', () {
@@ -670,7 +725,9 @@ void main() {
       for (final t in tools.values)
         if (t.confirm != null) t.name
     ];
-    expect(needsApproval, ['executar_no_servidor']);
+    // Só o que muda algo fora do app pede aprovação.
+    expect(needsApproval,
+        unorderedEquals(['executar_no_servidor', 'apagar_compromisso', 'criar_rotina']));
     app.addServer(ServerConfig(
         id: 'p', name: 'Raspberry', sshHost: '10.0.0.5', sshUser: 'pi'));
     expect(
@@ -860,7 +917,8 @@ void main() {
     final ctx = await app.knowledgeContext('preço do site institucional');
     expect(ctx, contains('1.450'));
     expect(ctx, contains('precos.md'));
-    expect(app.extraTools().single.name, 'buscar_documentos');
+    expect(app.knowledgeTools().single.name, 'buscar_documentos');
+    expect(app.extraTools().map((t) => t.name), contains('buscar_documentos'));
     expect(await app.knowledgeContext('previsão do tempo amanhã'), isNull);
   });
 

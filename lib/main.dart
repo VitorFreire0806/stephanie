@@ -1,7 +1,15 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ai/chat_session.dart';
 import 'ai/discovery.dart';
 import 'app_state.dart';
+import 'features/features.dart';
+import 'system/desktop_shell.dart';
+import 'theme.dart';
 import 'settings/settings_dialog.dart';
 import 'services/alerts.dart';
 import 'voice/voices.dart';
@@ -15,6 +23,11 @@ Future<void> main() async {
   final controller = AppController();
   await controller.load();
   await controller.setupConversations();
+  controller.features.actionLog.file = actionLogFile();
+  await controller.features.actionLog.load();
+  controller.knowledge.vectorCache = File(
+      '${AppController.settingsFile.parent.path}${Platform.pathSeparator}knowledge_vectors.json');
+  DesktopShell.listen();
   runApp(StephanieApp(controller: controller));
 }
 
@@ -66,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
         app.wake.onError = _notify;
         app.wake.sync();
         if (app.knowledge.folders.isNotEmpty) app.knowledge.rebuild();
+        _startFeatures(app);
       }
       // Erros do microfone e da voz viram aviso na tela.
       _app = AppScope.read(context)
@@ -75,8 +89,79 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  Timer? _minuteTimer;
+
+  /// Sites, rotinas, resumo do dia, bandeja e atalho (v1.1).
+  void _startFeatures(AppController app) {
+    final f = app.features;
+    f.siteMonitor.start();
+    f.scheduler.start();
+    f.agenda.prune();
+    f.onBriefing = (text, speak) => _presentBriefing(text, speak: speak);
+    f.onRoutineDone = (r, ok, msg) {
+      if (!ok) {
+        app.alertCenter.fire('routine:${r.id}', 'A rotina ${r.name} falhou', msg,
+            AlertLevel.critical,
+            cooldown: const Duration(minutes: 5));
+      }
+    };
+    app.voice
+      ..bargeIn = f.bargeIn
+      ..onBargeIn = app.chat.stopSpeaking;
+    applyDesktopSettings(app);
+    DesktopShell.onHotkey = () {
+      if (f.hotkeyListens && !app.voice.listening) {
+        final err = app.voice.listenOnce();
+        if (err != null) _notify(err, openVoices: true);
+      }
+    };
+    DesktopShell.onTrayItem = (item) {
+      if (item == 'listen') {
+        final err = app.voice.listenOnce();
+        if (err != null) _notify(err, openVoices: true);
+      } else if (item == 'briefing') {
+        f.briefingText().then((t) => _presentBriefing(t, speak: f.briefingSpeak));
+      }
+    };
+    DesktopShell.onHidden = () {
+      if (!f.trayHintShown) {
+        f.update((x) => x.trayHintShown = true);
+      }
+    };
+    // Resumo do dia: ao abrir de manhã e no horário marcado.
+    Future<void>.delayed(const Duration(seconds: 6), () async {
+      if (!mounted || !f.briefingDue(DateTime.now(), atStartup: true)) return;
+      final t = await f.briefingText();
+      _presentBriefing(t, speak: f.briefingSpeak);
+    });
+    _minuteTimer = Timer.periodic(const Duration(seconds: 30), (_) async {
+      if (!mounted || !f.briefingDue(DateTime.now())) return;
+      f.markBriefingDone();
+      final t = await f.briefingText();
+      _presentBriefing(t, speak: f.briefingSpeak);
+    });
+  }
+
+  Future<void> _presentBriefing(String text, {bool speak = true}) async {
+    if (!mounted) return;
+    final app = AppScope.read(context);
+    app.features.markBriefingDone();
+    app.chat.addAssistantNote(text);
+    final voice = app.conversationVoice;
+    if (speak && voice != null && !app.chat.speaking.value) {
+      app.chat.speaking.value = true;
+      try {
+        await VoiceEngine(voice).speak(ChatSession.speakable(text));
+      } catch (_) {
+      } finally {
+        app.chat.speaking.value = false;
+      }
+    }
+  }
+
   @override
   void dispose() {
+    _minuteTimer?.cancel();
     _app?.voice.error.removeListener(_onVoiceError);
     _app?.chat.voiceError.removeListener(_onSpeakError);
     super.dispose();
@@ -210,6 +295,19 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final palette = app.palette;
+    return CallbackShortcuts(
+      bindings: {
+        // Esc: para a fala na hora.
+        const SingleActivator(LogicalKeyboardKey.escape): app.chat.stopSpeaking,
+      },
+      child: Focus(
+        autofocus: true,
+        child: _scaffold(app, palette),
+      ),
+    );
+  }
+
+  Widget _scaffold(AppController app, StephaniePalette palette) {
     return Scaffold(
       body: SafeArea(
         child: Padding(
@@ -252,8 +350,42 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Meio: cards | rede | cards
-              const Expanded(child: CardBoard()),
+              // Meio: cards | rede | cards. Enquanto ela fala, o botão de
+              // parar flutua sobre a rede (sem empurrar os cards).
+              Expanded(
+                child: Stack(
+                  children: [
+                    const Positioned.fill(child: CardBoard()),
+                    Align(
+                      alignment: Alignment.bottomCenter,
+                      child: ValueListenableBuilder<bool>(
+                        valueListenable: app.chat.speaking,
+                        builder: (context, speaking, _) => AnimatedOpacity(
+                          opacity: speaking ? 1 : 0,
+                          duration: const Duration(milliseconds: 180),
+                          child: IgnorePointer(
+                            ignoring: !speaking,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: FilledButton.tonalIcon(
+                                onPressed: app.chat.stopSpeaking,
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: palette.surface,
+                                  side: BorderSide(color: palette.border),
+                                ),
+                                icon: Icon(Icons.stop_circle_outlined,
+                                    size: 18, color: palette.accent),
+                                label: Text('Parar de falar (Esc)',
+                                    style: TextStyle(color: palette.text)),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 20),
 
               // Base: caixa de texto

@@ -91,6 +91,28 @@ Depois, em **Configurações > Servidores**, informe `http://SEU_SERVIDOR:8787/m
   - A palavra de ativação usa só a transcrição local: o áudio de espera não sai do PC.
 - **Conhecimento:** escolha pastas com documentos da Tech Lab (`.txt`, `.md`, `.csv`, `.json`, `.html`, `.docx`). O índice de busca fica no PC, e os trechos relevantes entram na conversa ou chegam pela ferramenta `buscar_documentos`.
 
+## Novidades da 1.1
+
+- **Na área de trabalho:**
+  - ícone na bandeja do Windows: o X esconde a janela e a assistente continua ouvindo e avisando;
+  - atalho global (padrão **Ctrl + Espaço**) chama a assistente de qualquer programa;
+  - opção de iniciar com o Windows;
+  - instalador (`Stephanie-Setup-x64.exe`), que não pede administrador.
+- **Voz:**
+  - voz neural local feminina em português (**Dora**, do modelo Kokoro) e vozes Piper, instaladas com um clique;
+  - a próxima frase é gerada enquanto a atual toca;
+  - falar por cima interrompe a assistente (ou aperte **Esc**).
+- **Transcrição rápida:** com placa de vídeo NVIDIA, o whisper roda nela.
+- **Resumo do dia:** de manhã, a assistente fala a agenda, as tarefas, os servidores, os sites e os e-mails.
+- **Memória:** ela lembra o que você contou entre uma conversa e outra. Dá para ver e apagar tudo em Configurações > Memória.
+- **Ver a tela:** "o que é esse erro?". Ela tira um print e o modelo analisa, se ele enxergar imagens.
+- **Sites:** confere se estão no ar e o tempo de resposta, e avisa antes de vencerem o certificado SSL e o domínio.
+- **E-mail (IMAP):** lê a caixa de entrada sem marcar como lida e grava **rascunhos**. Ela nunca envia.
+- **Agenda:** ela marca compromissos e, se houver uma agenda CalDAV (iCloud, Nextcloud…), envia para lá também.
+- **Clientes:** cadastro e histórico de orçamentos. Um recibo sai com um clique quando o cliente paga.
+- **Rotinas:** backup, publicação, verificação de sites e resumo em horários marcados. Cada execução vai para o **Registro de ações**, e uma falha vira alerta.
+- **Conhecimento:** agora lê PDF, e a busca por significado (Ollama, `embeddinggemma`) entende sinônimos.
+
 ## Como rodar
 
 Requisitos:

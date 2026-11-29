@@ -125,6 +125,29 @@ class ChatSession extends ChangeNotifier {
   /// Contexto extra para o sistema (ex.: trechos de documentos).
   Future<String?> Function(String question)? extraContext;
 
+  /// Imagens que uma ferramenta pediu para anexar (ex.: print da tela).
+  final _pendingImages = <AgentImage>[];
+
+  void attachImage(List<int> bytes) =>
+      _pendingImages.add(AgentImage.fromBytes(bytes));
+
+  /// Fala que está acontecendo agora (para poder interromper).
+  _SpeechQueue? _activeSpeech;
+
+  /// Para a fala na hora (botão, atalho ou a pessoa falando por cima).
+  void stopSpeaking() {
+    _activeSpeech?.stop();
+    VoiceEngine.stopPlayback();
+  }
+
+  /// Mensagem da assistente sem passar pelo modelo (ex.: resumo do dia).
+  void addAssistantNote(String text) {
+    current.messages.add(ChatMessage('assistant', text, model: kNoteModel));
+    current.updated = DateTime.now();
+    notifyListeners();
+    unawaited(_save());
+  }
+
   /// Onde as conversas ficam salvas (null = não salva).
   File? storage;
 
@@ -231,6 +254,8 @@ class ChatSession extends ChangeNotifier {
     notifyListeners();
     final speech =
         voice == null ? null : _SpeechQueue(voice, speaking, voiceError);
+    _activeSpeech = speech;
+    _pendingImages.clear();
     try {
       final reply = _sender != null
           ? await _simple(model, assistantName, conv)
@@ -336,6 +361,13 @@ class ChatSession extends ChangeNotifier {
               isError: true));
         }
       }
+      // Imagens pedidas por ferramentas (ex.: ver_tela) vão para o modelo.
+      if (_pendingImages.isNotEmpty) {
+        msgs.add(AgentMsg.user(
+            '(Imagem anexada pela ferramenta: a captura da tela agora.)',
+            images: [..._pendingImages]));
+        _pendingImages.clear();
+      }
       // A próxima volta continua o texto; separa do que já foi mostrado.
       if (shown.isNotEmpty) shown.write('\n\n');
     }
@@ -353,12 +385,24 @@ class ChatSession extends ChangeNotifier {
           'Mexendo nas tarefas…',
         'ler_agenda' => 'Abrindo a agenda…',
         'buscar_documentos' => 'Procurando nos documentos da Tech Lab…',
+        'ver_tela' => 'Olhando a tela…',
+        'ver_sites' => 'Verificando os sites…',
+        'ler_emails' || 'ler_email' => 'Lendo os e-mails…',
+        'criar_rascunho' => 'Escrevendo o rascunho…',
+        'criar_compromisso' || 'apagar_compromisso' => 'Mexendo na agenda…',
+        'lembrar' || 'esquecer' || 'listar_memorias' => 'Consultando a memória…',
+        'resumo_do_dia' => 'Montando o resumo do dia…',
+        'emitir_recibo' || 'criar_orcamento' => 'Gerando o PDF…',
         _ => 'Trabalhando…',
       };
 
   /// A última pergunta e o que veio depois dela (a resposta, se já chegou).
   /// É o que aparece por cima da rede; o resto fica só no histórico.
   List<ChatMessage> get currentExchange {
+    // Um aviso da própria assistente (ex.: resumo do dia) aparece sozinho.
+    if (messages.isNotEmpty && messages.last.model == kNoteModel) {
+      return [messages.last];
+    }
     final i = messages.lastIndexWhere((m) => m.fromUser);
     return i < 0 ? const [] : messages.sublist(i);
   }
@@ -404,6 +448,9 @@ class _Reply {
   final List<String> tools;
 }
 
+/// Marca das mensagens que a assistente escreve sem o modelo (resumo do dia).
+const kNoteModel = 'resumo do dia';
+
 /// Fala a resposta frase a frase, na ordem, enquanto ela ainda está chegando.
 class _SpeechQueue {
   _SpeechQueue(this.voice, this.speaking, this.error);
@@ -416,9 +463,16 @@ class _SpeechQueue {
   bool _inThink = false;
   Future<void>? _worker;
   bool _failed = false;
+  bool _stopped = false;
+
+  /// Para de falar e descarta o resto da resposta.
+  void stop() {
+    _stopped = true;
+    _queue.clear();
+  }
 
   void add(String delta, {bool flush = false}) {
-    if (_failed) return;
+    if (_failed || _stopped) return;
     _buffer.write(delta);
     var text = _buffer.toString();
     // Não fala o raciocínio interno.
@@ -452,19 +506,51 @@ class _SpeechQueue {
     if (_queue.isNotEmpty && _worker == null) _worker = _run();
   }
 
+  void _fail(Object e) {
+    _failed = true;
+    _queue.clear();
+    error.value =
+        'Não consegui falar a resposta: ${e is HttpFailure ? e.message : e}';
+  }
+
   Future<void> _run() async {
     speaking.value = true;
+    VoiceEngine.resetStop();
+    final engine = VoiceEngine(voice);
     try {
-      while (_queue.isNotEmpty) {
-        final s = _queue.removeAt(0);
-        try {
-          await VoiceEngine(voice).speak(s);
-        } catch (e) {
-          _failed = true;
-          _queue.clear();
-          error.value =
-              'Não consegui falar a resposta: ${e is HttpFailure ? e.message : e}';
+      if (voice.provider == VoiceProvider.system) {
+        // A voz do Windows fala direto, frase a frase.
+        while (_queue.isNotEmpty && !_stopped) {
+          try {
+            await engine.speak(_queue.removeAt(0));
+          } catch (e) {
+            _fail(e);
+          }
         }
+      } else {
+        // Vozes que geram arquivo: a próxima frase é gerada enquanto a
+        // atual toca, para não ficar silêncio entre as frases.
+        Future<File>? pending;
+        while (!_stopped && (pending != null || _queue.isNotEmpty)) {
+          final current = pending ?? engine.synthesizeToTemp(_queue.removeAt(0));
+          pending = null;
+          try {
+            final file = await current;
+            if (_queue.isNotEmpty && !_stopped) {
+              pending = engine.synthesizeToTemp(_queue.removeAt(0));
+            }
+            if (_stopped) {
+              VoiceEngine.discard(file);
+            } else {
+              await VoiceEngine.playFile(file);
+            }
+          } catch (e) {
+            pending?.ignore();
+            pending = null;
+            _fail(e);
+          }
+        }
+        pending?.then(VoiceEngine.discard).ignore();
       }
     } finally {
       speaking.value = false;

@@ -63,6 +63,10 @@ class _GeneralTabState extends State<_GeneralTab> {
             ],
           ),
         ),
+        const _Section('Área de trabalho'),
+        const _DesktopBox(),
+        const _Section('Resumo do dia'),
+        const _BriefingBox(),
         const _Section('Nome da assistente'),
         _Box(
           child: Column(
@@ -877,6 +881,8 @@ class _VoicesTabState extends State<_VoicesTab> {
             'Vozes',
             'Como a ${app.assistantName} fala. Use vozes locais (do Windows ou baixadas com o Piper), '
                 'que funcionam sem internet, ou vozes da nuvem. A marcada é a que está em uso.'),
+        const _Section('Vozes neurais locais'),
+        const _NeuralVoicesBox(),
         if (app.voices.isNotEmpty) ...[
           const _Section('Instaladas'),
           _Box(
@@ -1233,6 +1239,7 @@ class _SttBoxState extends State<_SttBox> {
                   ),
               ],
             ),
+            if (installed) const _GpuWhisperRow(),
             if (!installed) ...[
               const SizedBox(height: 10),
               Row(

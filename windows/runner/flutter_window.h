@@ -3,16 +3,22 @@
 
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
+#include <flutter/method_channel.h>
+#include <shellapi.h>
 
 #include <memory>
 
 #include "win32_window.h"
 
+// Mensagem que outra cópia do app manda para esta aparecer.
+#define WM_STEPHANIE_SHOW (WM_APP + 2)
+
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
-  explicit FlutterWindow(const flutter::DartProject& project);
+  explicit FlutterWindow(const flutter::DartProject& project,
+                         bool start_hidden = false);
   virtual ~FlutterWindow();
 
  protected:
@@ -23,11 +29,26 @@ class FlutterWindow : public Win32Window {
                          LPARAM const lparam) noexcept override;
 
  private:
+  // Bandeja do sistema, atalho global e janela (canal "stephanie/desktop").
+  void SetupDesktopChannel();
+  void AddTrayIcon(const std::wstring& tooltip);
+  void RemoveTrayIcon();
+  void ShowTrayMenu();
+  void BringToFront();
+  void Notify(const std::string& method, const std::string& arg = "");
+
   // The project to run.
   flutter::DartProject project_;
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
+
+  bool start_hidden_ = false;
+  bool close_to_tray_ = false;
+  bool tray_added_ = false;
+  bool hotkey_registered_ = false;
+  NOTIFYICONDATA tray_ = {};
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

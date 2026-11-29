@@ -97,6 +97,18 @@ class AiModelConfig {
 
   String get url => baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
 
+  AiModelConfig copyWith({String? name}) => AiModelConfig(
+        id: id,
+        name: name ?? this.name,
+        provider: provider,
+        baseUrl: baseUrl,
+        model: model,
+        apiKey: apiKey,
+        keyEnv: keyEnv,
+        sourceId: sourceId,
+        lastOk: lastOk,
+      );
+
   Map<String, dynamic> toJson(String Function(String) protect) => {
         'id': id,
         'name': name,

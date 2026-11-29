@@ -34,8 +34,68 @@ class WhisperInstaller extends ChangeNotifier {
   static String get _exeName =>
       Platform.isWindows ? 'whisper-cli.exe' : 'whisper-cli';
 
+  /// Pasta da versão para placa de vídeo NVIDIA (CUDA).
+  static Directory get gpuFolder => Directory(
+      '${AppController.settingsFile.parent.path}${Platform.pathSeparator}whisper-gpu');
+
+  /// Versão para placa NVIDIA já instalada.
+  static String? findGpuExe() {
+    final dir = gpuFolder;
+    if (!dir.existsSync()) return null;
+    for (final f in dir.listSync(recursive: true).whereType<File>()) {
+      if (f.uri.pathSegments.last.toLowerCase() == _exeName) return f.path;
+    }
+    return null;
+  }
+
+  static bool? _nvidia;
+
+  /// Há placa de vídeo NVIDIA (o nvidia-smi responde)?
+  static Future<bool> hasNvidia() async {
+    if (_nvidia != null) return _nvidia!;
+    if (!Platform.isWindows) return _nvidia = false;
+    try {
+      final r = await Process.run('nvidia-smi', ['--query-gpu=name', '--format=csv,noheader']);
+      return _nvidia = r.exitCode == 0 && (r.stdout as String).trim().isNotEmpty;
+    } catch (_) {
+      return _nvidia = false;
+    }
+  }
+
+  /// Instala a versão do whisper.cpp que usa a placa NVIDIA (CUDA 12).
+  Future<String> installGpu() async {
+    if (busy) throw StateError('Já está instalando.');
+    busy = true;
+    error = null;
+    _set('Procurando a versão para placa de vídeo…', null);
+    try {
+      final url = await _binaryUrl(asset: RegExp(r'^whisper-(bin-win-cuda-12|cublas-12)[\w.-]*-x64\.zip$'));
+      final archive = File('${Directory.systemTemp.path}${Platform.pathSeparator}stephanie-whisper-gpu.zip');
+      await _download(url, archive, 'Baixando o whisper.cpp (placa de vídeo)…');
+      _set('Instalando…', null);
+      await gpuFolder.create(recursive: true);
+      await _extract(archive, gpuFolder);
+      try {
+        await archive.delete();
+      } catch (_) {}
+      final exe = findGpuExe();
+      if (exe == null) throw StateError('O pacote baixado não tem o $_exeName.');
+      _set('Instalado: a transcrição agora usa a placa de vídeo.', 1);
+      return exe;
+    } catch (e) {
+      error = e is StateError ? e.message : 'Falha na instalação: $e';
+      _set(error!, null);
+      rethrow;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
   /// Programa já instalado (procura dentro da pasta).
   static String? findExe() {
+    final gpu = findGpuExe();
+    if (gpu != null) return gpu;
     final dir = folder;
     if (!dir.existsSync()) return null;
     for (final f in dir.listSync(recursive: true).whereType<File>()) {
@@ -104,10 +164,9 @@ class WhisperInstaller extends ChangeNotifier {
   }
 
   /// Os binários oficiais ficam nas releases numeradas (bNNNN) do projeto.
-  Future<String> _binaryUrl() async {
-    final asset = Platform.isWindows
-        ? 'whisper-bin-x64.zip'
-        : 'whisper-bin-ubuntu-x64.tar.gz';
+  Future<String> _binaryUrl({RegExp? asset}) async {
+    final want = asset ??
+        RegExp('^${RegExp.escape(Platform.isWindows ? 'whisper-bin-x64.zip' : 'whisper-bin-ubuntu-x64.tar.gz')}\$');
     final client = HttpClient()..userAgent = 'Stephanie/$kAppVersion';
     try {
       final req = await client.getUrl(Uri.parse(
@@ -120,10 +179,12 @@ class WhisperInstaller extends ChangeNotifier {
       }
       for (final rel in (jsonDecode(body) as List)) {
         for (final a in (rel['assets'] as List)) {
-          if (a['name'] == asset) return a['browser_download_url'] as String;
+          if (want.hasMatch(a['name'] as String)) {
+            return a['browser_download_url'] as String;
+          }
         }
       }
-      throw StateError('Não achei o pacote $asset nas versões publicadas.');
+      throw StateError('Não achei o pacote do whisper.cpp nas versões publicadas.');
     } on SocketException {
       throw StateError('Sem conexão com a internet.');
     } finally {

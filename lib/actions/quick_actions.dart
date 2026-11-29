@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_models.dart';
 import '../app_state.dart';
-import '../services/server_probe.dart';
+import '../features/clients.dart';
 import '../settings/settings_dialog.dart';
 import '../theme.dart';
 import 'budget.dart';
@@ -125,7 +125,9 @@ Future<void> _serverAction(BuildContext context, AppController app,
   String result;
   bool ok;
   try {
-    final (code, out) = await runSshCommand(go, cmdOf(go),
+    final (code, out) = await app.features.runOnServer(go, cmdOf(go),
+        kind: label.toLowerCase().contains('backup') ? 'backup' : 'publicar',
+        origin: 'botão',
         timeout: const Duration(minutes: 10));
     ok = code == 0;
     result =
@@ -234,7 +236,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
       _error = null;
     });
     try {
-      final file = await generateBudgetPdf(Budget(
+      final file = await issueDocument(widget.app, Budget(
         number: widget.app.nextBudgetNumber(),
         client: _client.text.trim(),
         contact: _contact.text.trim(),
@@ -591,7 +593,7 @@ Future<String> createBudgetFromArgs(
   if (items.isEmpty) {
     return 'Faltam os itens do orçamento (descrição, quantidade e valor).';
   }
-  final file = await generateBudgetPdf(Budget(
+  final file = await issueDocument(app, Budget(
     number: app.nextBudgetNumber(),
     client: '${a['cliente'] ?? 'Cliente'}',
     contact: '${a['contato'] ?? ''}',

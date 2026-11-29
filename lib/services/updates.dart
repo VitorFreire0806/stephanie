@@ -2,9 +2,19 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../app_state.dart';
+import '../system/desktop_shell.dart';
 
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
+  (
+    '1.1.0',
+    'Ícone na bandeja, atalho global (Ctrl+Espaço) e iniciar com o Windows. Instalador. '
+        'Voz neural local feminina (Dora) e vozes Piper, com a próxima frase gerada enquanto a '
+        'atual toca; falar por cima interrompe a assistente. Transcrição pela placa de vídeo NVIDIA. '
+        'Resumo do dia, memória de longo prazo, ver a tela, monitor de sites (no ar, SSL e domínio), '
+        'e-mail (lê e grava rascunhos, nunca envia), agenda que a assistente edita, clientes com '
+        'recibos, rotinas agendadas e registro de ações. Conhecimento lê PDF e busca por significado.'
+  ),
   (
     '1.0.0',
     'Ferramentas: a assistente lê o computador, os servidores, a agenda e as tarefas, cria '
@@ -193,6 +203,8 @@ Future<void> downloadAndInstall(UpdateInfo info,
   final script = File('${work.path}\\atualizar.cmd');
   await script.writeAsString('''
 @echo off
+rem UTF-8: pastas com acento (ex.: C:\\Users\\João) funcionam.
+chcp 65001 >NUL
 rem Espera a Stephanie fechar, copia a versão nova e abre de novo.
 :espera
 tasklist /FI "PID eq $pid" 2>NUL | find "$pid" >NUL
@@ -203,6 +215,8 @@ start "" "$target\\$exeName"
   await Process.start('cmd', ['/c', script.path],
       mode: ProcessStartMode.detached);
   onProgress('Reiniciando…', 1);
+  // Sem isso, o ícone da bandeja fica "fantasma" até passar o mouse.
+  await DesktopShell.removeTray();
   await Future<void>.delayed(const Duration(milliseconds: 400));
   exit(0);
 }

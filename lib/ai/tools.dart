@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../actions/quick_actions.dart';
 import '../app_state.dart';
+import '../features/features.dart';
 import '../services/calendar_ics.dart';
 import '../services/server_probe.dart';
 import '../system/system_monitor.dart';
@@ -155,7 +156,8 @@ List<ToolSpec> buildTools(AppController app) {
       run: (a) async {
         final s = findServer(a['servidor'] as String?);
         if (s == null) return 'Servidor não encontrado.';
-        final (code, out) = await runSshCommand(s, '${a['comando']}');
+        final (code, out) =
+            await app.features.runOnServer(s, '${a['comando']}');
         final text = out.trim().isEmpty ? '(sem saída)' : out.trim();
         return 'Código de saída: $code\n${text.length > 6000 ? '…${text.substring(text.length - 6000)}' : text}';
       },
@@ -202,20 +204,15 @@ List<ToolSpec> buildTools(AppController app) {
         'dia': str('"hoje", "amanhã" ou uma data AAAA-MM-DD. Padrão: hoje.')
       }),
       run: (a) async {
-        if (app.calendars.isEmpty) {
-          return 'Nenhuma agenda conectada (Configurações > Agendas).';
+        if (app.calendars.isEmpty && app.features.agenda.events.isEmpty) {
+          return 'Nenhuma agenda conectada (Configurações > Agendas) e nenhum '
+              'compromisso marcado pela assistente.';
         }
-        final day = parseDay(a['dia'] as String?);
-        final events = <AgendaEvent>[];
+        final day = parseWhen(a['dia'] as String? ?? 'hoje') ??
+            parseDay(a['dia'] as String?);
         final failed = <String>[];
-        for (final c in app.calendars) {
-          try {
-            events.addAll(await fetchEventsForDay(c, day));
-          } catch (_) {
-            failed.add(c.name);
-          }
-        }
-        events.sort((x, y) => x.start.compareTo(y.start));
+        final List<AgendaEvent> events =
+            await agendaForDay(app, day, failed: failed);
         String two(int v) => v.toString().padLeft(2, '0');
         final lines = [
           for (final e in events)

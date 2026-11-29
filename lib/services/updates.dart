@@ -11,7 +11,8 @@ const kChangelog = <(String, String)>[
     'A Stephanie agora é uma plataforma para qualquer pessoa: saíram clientes, orçamentos e recibos, '
         'o vídeo narrado ficou genérico e os textos não citam mais uma empresa específica. A logo da '
         'Tech Lab Development, quem desenvolve, aparece antes da faixa de memória (preta no tema claro, '
-        'branca nos escuros). Ações rápidas empilhadas, "Memória local" e mais testes automáticos.'
+        'branca nos escuros). O nome da assistente vem primeiro em Geral, com sugestões (Jarvis, Ultron, '
+        'Sexta-feira) e um cartão para voltar à Stephanie. Ações rápidas empilhadas e mais testes automáticos.'
   ),
   (
     '1.3.0',

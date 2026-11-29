@@ -4,6 +4,30 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.3.1 · What's new in 1.3.1 · Novedades de la 1.3.1
+
+![Stephanie 1.3.1: logo da Tech Lab, nomes prontos e tema claro](docs/media/stephanie-1.3.1.gif)
+
+- 🇬🇧 **English:**
+  - A platform for everyone: no clients, quotes or company-specific text.
+  - Tech Lab Development logo before the MEMORY strip (black on light, white on dark).
+  - The assistant's name comes first in Settings, with Jarvis, Ultron and Friday cards and a way back to Stephanie.
+  - Quick actions stacked at full width; 115 automated tests.
+- 🇧🇷 **Português:**
+  - Plataforma para qualquer pessoa: sem clientes, orçamentos nem textos de uma empresa específica.
+  - Logo da Tech Lab Development antes da faixa MEMÓRIA (preta no tema claro, branca nos escuros).
+  - O nome da assistente vem primeiro nas Configurações, com cartões Jarvis, Ultron e Sexta-feira e a volta para a Stephanie.
+  - Ações rápidas empilhadas na largura toda; 115 testes automáticos.
+- 🇪🇸 **Español:**
+  - Una plataforma para todos: sin clientes, presupuestos ni textos de una empresa concreta.
+  - Logo de Tech Lab Development antes de la franja MEMORIA (negro en el tema claro, blanco en los oscuros).
+  - El nombre de la asistente va primero en Configuración, con tarjetas Jarvis, Ultron y Viernes y la vuelta a Stephanie.
+  - Acciones rápidas apiladas a todo el ancho; 115 pruebas automáticas.
+
+![Cartões de nome no tema rosa / Name cards, pink theme](docs/media/stephanie-1.3.1-pink.png)
+
+Notas completas / Full notes / Notas completas: [docs/releases/v1.3.1.md](docs/releases/v1.3.1.md)
+
 ## Novidades da 1.3 · What's new in 1.3 · Novedades de la 1.3
 
 ![Stephanie 1.3: paleta de comandos, agentes, custo, celular e modo mini](docs/media/stephanie-1.3.gif)

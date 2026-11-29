@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../actions/quick_actions.dart';
 import '../app_state.dart';
 import '../services/calendar_ics.dart';
 import '../services/server_probe.dart';
@@ -841,11 +842,14 @@ class _ActionTile extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('Em breve: a Stephanie ainda vai aprender a "$label".'),
-          behavior: SnackBarBehavior.floating,
-          width: 420,
-        )),
+        onTap: () => runQuickAction(
+            context,
+            switch (label) {
+              'Novo orçamento' => QuickAction.budget,
+              'Gerar vídeo' => QuickAction.video,
+              'Publicar site' => QuickAction.publish,
+              _ => QuickAction.backup,
+            }),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Column(

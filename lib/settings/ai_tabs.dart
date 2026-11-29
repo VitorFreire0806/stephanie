@@ -37,6 +37,32 @@ class _GeneralTabState extends State<_GeneralTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const _Title('Geral', 'Identidade da assistente.'),
+        const _Section('Avisos e conversas'),
+        _Box(
+          child: Column(
+            children: [
+              _switchRow(
+                  p,
+                  'Alertas',
+                  'Avisa quando um servidor cair ou voltar, o disco passar de 90%, a temperatura '
+                      'subir, a bateria ficar baixa ou um compromisso estiver a 10 minutos.',
+                  app.alertsEnabled,
+                  app.setAlertsEnabled),
+              _switchRow(
+                  p,
+                  'Falar os alertas',
+                  'Além do aviso na tela, a assistente lê o alerta.',
+                  app.speakAlerts,
+                  app.setSpeakAlerts),
+              _switchRow(
+                  p,
+                  'Salvar conversas',
+                  'Guarda as conversas neste computador para retomar depois. Desligar apaga as salvas.',
+                  app.saveConversations,
+                  app.setSaveConversations),
+            ],
+          ),
+        ),
         const _Section('Nome da assistente'),
         _Box(
           child: Column(
@@ -93,6 +119,30 @@ class _GeneralTabState extends State<_GeneralTab> {
     );
   }
 }
+
+Widget _switchRow(StephaniePalette p, String title, String subtitle, bool value,
+        ValueChanged<bool> onChanged) =>
+    Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(color: p.text, fontSize: 14)),
+                Text(subtitle,
+                    style: TextStyle(
+                        color: p.mutedText, fontSize: 12, height: 1.35)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Switch(
+              value: value, onChanged: onChanged, activeThumbColor: p.accent),
+        ],
+      ),
+    );
 
 // ---------------------------------------------------------------------------
 // Peças comuns das abas de IA e voz
@@ -979,6 +1029,8 @@ class _VoicesTabState extends State<_VoicesTab> {
         ),
         const _Section('Reconhecimento de fala (microfone)'),
         const _SttBox(),
+        const _Section('Acordar a assistente'),
+        const _WakeBox(),
       ],
     );
   }
@@ -1133,7 +1185,12 @@ class _SttBoxState extends State<_SttBox> {
   Widget _localInstallCard(
       AppController app, StephaniePalette p, SttEngine? engine) {
     final w = app.whisper;
-    final installed = engine?.provider == SttProvider.whisperLocal;
+    // Instalada = programa e modelo existem; em uso = é o motor escolhido agora.
+    final installed = WhisperInstaller.findExe() != null &&
+        (WhisperInstaller.findModel(WhisperModelSize.small) ??
+                WhisperInstaller.findModel(WhisperModelSize.base)) !=
+            null;
+    final inUse = engine?.provider == SttProvider.whisperLocal;
     return ListenableBuilder(
       listenable: w,
       builder: (context, _) => Container(
@@ -1152,15 +1209,28 @@ class _SttBoxState extends State<_SttBox> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    installed
-                        ? 'Transcrição local instalada: funciona sem internet e sua voz não sai do computador.'
-                        : 'Recomendado: transcrição local (whisper.cpp). Funciona sem internet, '
-                            'sem chave, e sua voz não sai do computador.',
+                    inUse
+                        ? 'Transcrição local em uso: funciona sem internet e sua voz não sai do computador.'
+                        : installed
+                            ? 'A transcrição local está instalada, mas não está em uso. Ela é a mais '
+                                'confiável neste computador.'
+                            : 'Recomendado: transcrição local (whisper.cpp). Funciona sem internet, '
+                                'sem chave, e sua voz não sai do computador.',
                     style: TextStyle(color: p.text, fontSize: 12, height: 1.4),
                   ),
                 ),
-                if (installed)
-                  StatusPill('instalada', tone: PillTone.ok, palette: p),
+                if (inUse)
+                  StatusPill('em uso', tone: PillTone.ok, palette: p)
+                else if (installed)
+                  FilledButton(
+                    style: _primary(p),
+                    onPressed: () {
+                      _c = _read().copyWith(provider: SttProvider.whisperLocal);
+                      app.setStt(_c);
+                      _show('Agora o microfone usa a transcrição local.');
+                    },
+                    child: const Text('Usar a transcrição local'),
+                  ),
               ],
             ),
             if (!installed) ...[
@@ -1366,6 +1436,128 @@ class _SttBoxState extends State<_SttBox> {
           _resultText(_message, _error),
           if (needsKey) _keyNotice(p),
         ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Acordar: "Ei, Stephanie", palmas e estalos
+
+class _WakeBox extends StatelessWidget {
+  const _WakeBox();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final hasLocal = app.wake.localEngine != null;
+    return ListenableBuilder(
+      listenable: app.wake,
+      builder: (context, _) => _Box(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Com uma destas opções ligada, o microfone fica em espera. Ao acordar, toca um sinal e a '
+              '${app.assistantName} ouve o seu pedido. Palmas e estalos são reconhecidos no próprio '
+              'computador; nada é gravado nem enviado.',
+              style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4),
+            ),
+            const SizedBox(height: 8),
+            _switchRow(
+              p,
+              '"Ei, ${app.assistantName}"',
+              hasLocal
+                  ? 'Diga o nome dela para acordar, ou já faça o pedido: "Ei, ${app.assistantName}, como está o servidor?".'
+                  : 'Precisa da transcrição local (whisper.cpp) instalada acima.',
+              app.wakeWord && hasLocal,
+              hasLocal ? (v) => app.setWake(word: v) : (_) {},
+            ),
+            _switchRow(
+                p,
+                'Duas palmas',
+                'Bata palmas duas vezes, com um intervalo curto.',
+                app.wakeClaps,
+                (v) => app.setWake(claps: v)),
+            _switchRow(
+                p,
+                'Dois estalos de dedo',
+                'Estale os dedos duas vezes seguidas.',
+                app.wakeSnaps,
+                (v) => app.setWake(snaps: v)),
+            if (app.wakeClaps || app.wakeSnaps) ...[
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  Text('Sensibilidade',
+                      style: TextStyle(color: p.text, fontSize: 13)),
+                  Expanded(
+                    child: Slider(
+                      value: app.wakeSensitivity,
+                      onChanged: (v) => app.setWake(sensitivity: v),
+                      activeColor: p.accent,
+                    ),
+                  ),
+                  Text(
+                      app.wakeSensitivity < 0.34
+                          ? 'baixa'
+                          : app.wakeSensitivity < 0.67
+                              ? 'média'
+                              : 'alta',
+                      style: TextStyle(color: p.mutedText, fontSize: 12)),
+                ],
+              ),
+              _CalibrationLine(app: app),
+            ],
+            if (app.wake.wanted && !app.wake.running && app.live)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                    'O modo de espera não está rodando (o microfone pode estar ocupado).',
+                    style: const TextStyle(
+                        color: StephaniePalette.warn, fontSize: 12)),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CalibrationLine extends StatelessWidget {
+  const _CalibrationLine({required this.app});
+
+  final AppController app;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = app.palette;
+    return ValueListenableBuilder<TransientEvent?>(
+      valueListenable: app.wake.lastEvent,
+      builder: (context, e, _) => Container(
+        margin: const EdgeInsets.only(top: 6),
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: p.accent.withValues(alpha: 0.06),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.graphic_eq_rounded, size: 18, color: p.accent),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                e == null
+                    ? 'Calibrar: bata uma palma ou estale os dedos perto do microfone e veja aqui o que foi detectado.'
+                    : 'Último som: ${e.kind == TransientKind.clap ? 'PALMA' : 'ESTALO'} · '
+                        'volume ${(e.level / 327.67).round()}% · agudos ${e.brightness.toStringAsFixed(2)}'
+                        '${e.kind == TransientKind.clap && !app.wakeClaps || e.kind == TransientKind.snap && !app.wakeSnaps ? ' (tipo desligado)' : ''}',
+                style: TextStyle(color: p.text, fontSize: 12, height: 1.4),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

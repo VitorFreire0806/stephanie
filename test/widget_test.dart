@@ -1,26 +1,36 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:stephanie/actions/budget.dart';
+import 'package:stephanie/actions/video.dart';
 import 'package:stephanie/ai/ai_models.dart';
 import 'package:stephanie/ai/chat_session.dart';
 import 'package:stephanie/ai/discovery.dart';
 import 'package:stephanie/ai/ollama_manager.dart';
+import 'package:stephanie/ai/tools.dart';
 import 'package:stephanie/app_state.dart';
 import 'package:stephanie/cards/cards.dart';
+import 'package:stephanie/knowledge/knowledge_base.dart';
 import 'package:stephanie/main.dart';
 import 'package:stephanie/services/calendar_ics.dart';
+import 'package:stephanie/services/alerts.dart';
 import 'package:stephanie/services/server_probe.dart';
 import 'package:stephanie/settings/settings_dialog.dart';
 import 'package:stephanie/system/secret_store.dart';
 import 'package:stephanie/theme.dart';
+import 'package:stephanie/voice/clap_detector.dart';
 import 'package:stephanie/voice/mic_recorder.dart';
 import 'package:stephanie/voice/speech_to_text.dart';
 import 'package:stephanie/voice/voice_loop.dart';
 import 'package:stephanie/voice/voices.dart';
+import 'package:stephanie/voice/wake_listener.dart';
 import 'package:stephanie/widgets/card_board.dart';
 import 'package:stephanie/widgets/chat_history.dart';
 import 'package:stephanie/widgets/chat_overlay.dart';
@@ -628,5 +638,247 @@ void main() {
         findsOneWidget);
     expect(find.descendant(of: card, matching: find.text('root@10.0.0.2')),
         findsOneWidget);
+  });
+  test('Ferramentas: tarefas, servidores e aprovação de comando', () async {
+    final app = _offline();
+    final tools = {for (final t in buildTools(app)) t.name: t};
+    expect(
+        tools.keys,
+        containsAll([
+          'ler_computador',
+          'ler_servidor',
+          'executar_no_servidor',
+          'adicionar_tarefa',
+          'listar_tarefas',
+          'concluir_tarefa',
+          'ler_agenda'
+        ]));
+
+    await tools['adicionar_tarefa']!.run({'texto': 'Ligar para a Ciontek'});
+    expect(app.tasks.single.text, 'Ligar para a Ciontek');
+    expect(await tools['listar_tarefas']!.run({}),
+        contains('[pendente] Ligar para a Ciontek'));
+    await tools['concluir_tarefa']!.run({'trecho': 'ciontek'});
+    expect(app.tasks.single.done, isTrue);
+
+    expect(
+        await tools['listar_servidores']!.run({}), contains('Nenhum servidor'));
+    expect(await tools['ler_agenda']!.run({}), contains('Nenhuma agenda'));
+
+    // Só o comando no servidor pede aprovação.
+    final needsApproval = [
+      for (final t in tools.values)
+        if (t.confirm != null) t.name
+    ];
+    expect(needsApproval, ['executar_no_servidor']);
+    app.addServer(ServerConfig(
+        id: 'p', name: 'Raspberry', sshHost: '10.0.0.5', sshUser: 'pi'));
+    expect(
+        tools['executar_no_servidor']!
+            .confirm!({'servidor': 'rasp', 'comando': 'uptime'}),
+        contains('Raspberry'));
+  });
+
+  test('Texto ao vivo esconde o raciocínio ainda aberto', () {
+    expect(ChatSession.liveText('<think>pensando… '), '');
+    expect(ChatSession.liveText('<think>a</think>Olá, tudo'), 'Olá, tudo');
+  });
+
+  test('Alertas: servidor cai, volta e disco cheio (sem repetir)', () {
+    final app = _offline();
+    final got = <String>[];
+    app.alertCenter.onAlert = (a) => got.add(a.title);
+    app.addServer(ServerConfig(
+        id: 'r', name: 'Raspberry', sshHost: '10.0.0.5', sshUser: 'pi'));
+    final s = app.servers.single;
+
+    app.serverMonitor.record(s.id, const ServerStatus(online: true));
+    app.alertCenter.checkServers();
+    app.serverMonitor
+        .record(s.id, const ServerStatus(online: false, error: 'sem resposta'));
+    app.alertCenter.checkServers();
+    app.serverMonitor.record(
+        s.id,
+        const ServerStatus(
+            online: true, metrics: {'disk_used': 95, 'disk_total': 100}));
+    app.alertCenter.checkServers();
+    app.alertCenter.checkServers(); // disco cheio de novo: não repete
+
+    expect(got, [
+      'Raspberry caiu',
+      'Raspberry voltou',
+      'Disco quase cheio em Raspberry'
+    ]);
+    expect(app.alertCenter.unread, 3);
+
+    app.setAlertsEnabled(false);
+    app.alertCenter.fire('x', 'Teste', 'detalhe', AlertLevel.info);
+    expect(got.length, 3);
+  });
+
+  test('Ações: dinheiro, divisão do roteiro e junção de áudios', () {
+    expect(money(2528.8, '€'), '€ 2.528,80');
+    expect(money(89.9, r'R$'), r'R$ 89,90');
+    expect(money(1234567, 'US\$'), 'US\$ 1.234.567,00');
+
+    final parts =
+        splitForSpeech('Primeira frase. Segunda frase! Terceira?', max: 20);
+    expect(parts.length, greaterThan(1));
+    expect(parts.join(' '), 'Primeira frase. Segunda frase! Terceira?');
+
+    final a = wavFromPcm16(Uint8List(100), 16000),
+        b = wavFromPcm16(Uint8List(60), 16000);
+    final joined = concatWav([a, b]);
+    expect(joined.length, 44 + 160);
+    expect(String.fromCharCodes(joined.sublist(0, 4)), 'RIFF');
+  });
+  group('Palmas e estalos', () {
+    final rnd = math.Random(7);
+    // Gera áudio de 16 kHz: silêncio com ruído leve e eventos curtos.
+    Int16List audio(int ms, List<(int, String)> events) {
+      final n = 16 * ms;
+      final out = Float64List(n);
+      for (var i = 0; i < n; i++) {
+        out[i] = (rnd.nextDouble() * 2 - 1) * 60;
+      }
+      for (final (at, kind) in events) {
+        final start = 16 * at;
+        final len = kind == 'fala' ? 16 * 400 : 16 * 30;
+        var lp = 0.0;
+        for (var i = 0; i < len && start + i < n; i++) {
+          final decay = kind == 'fala' ? 1.0 : math.exp(-i / (16 * 8));
+          final white = rnd.nextDouble() * 2 - 1;
+          double v;
+          if (kind == 'estalo') {
+            v = (i.isEven ? 1 : -1) * white.abs(); // energia nos agudos
+          } else if (kind == 'palma') {
+            lp = lp * 0.85 + white * 0.15; // ruído mais grave
+            v = lp * 4;
+          } else {
+            v = math
+                .sin(i * 2 * math.pi * 220 / 16000); // tom contínuo, como voz
+          }
+          out[start + i] += v * 14000 * decay;
+        }
+      }
+      return Int16List.fromList(
+          [for (final v in out) v.clamp(-32767, 32767).round()]);
+    }
+
+    List<TransientKind> run(Int16List a, ClapDetector d) {
+      final got = <TransientKind>[];
+      d.onDouble = got.add;
+      for (var i = 0; i < a.length; i += 1600) {
+        d.feed(Int16List.sublistView(a, i, math.min(i + 1600, a.length)));
+      }
+      return got;
+    }
+
+    test('duas palmas acordam', () {
+      final events = <TransientEvent>[];
+      final d = ClapDetector(onEvent: events.add);
+      expect(run(audio(2000, [(500, 'palma'), (900, 'palma')]), d),
+          [TransientKind.clap]);
+      expect(events.map((e) => e.kind), everyElement(TransientKind.clap));
+    });
+
+    test('dois estalos acordam', () {
+      final d = ClapDetector();
+      expect(run(audio(2000, [(500, 'estalo'), (850, 'estalo')]), d),
+          [TransientKind.snap]);
+    });
+
+    test('uma palma só, ou palmas muito separadas, não acordam', () {
+      expect(run(audio(2000, [(500, 'palma')]), ClapDetector()), isEmpty);
+      expect(
+          run(audio(3000, [(300, 'palma'), (2200, 'palma')]), ClapDetector()),
+          isEmpty);
+    });
+
+    test('som longo (fala) não conta', () {
+      expect(run(audio(2500, [(300, 'fala'), (1200, 'fala')]), ClapDetector()),
+          isEmpty);
+    });
+
+    test('respeita o tipo escolhido', () {
+      final d = ClapDetector(acceptClaps: false);
+      expect(run(audio(2000, [(500, 'palma'), (900, 'palma')]), d), isEmpty);
+    });
+  });
+
+  test('Palavra de ativação: reconhece o nome e separa o pedido', () {
+    String? w(String t) => WakeListener.afterWakeWord(t, 'Stephanie');
+    expect(w('Ei Stephanie.'), '');
+    expect(w('Ei, Stefani, como está o servidor?'), 'como está o servidor?');
+    expect(w('Estefany que horas são'), 'que horas são');
+    expect(w('Ok Stephanie'), '');
+    expect(w('Falei com a Stephanie ontem'), isNull);
+    expect(w('Bom dia a todos'), isNull);
+    expect(WakeListener.afterWakeWord('Ei Ana, bom dia', 'Ana'), 'bom dia');
+
+    final chime = WakeListener.chimeWav();
+    expect(String.fromCharCodes(chime.sublist(0, 4)), 'RIFF');
+    expect(chime.length, greaterThan(44 + 16000 * 2 * 0.2));
+  });
+  test('Conhecimento: busca acha o trecho certo e lê .docx', () async {
+    final kb = KnowledgeBase()
+      ..addText(
+          'precos.md',
+          'Tabela de preços da Tech Lab.\nSite institucional: a partir de 1.450 euros.\n'
+              'Loja online: a partir de 3.900 euros.')
+      ..addText('suporte.txt',
+          'O suporte técnico atende de segunda a sexta, das 9h às 18h.');
+    final hits = kb.search('Quanto custa um site institucional?');
+    expect(hits.first.chunk.file, 'precos.md');
+    expect(kb.search('horário do suporte').first.chunk.file, 'suporte.txt');
+    expect(kb.search('xyzabc'), isEmpty);
+
+    // Um .docx de verdade (zip com word/document.xml).
+    final dir = await Directory.systemTemp.createTemp('kb_test');
+    final xml =
+        '<w:document><w:body><w:p><w:r><w:t>Manual de deploy: rodar o script publicar.sh</w:t>'
+        '</w:r></w:p></w:body></w:document>';
+    final zip = ZipEncoder().encode(
+        Archive()..addFile(ArchiveFile.string('word/document.xml', xml)));
+    File('${dir.path}${Platform.pathSeparator}manual.docx')
+        .writeAsBytesSync(zip);
+    final real = KnowledgeBase()..folders = [dir.path];
+    await real.rebuild();
+    expect(real.files, 1);
+    expect(real.search('como fazer deploy').first.chunk.text,
+        contains('publicar.sh'));
+    dir.deleteSync(recursive: true);
+  });
+
+  test('Conhecimento entra no contexto da conversa e vira ferramenta',
+      () async {
+    final app = _offline();
+    app.knowledge
+      ..folders = ['x']
+      ..addText('precos.md',
+          'Site institucional: a partir de 1.450 euros. Manutenção mensal: 89 euros.');
+    final ctx = await app.knowledgeContext('preço do site institucional');
+    expect(ctx, contains('1.450'));
+    expect(ctx, contains('precos.md'));
+    expect(app.extraTools().single.name, 'buscar_documentos');
+    expect(await app.knowledgeContext('previsão do tempo amanhã'), isNull);
+  });
+
+  test('Vozes repetidas não se acumulam', () {
+    final app = _offline();
+    VoiceConfig maria(String id) => VoiceConfig(
+        id: id,
+        name: 'Maria',
+        provider: VoiceProvider.system,
+        voice: 'Microsoft Maria Desktop');
+    app.addVoice(maria('a'));
+    app.addVoice(maria('b'));
+    expect(app.voices.length, 1);
+
+    // Cópias antigas (de antes da correção) são juntadas, mantendo a ativa.
+    app.voices = [maria('x'), maria('y'), maria('z')];
+    app.activeVoiceId = 'y';
+    app.dedupeVoices();
+    expect(app.voices.map((v) => v.id), ['y']);
   });
 }

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../ai/chat_session.dart';
 import '../app_state.dart';
 import 'chat_overlay.dart';
 
@@ -52,10 +53,13 @@ class _ChatHistoryPanelState extends State<ChatHistoryPanel> {
         border: Border.all(color: p.border),
       ),
       child: ListenableBuilder(
-        listenable: Listenable.merge([chat, chat.thinking]),
+        listenable: Listenable.merge(
+            [chat, chat.thinking, chat.streaming, chat.activity]),
         builder: (context, _) {
           final thinking = chat.thinking.value;
-          final count = chat.messages.length + (thinking ? 1 : 0);
+          final live = chat.streaming.value;
+          final count =
+              chat.messages.length + (thinking ? 1 : 0) + (live?.length ?? 0);
           _followNewMessages(count);
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -76,6 +80,60 @@ class _ChatHistoryPanelState extends State<ChatHistoryPanel> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                    ),
+                    IconButton(
+                      tooltip: 'Nova conversa',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: thinking ? null : chat.newConversation,
+                      icon: Icon(Icons.add_comment_outlined,
+                          size: 18, color: p.mutedText),
+                    ),
+                    PopupMenuButton<String>(
+                      tooltip: 'Conversas salvas',
+                      enabled: !thinking && chat.saved.isNotEmpty,
+                      icon: Icon(Icons.forum_outlined,
+                          size: 18, color: p.mutedText),
+                      onSelected: chat.open,
+                      itemBuilder: (_) => [
+                        for (final c in chat.saved.take(40))
+                          PopupMenuItem(
+                            value: c.id,
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(c.title,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                              fontWeight:
+                                                  c.id == chat.current.id
+                                                      ? FontWeight.w700
+                                                      : null)),
+                                      Text(
+                                          '${c.updated.day.toString().padLeft(2, '0')}/'
+                                          '${c.updated.month.toString().padLeft(2, '0')} · '
+                                          '${c.messages.length} mensagens',
+                                          style: const TextStyle(fontSize: 11)),
+                                    ],
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: 'Apagar conversa',
+                                  icon: const Icon(Icons.delete_outline_rounded,
+                                      size: 18),
+                                  onPressed: () {
+                                    Navigator.of(context).pop();
+                                    chat.deleteConversation(c.id);
+                                  },
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
                     if (chat.messages.isNotEmpty && !thinking)
                       IconButton(
@@ -121,9 +179,19 @@ class _ChatHistoryPanelState extends State<ChatHistoryPanel> {
                                   maxWidth: box.maxWidth * 0.86,
                                   compact: true,
                                 ),
-                              if (thinking)
+                              if (thinking && live != null)
+                                ChatBubble(
+                                  message: ChatMessage('assistant', live),
+                                  palette: p,
+                                  maxWidth: box.maxWidth * 0.86,
+                                  compact: true,
+                                ),
+                              if (thinking &&
+                                  (live == null || chat.activity.value != null))
                                 ThinkingBubble(
-                                    palette: p, name: app.assistantName),
+                                    palette: p,
+                                    name: app.assistantName,
+                                    activity: chat.activity.value),
                             ],
                           ),
                         ),

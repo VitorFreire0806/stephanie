@@ -15,9 +15,11 @@ class ChatOverlay extends StatelessWidget {
     final p = app.palette;
     final chat = app.chat;
     return ListenableBuilder(
-      listenable: Listenable.merge([chat, chat.thinking]),
+      listenable: Listenable.merge(
+          [chat, chat.thinking, chat.streaming, chat.activity]),
       builder: (context, _) {
         final thinking = chat.thinking.value;
+        final live = chat.streaming.value;
         final current = chat.currentExchange;
         if (current.isEmpty && !thinking) return const SizedBox.shrink();
         return LayoutBuilder(builder: (context, box) {
@@ -50,8 +52,17 @@ class ChatOverlay extends StatelessWidget {
                           message: m,
                           palette: p,
                           maxWidth: box.maxWidth * 0.78),
-                    if (thinking)
-                      ThinkingBubble(palette: p, name: app.assistantName),
+                    if (thinking && live != null)
+                      ChatBubble(
+                          message: ChatMessage('assistant', live),
+                          palette: p,
+                          maxWidth: box.maxWidth * 0.78),
+                    if (thinking &&
+                        (live == null || chat.activity.value != null))
+                      ThinkingBubble(
+                          palette: p,
+                          name: app.assistantName,
+                          activity: chat.activity.value),
                   ],
                 ),
               ),
@@ -135,10 +146,14 @@ class ChatBubble extends StatelessWidget {
 
 /// "Pensando" com três pontinhos pulsando.
 class ThinkingBubble extends StatefulWidget {
-  const ThinkingBubble({super.key, required this.palette, required this.name});
+  const ThinkingBubble(
+      {super.key, required this.palette, required this.name, this.activity});
 
   final StephaniePalette palette;
   final String name;
+
+  /// O que ela está fazendo (ex.: "Consultando o servidor…"); senão, "pensando".
+  final String? activity;
 
   @override
   State<ThinkingBubble> createState() => _ThinkingBubbleState();
@@ -182,7 +197,7 @@ class _ThinkingBubbleState extends State<ThinkingBubble>
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
-              child: Text('${widget.name} está pensando',
+              child: Text(widget.activity ?? '${widget.name} está pensando',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: p.mutedText, fontSize: 13)),

@@ -195,6 +195,52 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
 \$s.Speak('$t')''');
         return;
       case VoiceProvider.piper:
+      case VoiceProvider.openai:
+      case VoiceProvider.elevenlabs:
+      case VoiceProvider.azure:
+        final wav = _tempWav();
+        await synthesizeTo(text, wav);
+        return _play(wav);
+    }
+  }
+
+  /// Gera o áudio falado num arquivo WAV (usado para narrar vídeos).
+  Future<void> synthesizeTo(String text, File out) async {
+    switch (config.provider) {
+      case VoiceProvider.system:
+        if (Platform.isLinux) {
+          try {
+            final r = await Process.run('espeak-ng', [
+              '-v',
+              config.voice.isEmpty ? 'pt-br' : config.voice,
+              '-w',
+              out.path,
+              text
+            ]);
+            if (r.exitCode != 0) {
+              throw const HttpFailure('O espeak-ng não gerou o áudio.');
+            }
+            return;
+          } on ProcessException {
+            throw const HttpFailure(
+                'Instale o espeak-ng: sudo apt install espeak-ng');
+          }
+        }
+        final voice = config.voice.replaceAll("'", "''");
+        final t = text.replaceAll("'", "''");
+        final path = out.path.replaceAll("'", "''");
+        await _powershell('''
+Add-Type -AssemblyName System.Speech
+\$s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
+\$s.SetOutputToWaveFile('$path')
+\$s.Speak('$t')
+\$s.Dispose()''');
+        if (!out.existsSync()) {
+          throw const HttpFailure('A voz do Windows não gerou o áudio.');
+        }
+        return;
+      case VoiceProvider.piper:
         final exe = config.piperExe.trim(), model = config.piperModel.trim();
         if (!File(exe).existsSync()) {
           throw const HttpFailure(
@@ -203,17 +249,16 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
         if (!File(model).existsSync()) {
           throw const HttpFailure('Arquivo de voz .onnx não encontrado.');
         }
-        final wav = _tempWav();
         final p = await Process.start(
-            exe, ['--model', model, '--output_file', wav.path]);
+            exe, ['--model', model, '--output_file', out.path]);
         p.stdin.add(utf8.encode(text));
         await p.stdin.close();
         final err = await p.stderr.transform(utf8.decoder).join();
-        if (await p.exitCode != 0 || !wav.existsSync()) {
+        if (await p.exitCode != 0 || !out.existsSync()) {
           throw HttpFailure(
               'O Piper não conseguiu gerar o áudio. ${err.trim().split('\n').last}');
         }
-        return _play(wav);
+        return;
       case VoiceProvider.openai:
         final r = await httpRequest(
             'POST', 'https://api.openai.com/v1/audio/speech',
@@ -227,7 +272,8 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
               'response_format': 'wav',
             });
         _check(r);
-        return _play(await _save(r.bytes));
+        await out.writeAsBytes(r.bytes);
+        return;
       case VoiceProvider.elevenlabs:
         final id = config.voice.contains('·')
             ? config.voice.split('·').last.trim()
@@ -237,7 +283,8 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
             headers: {'xi-api-key': config.apiKey},
             jsonBody: {'text': text, 'model_id': 'eleven_multilingual_v2'});
         _check(r);
-        return _play(await _save(_wavFromPcm(r.bytes, 22050)));
+        await out.writeAsBytes(_wavFromPcm(r.bytes, 22050));
+        return;
       case VoiceProvider.azure:
         final voice =
             config.voice.isEmpty ? 'pt-BR-FranciscaNeural' : config.voice;
@@ -254,7 +301,8 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
             },
             rawBody: ssml);
         _check(r);
-        return _play(await _save(r.bytes));
+        await out.writeAsBytes(r.bytes);
+        return;
     }
   }
 
@@ -306,10 +354,11 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
   static File _tempWav() => File(
       '${Directory.systemTemp.path}${Platform.pathSeparator}stephanie_${DateTime.now().microsecondsSinceEpoch}.wav');
 
-  static Future<File> _save(Uint8List bytes) async {
+  /// Toca um áudio WAV em memória (ex.: o sinal de que a assistente acordou).
+  static Future<void> playWavBytes(Uint8List wav) async {
     final f = _tempWav();
-    await f.writeAsBytes(bytes);
-    return f;
+    await f.writeAsBytes(wav);
+    await _play(f);
   }
 
   static Future<void> _play(File wav) async {

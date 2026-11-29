@@ -63,6 +63,34 @@ STEPHANIE_TOKEN=um-segredo python3 agent/stephanie_agent.py
 
 Depois, em **Configurações > Servidores**, informe `http://SEU_SERVIDOR:8787/metrics` como endereço de métricas e o mesmo token. Qualquer endereço que devolva JSON com os campos `cpu`, `mem_used`, `mem_total`, `disk_used`, `disk_total` e `temp` também funciona.
 
+## Novidades da 1.0
+
+- **Ferramentas:** a assistente usa ferramentas para responder e agir:
+  - lê os sensores do computador e os servidores salvos;
+  - consulta a agenda, lista, cria e conclui tarefas;
+  - gera orçamentos em PDF;
+  - roda comandos no servidor por SSH, mas **só depois que você aprova** o comando exato numa janela de confirmação.
+
+  Funciona com Claude, GPT, Grok, Gemini e modelos do Ollama que aceitam ferramentas. Nos que não aceitam, ela conversa normalmente.
+- **Respostas aos poucos:** o texto aparece enquanto o modelo escreve, e a voz começa já na primeira frase pronta.
+- **Conversas salvas:** o histórico tem "Nova conversa" e a lista das conversas salvas, que dá para abrir ou apagar. A opção de salvar fica em Configurações > Geral.
+- **Alertas:** um sino no topo avisa, sem você perguntar, quando:
+  - um servidor cai ou volta;
+  - o disco passa de 90%, a memória enche ou a temperatura sobe;
+  - a bateria fica baixa;
+  - falta 10 minutos para um compromisso.
+
+  Os alertas também podem ser falados.
+- **Ações rápidas:**
+  - **Novo orçamento:** PDF com o logo, número sequencial, itens e total, salvo em `Documentos\TechLab\Orçamentos`.
+  - **Gerar vídeo:** a assistente abre se apresentando e narra o roteiro, que pode ser escrito pela IA. Com o ffmpeg, sai um MP4 em Full HD; o app instala o ffmpeg pelo `winget`.
+  - **Publicar site** e **Fazer backup:** rodam o comando configurado em cada servidor, depois da sua aprovação.
+- **Atualização automática:** `tools/release.ps1` publica uma release com `Stephanie-windows-x64.zip`. Em Configurações > Versão, o botão "Baixar e instalar" troca a versão e reabre o app.
+- **Acordar a assistente:** "Ei, Stephanie", **duas palmas** ou **dois estalos de dedo**.
+  - Palmas e estalos são detectados no próprio computador, com uma área de calibração.
+  - A palavra de ativação usa só a transcrição local: o áudio de espera não sai do PC.
+- **Conhecimento:** escolha pastas com documentos da Tech Lab (`.txt`, `.md`, `.csv`, `.json`, `.html`, `.docx`). O índice de busca fica no PC, e os trechos relevantes entram na conversa ou chegam pela ferramenta `buscar_documentos`.
+
 ## Como rodar
 
 Requisitos:

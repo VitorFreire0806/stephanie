@@ -5,20 +5,25 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'ai/agent.dart';
 import 'ai/ai_models.dart';
 import 'ai/chat_session.dart';
 import 'ai/discovery.dart';
 import 'ai/ollama_manager.dart';
+import 'ai/tools.dart';
 import 'system/secret_store.dart';
+import 'services/alerts.dart';
 import 'services/server_monitor.dart';
+import 'knowledge/knowledge_base.dart';
 import 'theme.dart';
 import 'voice/speech_to_text.dart';
 import 'voice/voice_loop.dart';
+import 'voice/wake_listener.dart';
 import 'voice/whisper_installer.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '0.9.0';
+const kAppVersion = '1.0.0';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
@@ -71,6 +76,8 @@ class ServerConfig {
     this.sshPassword = '',
     this.sshPassphrase = '',
     this.hostKey = '',
+    this.publishCommand = '',
+    this.backupCommand = '',
   });
 
   final String id;
@@ -101,6 +108,12 @@ class ServerConfig {
   /// Se mudar depois, a conexão é recusada (proteção contra servidor falso).
   String hostKey;
 
+  /// Comando do botão "Publicar site" (ex.: cd /var/www/site && git pull).
+  final String publishCommand;
+
+  /// Comando do botão "Fazer backup" (ex.: /home/pi/backup.sh).
+  final String backupCommand;
+
   bool get isSsh => connection == ServerConnection.ssh;
 
   /// Texto curto para listas ("vitor@192.168.1.50" ou o endereço HTTP).
@@ -122,6 +135,8 @@ class ServerConfig {
         'sshPassword': protect(sshPassword),
         'sshPassphrase': protect(sshPassphrase),
         'hostKey': hostKey,
+        'publishCommand': publishCommand,
+        'backupCommand': backupCommand,
       };
 
   factory ServerConfig.fromJson(
@@ -143,6 +158,8 @@ class ServerConfig {
         sshPassword: reveal(j['sshPassword'] as String? ?? ''),
         sshPassphrase: reveal(j['sshPassphrase'] as String? ?? ''),
         hostKey: j['hostKey'] as String? ?? '',
+        publishCommand: j['publishCommand'] as String? ?? '',
+        backupCommand: j['backupCommand'] as String? ?? '',
       );
 }
 
@@ -246,6 +263,49 @@ class AppController extends ChangeNotifier {
   /// Painel de histórico da conversa aberto ao lado da rede.
   bool showHistory = false;
 
+  /// Guarda as conversas no computador para retomar depois.
+  bool saveConversations = true;
+
+  /// Acordar com "Ei, Stephanie" (precisa da transcrição local).
+  bool wakeWord = false;
+
+  /// Acordar com duas palmas.
+  bool wakeClaps = false;
+
+  /// Acordar com dois estalos de dedo.
+  bool wakeSnaps = false;
+
+  /// Sensibilidade das palmas/estalos (0 a 1).
+  double wakeSensitivity = 0.5;
+
+  late final WakeListener wake = WakeListener(this);
+
+  void setWake({bool? word, bool? claps, bool? snaps, double? sensitivity}) {
+    wakeWord = word ?? wakeWord;
+    wakeClaps = claps ?? wakeClaps;
+    wakeSnaps = snaps ?? wakeSnaps;
+    wakeSensitivity = sensitivity ?? wakeSensitivity;
+    _changed();
+    wake.sync();
+  }
+
+  /// Número do próximo orçamento.
+  int budgetCounter = 1;
+
+  int nextBudgetNumber() {
+    final n = budgetCounter++;
+    _changed();
+    return n;
+  }
+
+  /// Avisos sem perguntar (servidor caiu, disco cheio, compromisso chegando).
+  bool alertsEnabled = true;
+
+  /// Falar os alertas em voz alta.
+  bool speakAlerts = false;
+
+  late final AlertCenter alertCenter = AlertCenter(this);
+
   /// Conecta sozinho as IAs encontradas neste computador ao abrir o app.
   bool autoConnectAi = true;
 
@@ -279,7 +339,61 @@ class AppController extends ChangeNotifier {
     return null;
   }
 
-  AppController({ChatSession? chat}) : chat = chat ?? ChatSession();
+  AppController({ChatSession? chat}) : chat = chat ?? ChatSession() {
+    this.chat.tools = () => buildTools(this);
+    this.chat.extraContext = knowledgeContext;
+  }
+
+  /// Documentos da Tech Lab que a assistente consulta.
+  final knowledge = KnowledgeBase();
+
+  /// Ferramentas a mais, de outros módulos (ex.: documentos da Tech Lab).
+  List<ToolSpec> extraTools() => knowledge.folders.isEmpty
+      ? const []
+      : [
+          ToolSpec(
+            name: 'buscar_documentos',
+            description:
+                'Procura nos documentos da Tech Lab (propostas, preços, manuais, '
+                'procedimentos) e devolve os trechos mais relevantes, com o nome do arquivo.',
+            parameters: {
+              'type': 'object',
+              'properties': {
+                'consulta': {
+                  'type': 'string',
+                  'description': 'O que procurar, em poucas palavras.'
+                },
+              },
+              'required': ['consulta'],
+            },
+            run: (a) async =>
+                knowledge.formatHits(knowledge.search('${a['consulta']}')),
+          ),
+        ];
+
+  /// Trechos relevantes entram sozinhos no contexto (ajuda modelos sem ferramentas).
+  Future<String?> knowledgeContext(String question) async {
+    if (knowledge.isEmpty) return null;
+    final hits =
+        knowledge.search(question, limit: 3).where((h) => h.relevant).toList();
+    if (hits.isEmpty) return null;
+    return 'Trechos dos documentos da Tech Lab que podem ajudar. Use-os se forem relevantes e '
+        'diga de qual arquivo veio a informação:\n\n${knowledge.formatHits(hits)}';
+  }
+
+  void addKnowledgeFolder(String path) {
+    final p = path.trim();
+    if (p.isEmpty || knowledge.folders.contains(p)) return;
+    knowledge.folders = [...knowledge.folders, p];
+    _changed();
+    knowledge.rebuild();
+  }
+
+  void removeKnowledgeFolder(String path) {
+    knowledge.folders = knowledge.folders.where((f) => f != path).toList();
+    _changed();
+    knowledge.rebuild();
+  }
 
   /// Como a fala do microfone vira texto.
   SttConfig stt = const SttConfig();
@@ -440,6 +554,18 @@ class AppController extends ChangeNotifier {
       activeModelId = j['activeModel'] as String?;
       autoConnectAi = j['autoConnectAi'] as bool? ?? true;
       showHistory = j['showHistory'] as bool? ?? false;
+      saveConversations = j['saveConversations'] as bool? ?? true;
+      alertsEnabled = j['alertsEnabled'] as bool? ?? true;
+      budgetCounter = j['budgetCounter'] as int? ?? 1;
+      wakeWord = j['wakeWord'] as bool? ?? false;
+      knowledge.folders = [
+        for (final f in (j['knowledgeFolders'] as List? ?? const []))
+          f as String
+      ];
+      wakeClaps = j['wakeClaps'] as bool? ?? false;
+      wakeSnaps = j['wakeSnaps'] as bool? ?? false;
+      wakeSensitivity = (j['wakeSensitivity'] as num?)?.toDouble() ?? 0.5;
+      speakAlerts = j['speakAlerts'] as bool? ?? false;
       selectedServerId = j['selectedServer'] as String?;
       voiceConversation = j['voiceConversation'] as bool? ?? false;
       if (j['stt'] is Map) {
@@ -451,6 +577,7 @@ class AppController extends ChangeNotifier {
           d as String,
       };
       activeVoiceId = j['activeVoice'] as String?;
+      dedupeVoices();
       final name = (j['assistantName'] as String? ?? '').trim();
       assistantName = name.isEmpty ? kDefaultAssistantName : name;
       notifyListeners();
@@ -471,6 +598,15 @@ class AppController extends ChangeNotifier {
         'activeModel': activeModelId,
         'autoConnectAi': autoConnectAi,
         'showHistory': showHistory,
+        'saveConversations': saveConversations,
+        'alertsEnabled': alertsEnabled,
+        'budgetCounter': budgetCounter,
+        'wakeWord': wakeWord,
+        'knowledgeFolders': knowledge.folders,
+        'wakeClaps': wakeClaps,
+        'wakeSnaps': wakeSnaps,
+        'wakeSensitivity': wakeSensitivity,
+        'speakAlerts': speakAlerts,
         'selectedServer': selectedServerId,
         'voiceConversation': voiceConversation,
         'stt': stt.toJson(SecretStore.protect),
@@ -649,6 +785,38 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
+  static File get conversationsFile => File(
+      '${settingsFile.parent.path}${Platform.pathSeparator}conversations.json');
+
+  /// Liga as conversas salvas (chamado depois de carregar as configurações).
+  Future<void> setupConversations() async {
+    if (!persist || !saveConversations) return;
+    chat.storage = conversationsFile;
+    await chat.loadSaved();
+  }
+
+  void setSaveConversations(bool v) {
+    saveConversations = v;
+    chat.storage = (persist && v) ? conversationsFile : null;
+    if (!v) {
+      try {
+        if (conversationsFile.existsSync()) conversationsFile.deleteSync();
+      } catch (_) {}
+      chat.saved.clear();
+    }
+    _changed();
+  }
+
+  void setAlertsEnabled(bool v) {
+    alertsEnabled = v;
+    _changed();
+  }
+
+  void setSpeakAlerts(bool v) {
+    speakAlerts = v;
+    _changed();
+  }
+
   void toggleHistory() {
     showHistory = !showHistory;
     _changed();
@@ -704,7 +872,35 @@ class AppController extends ChangeNotifier {
   }
 
   // ---- Vozes
+  /// Junta vozes repetidas (mesma voz salva mais de uma vez), mantendo a ativa.
+  void dedupeVoices() {
+    String key(VoiceConfig v) =>
+        '${v.provider.name}|${v.voice}|${v.piperModel}|${v.region}|${v.model}';
+    final active = activeVoice;
+    final seen = <String, VoiceConfig>{};
+    if (active != null) seen[key(active)] = active;
+    for (final v in voices) {
+      seen.putIfAbsent(key(v), () => v);
+    }
+    voices = [
+      for (final v in voices)
+        if (identical(seen[key(v)], v)) v
+    ];
+  }
+
+  /// Adiciona uma voz. Se a mesma voz já existe, só passa a usá-la.
   void addVoice(VoiceConfig v) {
+    final same = voices.where((o) =>
+        o.provider == v.provider &&
+        o.voice == v.voice &&
+        o.piperModel == v.piperModel &&
+        o.region == v.region &&
+        o.model == v.model);
+    if (same.isNotEmpty) {
+      activeVoiceId = same.first.id;
+      _changed();
+      return;
+    }
     voices.add(v);
     activeVoiceId ??= v.id;
     _changed();
@@ -745,6 +941,8 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    wake.dispose();
+    alertCenter.dispose();
     serverMonitor.dispose();
     whisper.dispose();
     ollama.dispose();

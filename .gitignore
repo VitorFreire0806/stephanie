@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Pacotes de release (tools/release.ps1)
+/dist/

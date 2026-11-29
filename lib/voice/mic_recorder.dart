@@ -13,7 +13,7 @@ import 'package:flutter/foundation.dart';
 /// No Windows usa a API waveIn por FFI; no Linux, o `parec` (PulseAudio /
 /// PipeWire) ou o `arecord` (ALSA). Não precisa de plugins.
 class MicRecorder {
-  MicRecorder({this.onUtterance, this.onError});
+  MicRecorder({this.onUtterance, this.onError, this.onChunk});
 
   static bool get supported => Platform.isWindows || Platform.isLinux;
 
@@ -25,6 +25,9 @@ class MicRecorder {
   /// Chamado com o WAV de cada fala detectada.
   final void Function(Uint8List wav)? onUtterance;
   final void Function(String message)? onError;
+
+  /// Cada bloco de áudio cru (PCM 16 bits), antes da detecção de fala.
+  final void Function(Uint8List pcm)? onChunk;
 
   /// Volume atual do microfone, 0 a 1.
   final level = ValueNotifier<double>(0);
@@ -141,6 +144,7 @@ class MicRecorder {
   }
 
   void _process(Uint8List chunk) {
+    onChunk?.call(chunk);
     final samples =
         chunk.buffer.asInt16List(chunk.offsetInBytes, chunk.lengthInBytes ~/ 2);
     var sum = 0.0;

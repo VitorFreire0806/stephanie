@@ -6,6 +6,15 @@ import '../app_state.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '1.0.0',
+    'Ferramentas: a assistente lê o computador, os servidores, a agenda e as tarefas, cria '
+        'tarefas e orçamentos e roda comandos no servidor com aprovação. Respostas aparecem '
+        'enquanto são escritas e a voz começa na primeira frase. Conversas salvas. Alertas sem '
+        'perguntar. Ações rápidas funcionando (orçamento em PDF, vídeo narrado, publicar site, '
+        'backup). Atualização automática pelas releases do GitHub. Acordar com "Ei, Stephanie", '
+        'duas palmas ou dois estalos. Conhecimento dos documentos da Tech Lab.'
+  ),
+  (
     '0.9.0',
     'Vários servidores: o card mostra um por vez e troca pelo menu no nome; cada servidor '
         'salvo pode ser reconectado e editado sem apagar. O servidor na tela é testado a cada '
@@ -66,14 +75,24 @@ const kChangelog = <(String, String)>[
 ];
 
 class UpdateInfo {
-  const UpdateInfo({this.latest, this.url, this.error});
+  const UpdateInfo({this.latest, this.url, this.downloadUrl, this.error});
 
   final String? latest;
   final String? url;
+
+  /// Pacote deste sistema anexado à release (ex.: Stephanie-windows-x64.zip).
+  final String? downloadUrl;
   final String? error;
 
-  bool get hasUpdate => latest != null && _compare(latest!, kAppVersion) > 0;
+  bool get hasUpdate =>
+      latest != null && compareVersions(latest!, kAppVersion) > 0;
+  bool get canInstall => hasUpdate && downloadUrl != null;
 }
+
+/// Nome do pacote deste sistema nas releases.
+String get releaseAssetName => Platform.isWindows
+    ? 'Stephanie-windows-x64.zip'
+    : 'Stephanie-linux-x64.tar.gz';
 
 /// Consulta a última release publicada no GitHub.
 Future<UpdateInfo> checkForUpdates() async {
@@ -94,9 +113,16 @@ Future<UpdateInfo> checkForUpdates() async {
       return UpdateInfo(error: 'GitHub respondeu ${resp.statusCode}.');
     }
     final j = jsonDecode(body) as Map<String, dynamic>;
+    String? asset;
+    for (final a in (j['assets'] as List? ?? const [])) {
+      if (a['name'] == releaseAssetName) {
+        asset = a['browser_download_url'] as String?;
+      }
+    }
     return UpdateInfo(
       latest: (j['tag_name'] as String? ?? '').replaceFirst(RegExp('^v'), ''),
       url: j['html_url'] as String?,
+      downloadUrl: asset,
     );
   } catch (_) {
     return const UpdateInfo(error: 'Sem conexão com o GitHub.');
@@ -105,7 +131,83 @@ Future<UpdateInfo> checkForUpdates() async {
   }
 }
 
-int _compare(String a, String b) {
+/// Baixa a versão nova, prepara a troca dos arquivos e fecha o app.
+/// Um script espera o app fechar, copia a versão nova por cima e abre de novo.
+Future<void> downloadAndInstall(UpdateInfo info,
+    void Function(String status, double? progress) onProgress) async {
+  final url = info.downloadUrl;
+  if (url == null) {
+    throw StateError('Esta versão não tem pacote para este sistema.');
+  }
+  if (!Platform.isWindows) {
+    throw StateError(
+        'No Linux, baixe o pacote em ${info.url ?? 'github.com/$kRepoOwner/$kRepoName'}.');
+  }
+  final work = await Directory.systemTemp.createTemp('stephanie_update');
+  final zip = File('${work.path}\\pacote.zip');
+  final client = HttpClient()..userAgent = 'Stephanie/$kAppVersion';
+  try {
+    final resp = await (await client.getUrl(Uri.parse(url))).close();
+    if (resp.statusCode != 200) {
+      throw StateError('Download recusado (${resp.statusCode}).');
+    }
+    final total = resp.contentLength;
+    var got = 0;
+    final sink = zip.openWrite();
+    await for (final chunk in resp) {
+      sink.add(chunk);
+      got += chunk.length;
+      onProgress(
+          'Baixando a versão ${info.latest}… ${(got / 1048576).toStringAsFixed(0)} MB',
+          total > 0 ? got / total : null);
+    }
+    await sink.close();
+  } finally {
+    client.close(force: true);
+  }
+
+  onProgress('Preparando a instalação…', null);
+  final unpacked = Directory('${work.path}\\novo');
+  final ex = await Process.run('powershell', [
+    '-NoProfile',
+    '-NonInteractive',
+    '-Command',
+    "Expand-Archive -LiteralPath '${zip.path.replaceAll("'", "''")}' "
+        "-DestinationPath '${unpacked.path.replaceAll("'", "''")}' -Force",
+  ]);
+  if (ex.exitCode != 0) {
+    throw StateError('Não consegui descompactar a versão nova.');
+  }
+  // O pacote pode vir com uma pasta por fora; procura onde está o .exe.
+  final exeName =
+      Platform.resolvedExecutable.split(Platform.pathSeparator).last;
+  final newExe = unpacked
+      .listSync(recursive: true)
+      .whereType<File>()
+      .firstWhere(
+          (f) => f.path.toLowerCase().endsWith('\\${exeName.toLowerCase()}'),
+          orElse: () => throw StateError('O pacote não tem o $exeName.'));
+  final source = newExe.parent.path;
+  final target = File(Platform.resolvedExecutable).parent.path;
+
+  final script = File('${work.path}\\atualizar.cmd');
+  await script.writeAsString('''
+@echo off
+rem Espera a Stephanie fechar, copia a versão nova e abre de novo.
+:espera
+tasklist /FI "PID eq $pid" 2>NUL | find "$pid" >NUL
+if not errorlevel 1 (timeout /t 1 /nobreak >NUL & goto espera)
+robocopy "$source" "$target" /E /R:3 /W:1 /NFL /NDL /NJH /NJS >NUL
+start "" "$target\\$exeName"
+''');
+  await Process.start('cmd', ['/c', script.path],
+      mode: ProcessStartMode.detached);
+  onProgress('Reiniciando…', 1);
+  await Future<void>.delayed(const Duration(milliseconds: 400));
+  exit(0);
+}
+
+int compareVersions(String a, String b) {
   final pa = a.split('.').map((e) => int.tryParse(e) ?? 0).toList();
   final pb = b.split('.').map((e) => int.tryParse(e) ?? 0).toList();
   for (var i = 0; i < 3; i++) {

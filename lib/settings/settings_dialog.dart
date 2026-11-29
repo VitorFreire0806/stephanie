@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -9,12 +10,14 @@ import '../ai/discovery.dart';
 import '../ai/ollama_manager.dart';
 import '../ai/http_json.dart';
 import '../app_state.dart';
+import '../knowledge/knowledge_base.dart';
 import '../services/calendar_ics.dart';
 import '../services/server_probe.dart';
 import '../services/updates.dart';
 import '../system/secret_store.dart';
 import '../system/system_monitor.dart';
 import '../theme.dart';
+import '../voice/clap_detector.dart';
 import '../voice/mic_recorder.dart';
 import '../voice/speech_to_text.dart';
 import '../voice/voice_loop.dart';
@@ -25,6 +28,7 @@ import '../widgets/panels.dart';
 
 part 'ai_tabs.dart';
 part 'store_tab.dart';
+part 'knowledge_tab.dart';
 
 enum SettingsTab {
   geral,
@@ -33,6 +37,7 @@ enum SettingsTab {
   vozes,
   agendas,
   servidores,
+  conhecimento,
   servicos,
   cards,
   versao
@@ -46,6 +51,7 @@ extension on SettingsTab {
         SettingsTab.vozes => 'Vozes',
         SettingsTab.agendas => 'Agendas',
         SettingsTab.servidores => 'Servidores',
+        SettingsTab.conhecimento => 'Conhecimento',
         SettingsTab.servicos => 'Serviços',
         SettingsTab.cards => 'Cards',
         SettingsTab.versao => 'Versão',
@@ -58,6 +64,7 @@ extension on SettingsTab {
         SettingsTab.vozes => Icons.record_voice_over_outlined,
         SettingsTab.agendas => Icons.event_rounded,
         SettingsTab.servidores => Icons.dns_rounded,
+        SettingsTab.conhecimento => Icons.menu_book_outlined,
         SettingsTab.servicos => Icons.hub_rounded,
         SettingsTab.cards => Icons.dashboard_customize_rounded,
         SettingsTab.versao => Icons.history_rounded,
@@ -171,6 +178,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   SettingsTab.vozes => const _VoicesTab(),
                   SettingsTab.agendas => const _AgendasTab(),
                   SettingsTab.servidores => const _ServersTab(),
+                  SettingsTab.conhecimento => const _KnowledgeTab(),
                   SettingsTab.servicos => const _ServicesTab(),
                   SettingsTab.cards => const _CardsTab(),
                   SettingsTab.versao => const _VersionTab(),
@@ -558,6 +566,8 @@ class _ServersTabState extends State<_ServersTab> {
   final _url = TextEditingController();
   final _metrics = TextEditingController();
   final _token = TextEditingController();
+  final _publish = TextEditingController();
+  final _backup = TextEditingController();
   String? _message;
   bool _error = false;
   bool _busy = false;
@@ -574,7 +584,9 @@ class _ServersTabState extends State<_ServersTab> {
         _password,
         _url,
         _metrics,
-        _token
+        _token,
+        _publish,
+        _backup,
       ];
 
   @override
@@ -604,6 +616,8 @@ class _ServersTabState extends State<_ServersTab> {
         _url.text = s.url;
         _metrics.text = s.metricsUrl;
         _token.text = s.token;
+        _publish.text = s.publishCommand;
+        _backup.text = s.backupCommand;
         _message = null;
       });
 
@@ -643,6 +657,8 @@ class _ServersTabState extends State<_ServersTab> {
             _usePassword ? '' : _keyPath.text.trim().replaceAll('"', ''),
         sshPassphrase: _usePassword ? '' : _passphrase.text,
         sshPassword: _usePassword ? _password.text : '',
+        publishCommand: _publish.text.trim(),
+        backupCommand: _backup.text.trim(),
       );
     }
     final url = _url.text.trim(), metrics = _metrics.text.trim();
@@ -878,6 +894,24 @@ class _ServersTabState extends State<_ServersTab> {
                       decoration:
                           _input(p, 'Senha da chave (só se ela tiver)')),
                 ],
+                const SizedBox(height: 14),
+                Text('Ações rápidas (opcional)',
+                    style: TextStyle(
+                        color: p.mutedText,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600)),
+                const SizedBox(height: 8),
+                TextField(
+                    controller: _publish,
+                    style: TextStyle(color: p.text, fontFamily: 'Consolas'),
+                    decoration: _input(p, 'Comando para "Publicar site"',
+                        hint: 'cd /var/www/meusite && git pull')),
+                const SizedBox(height: 10),
+                TextField(
+                    controller: _backup,
+                    style: TextStyle(color: p.text, fontFamily: 'Consolas'),
+                    decoration: _input(p, 'Comando para "Fazer backup"',
+                        hint: '/home/pi/backup.sh')),
               ] else ...[
                 TextField(
                     controller: _url,
@@ -1106,6 +1140,31 @@ class _VersionTab extends StatefulWidget {
 class _VersionTabState extends State<_VersionTab> {
   UpdateInfo? _info;
   bool _checking = false;
+  bool _installing = false;
+  String? _installStatus;
+  double? _installProgress;
+
+  Future<void> _install(UpdateInfo info) async {
+    setState(() => _installing = true);
+    try {
+      await downloadAndInstall(info, (status, progress) {
+        if (mounted) {
+          setState(() {
+            _installStatus = status;
+            _installProgress = progress;
+          });
+        }
+      });
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _installing = false;
+          _installStatus =
+              e is StateError ? e.message : 'Falha na atualização: $e';
+        });
+      }
+    }
+  }
 
   Future<void> _check() async {
     setState(() => _checking = true);
@@ -1175,11 +1234,28 @@ class _VersionTabState extends State<_VersionTab> {
                 TextButton(
                   onPressed: info.url == null ? null : () => openUrl(info.url!),
                   child:
-                      Text('Ver e baixar', style: TextStyle(color: p.accent)),
+                      Text('O que mudou', style: TextStyle(color: p.mutedText)),
                 ),
+                if (info.canInstall)
+                  FilledButton.icon(
+                    style: _primary(p),
+                    onPressed: _installing ? null : () => _install(info),
+                    icon: const Icon(Icons.system_update_alt_rounded, size: 18),
+                    label:
+                        Text(_installing ? 'Instalando…' : 'Baixar e instalar'),
+                  ),
               ],
-            )
-          else
+            ),
+          if (_installStatus != null) ...[
+            const SizedBox(height: 8),
+            LinearProgressIndicator(
+                value: _installProgress,
+                color: p.accent,
+                backgroundColor: p.border),
+            const SizedBox(height: 4),
+            Text(_installStatus!,
+                style: TextStyle(color: p.mutedText, fontSize: 12)),
+          ] else
             Text('Você está na versão mais recente.',
                 style:
                     const TextStyle(color: StephaniePalette.ok, fontSize: 12)),

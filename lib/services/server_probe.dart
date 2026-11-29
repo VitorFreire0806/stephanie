@@ -117,6 +117,45 @@ Future<ServerStatus> _probeSsh(ServerConfig s) async {
   }
 }
 
+/// Roda um comando no servidor por SSH e devolve (código de saída, saída).
+/// Só é chamado depois que a pessoa aprova (ver ferramentas da conversa).
+Future<(int, String)> runSshCommand(ServerConfig s, String command,
+    {Duration timeout = const Duration(minutes: 2)}) async {
+  if (!s.isSsh) throw StateError('Este servidor não usa SSH.');
+  if (s.hostKey.isEmpty) {
+    throw StateError(
+        'Conecte o servidor uma vez antes (para gravar a chave dele).');
+  }
+  var keyChanged = false;
+  SSHClient? client;
+  try {
+    final socket = await SSHSocket.connect(s.sshHost.trim(), s.sshPort,
+        timeout: const Duration(seconds: 6));
+    client = SSHClient(
+      socket,
+      username: s.sshUser.trim(),
+      identities: _identities(s),
+      onPasswordRequest: s.sshPassword.isEmpty ? null : () => s.sshPassword,
+      onVerifyHostKey: (type, fingerprint) {
+        keyChanged = s.hostKey != '$type ${utf8.decode(fingerprint)}';
+        return !keyChanged;
+      },
+    );
+    await client.authenticated.timeout(const Duration(seconds: 10));
+    final r = await client.runWithResult(command).timeout(timeout);
+    final out = utf8.decode(r.output, allowMalformed: true);
+    return (r.exitCode ?? 0, out);
+  } catch (e) {
+    if (keyChanged) {
+      throw StateError('A chave do servidor mudou: comando NÃO executado.');
+    }
+    if (e is StateError) rethrow;
+    throw StateError('Falha no SSH: ${_sshError(e)}');
+  } finally {
+    client?.close();
+  }
+}
+
 String _sshError(Object e) {
   // Conexão recusada: 10061/1225 no Windows, 111 no Linux, 61 no macOS.
   if (e is SocketException &&

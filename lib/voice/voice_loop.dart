@@ -38,6 +38,30 @@ class VoiceLoop extends ChangeNotifier {
   SttEngine? _engine;
   bool _transcribing = false;
 
+  /// Ouve um pedido só e desliga (usado depois de acordar).
+  bool _once = false;
+  Timer? _onceTimeout;
+
+  /// Liga o microfone para um único pedido. Se nada for dito em 8 s, desliga.
+  String? listenOnce() {
+    if (listening) return null;
+    final err = start();
+    if (err != null) return err;
+    _once = true;
+    _onceTimeout?.cancel();
+    _onceTimeout = Timer(const Duration(seconds: 8), () {
+      if (_once && !_transcribing && !_busy) stop();
+    });
+    return null;
+  }
+
+  void _finishOnce() {
+    if (!_once) return;
+    _once = false;
+    _onceTimeout?.cancel();
+    stop();
+  }
+
   bool get listening => (_rec?.isRunning ?? false) || _dictation != null;
   String? get engineName => _engine?.description;
 
@@ -91,7 +115,9 @@ class VoiceLoop extends ChangeNotifier {
         final t = cleanTranscript(text);
         if (t.isEmpty) return;
         _transcribing = true;
+        _onceTimeout?.cancel();
         send(t).whenComplete(() {
+          _finishOnce();
           _transcribing = false;
           _updatePause();
         });
@@ -116,6 +142,8 @@ class VoiceLoop extends ChangeNotifier {
   }
 
   void stop() {
+    _once = false;
+    _onceTimeout?.cancel();
     _dictation?.stop();
     _dictation = null;
     _rec?.dispose();
@@ -163,7 +191,9 @@ class VoiceLoop extends ChangeNotifier {
       final text = cleanTranscript(await engine.transcribe(wav));
       if (text.isNotEmpty && listening) {
         status.value = null;
+        _onceTimeout?.cancel();
         await send(text);
+        _finishOnce();
       }
     } catch (e) {
       _onError(e is HttpFailure ? e.message : 'Falha ao transcrever: $e');

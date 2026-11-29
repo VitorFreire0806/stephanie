@@ -12,7 +12,6 @@ import 'package:stephanie/ai/ollama_manager.dart';
 import 'package:stephanie/features/features.dart';
 import 'package:stephanie/features/screen.dart';
 import 'package:stephanie/knowledge/knowledge_base.dart';
-import 'package:stephanie/knowledge/pdf_text.dart';
 import 'package:stephanie/voice/neural_voices.dart';
 import 'package:stephanie/voice/speech_to_text.dart';
 import 'package:stephanie/voice/voices.dart';
@@ -100,18 +99,6 @@ void main() {
     log('${img.length} bytes');
     expect(img.sublist(0, 2), [0xFF, 0xD8]); // JPEG
   }, skip: !on('tela'), timeout: const Timeout(Duration(minutes: 1)));
-
-  test('PDF real (orçamento gerado pelo app)', () async {
-    final dir = Directory('${Platform.environment['USERPROFILE']}/Documents/TechLab/Orçamentos');
-    final pdf = dir.existsSync() ? dir.listSync().whereType<File>().where((f) => f.path.endsWith('.pdf')).firstOrNull : null;
-    if (pdf == null) return markTestSkipped('nenhum orçamento em PDF');
-    final own = PdfText.extractBytes(await pdf.readAsBytes());
-    final tool = await PdfText.extract(pdf);
-    log('leitor próprio: ${own.replaceAll('\n', ' | ').substring(0, own.length.clamp(0, 160))}');
-    log('pdftotext: ${tool.replaceAll(RegExp(r'\s+'), ' ').substring(0, tool.length.clamp(0, 160))}');
-    expect(own, contains('Orçamento'));
-    expect(own, contains('Total'));
-  }, skip: !on('pdf'));
 
   test('Ollama: busca por significado com nomic-embed-text', () async {
     final sw0 = Stopwatch()..start();

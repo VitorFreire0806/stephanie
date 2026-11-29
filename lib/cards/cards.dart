@@ -122,9 +122,9 @@ class _StatusCardState extends State<StatusCard> {
               child: KeyValue(tr('Projetos'), '',
                   palette: p,
                   trailing: busy.isEmpty
-                      ? StatusPill('${app.chat.projects.length} parados',
+                      ? StatusPill(tr('{0} parados', [app.chat.projects.length]),
                           tone: PillTone.neutral, palette: p)
-                      : StatusPill('${busy.length} trabalhando',
+                      : StatusPill(tr('{0} trabalhando', [busy.length]),
                           tone: PillTone.ok, palette: p)),
             );
           },

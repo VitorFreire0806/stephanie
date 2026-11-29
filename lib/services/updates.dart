@@ -7,6 +7,13 @@ import '../system/desktop_shell.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '1.3.1',
+    'A Stephanie agora é uma plataforma para qualquer pessoa: saíram clientes, orçamentos e recibos, '
+        'o vídeo narrado ficou genérico e os textos não citam mais uma empresa específica. A logo da '
+        'Tech Lab Development, quem desenvolve, aparece antes da faixa de memória (preta no tema claro, '
+        'branca nos escuros). Ações rápidas empilhadas, "Memória local" e mais testes automáticos.'
+  ),
+  (
     '1.3.0',
     'Primeiros passos para quem instala, paleta de comandos (Ctrl+K), painel de agentes com botão '
         'de parar, arquivos arrastados para a conversa, busca no histórico (Ctrl+F), modo mini '

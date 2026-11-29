@@ -32,11 +32,59 @@ class _GeneralTabState extends State<_GeneralTab> {
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final p = app.palette;
-    final isDefault = app.assistantName == kDefaultAssistantName;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Title(tr('Geral'), tr('Identidade da assistente.')),
+        _Section(tr('Nome da assistente')),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                tr('Aparece no título, na caixa de texto e no card de status. O padrão é {0}.', [kDefaultAssistantName]),
+                style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _name,
+                maxLength: 24,
+                style: TextStyle(color: p.text),
+                onSubmitted: _save,
+                decoration: _input(p, tr('Nome'), hint: kDefaultAssistantName),
+              ),
+              // Nomes prontos: um clique troca. A Stephanie é a principal e
+              // aparece para voltar sempre que outro nome estiver em uso.
+              _NamePresets(current: app.assistantName, onPick: _save),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(app.dottedName,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            color: p.text,
+                            fontSize: 16,
+                            letterSpacing: 4,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    style: _primary(p),
+                    onPressed: () => _save(_name.text),
+                    child: Text(tr('Salvar nome')),
+                  ),
+                ],
+              ),
+              if (_message != null) ...[
+                const SizedBox(height: 8),
+                Text(_message!,
+                    style: const TextStyle(
+                        color: StephaniePalette.ok, fontSize: 12)),
+              ],
+            ],
+          ),
+        ),
         _Section(tr('Idioma')),
         const _LanguageBox(),
         _Section(tr('Tema')),
@@ -74,56 +122,87 @@ class _GeneralTabState extends State<_GeneralTab> {
         const _BriefingBox(),
         _Section(tr('Levar para outro computador')),
         const _MoveBox(),
-        _Section(tr('Nome da assistente')),
-        _Box(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                tr('Aparece no título, na caixa de texto e no card de status. O padrão é {0}.', [kDefaultAssistantName]),
-                style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _name,
-                maxLength: 24,
-                style: TextStyle(color: p.text),
-                onSubmitted: _save,
-                decoration: _input(p, tr('Nome'), hint: kDefaultAssistantName),
-              ),
-              Row(
+      ],
+    );
+  }
+}
+
+/// Cartões com nomes prontos para a assistente.
+class _NamePresets extends StatelessWidget {
+  const _NamePresets({required this.current, required this.onPick});
+
+  final String current;
+  final ValueChanged<String> onPick;
+
+  /// Sugestões (personagens de assistentes do cinema).
+  static List<String> get suggestions => ['Jarvis', 'Ultron', tr('Sexta-feira')];
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppScope.of(context).palette;
+    final isDefault = current == kDefaultAssistantName;
+    final names = [if (!isDefault) kDefaultAssistantName, ...suggestions];
+    Widget card(String name) {
+      final selected = name.toLowerCase() == current.toLowerCase();
+      final back = name == kDefaultAssistantName;
+      return Expanded(
+        child: Material(
+          color: selected ? p.accent.withValues(alpha: 0.12) : p.text.withValues(alpha: 0.04),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: selected || back ? p.accent : p.border),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(12),
+            onTap: selected ? null : () => onPick(name),
+            child: SizedBox(
+              height: 56,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Expanded(
-                    child: Text(app.dottedName,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            color: p.text,
-                            fontSize: 16,
-                            letterSpacing: 4,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                  if (!isDefault)
-                    TextButton(
-                      onPressed: () => _save(kDefaultAssistantName),
-                      child: Text(tr('Voltar para {0}', [kDefaultAssistantName]),
-                          style: TextStyle(color: p.mutedText)),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (back) ...[
+                          Icon(Icons.undo_rounded, size: 15, color: p.accent),
+                          const SizedBox(width: 6),
+                        ] else if (selected) ...[
+                          Icon(Icons.check_rounded, size: 15, color: p.accent),
+                          const SizedBox(width: 6),
+                        ],
+                        Text(name,
+                            style: TextStyle(
+                                color: back ? p.accent : p.text, fontSize: 14, fontWeight: FontWeight.w600)),
+                      ],
                     ),
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    style: _primary(p),
-                    onPressed: () => _save(_name.text),
-                    child: Text(tr('Salvar nome')),
                   ),
+                  if (back)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Text(tr('principal'), style: TextStyle(color: p.mutedText, fontSize: 11)),
+                    ),
                 ],
               ),
-              if (_message != null) ...[
-                const SizedBox(height: 8),
-                Text(_message!,
-                    style: const TextStyle(
-                        color: StephaniePalette.ok, fontSize: 12)),
-              ],
-            ],
+            ),
           ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(tr('Sugestões'), style: TextStyle(color: p.mutedText, fontSize: 12)),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var i = 0; i < names.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              card(names[i]),
+            ],
+          ],
         ),
       ],
     );

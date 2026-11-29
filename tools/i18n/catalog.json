@@ -850,5 +850,8 @@
  "Ex.: site em 3 idiomas; entrega até sexta-feira.": "lib/widgets/projects_panel.dart",
  "Desenvolvido pela Tech Lab Development": "lib/widgets/techlab_logo.dart",
  "Memória local: {0} fato(s) guardado(s)": "lib/widgets/memory_strip.dart",
- "{0} parados": "lib/cards/cards.dart"
+ "{0} parados": "lib/cards/cards.dart",
+ "Sexta-feira": "lib/settings/ai_tabs.dart",
+ "principal": "lib/settings/ai_tabs.dart",
+ "Sugestões": "lib/settings/ai_tabs.dart"
 }

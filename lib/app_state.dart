@@ -337,7 +337,8 @@ class AppController extends ChangeNotifier {
       .toUpperCase()
       .replaceAll(RegExp(r'\s+'), ' ')
       .split('')
-      .where((c) => c != ' ')
+      // Só letras e números ganham ponto: "Sexta-feira" vira S.E.X.T.A.F.E.I.R.A.
+      .where((c) => RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(c))
       .join('.');
 
   AiModelConfig? get activeModel {

@@ -319,6 +319,9 @@ const _ptPT = <String, String>{
   'Desenvolvido pela Tech Lab Development': 'Desenvolvido pela Tech Lab Development',
   'Memória local: {0} fato(s) guardado(s)': 'Memória local: {0} facto(s) guardado(s)',
   '{0} parados': '{0} parados',
+  'Sexta-feira': 'Sexta-feira',
+  'principal': 'principal',
+  'Sugestões': 'Sugestões',
 };
 
 const _en = <String, String>{
@@ -1174,6 +1177,9 @@ const _en = <String, String>{
   'Desenvolvido pela Tech Lab Development': 'Developed by Tech Lab Development',
   'Memória local: {0} fato(s) guardado(s)': 'Local memory: {0} fact(s) saved',
   '{0} parados': '{0} idle',
+  'Sexta-feira': 'Friday',
+  'principal': 'main',
+  'Sugestões': 'Suggestions',
 };
 
 const _es = <String, String>{
@@ -2029,6 +2035,9 @@ const _es = <String, String>{
   'Desenvolvido pela Tech Lab Development': 'Desarrollado por Tech Lab Development',
   'Memória local: {0} fato(s) guardado(s)': 'Memoria local: {0} dato(s) guardado(s)',
   '{0} parados': '{0} parados',
+  'Sexta-feira': 'Viernes',
+  'principal': 'principal',
+  'Sugestões': 'Sugerencias',
 };
 
 const _fr = <String, String>{
@@ -2884,6 +2893,9 @@ const _fr = <String, String>{
   'Desenvolvido pela Tech Lab Development': 'Développé par Tech Lab Development',
   'Memória local: {0} fato(s) guardado(s)': 'Mémoire locale : {0} fait(s) enregistré(s)',
   '{0} parados': '{0} en pause',
+  'Sexta-feira': 'Vendredi',
+  'principal': 'principale',
+  'Sugestões': 'Suggestions',
 };
 
 const _it = <String, String>{
@@ -3739,6 +3751,9 @@ const _it = <String, String>{
   'Desenvolvido pela Tech Lab Development': 'Sviluppato da Tech Lab Development',
   'Memória local: {0} fato(s) guardado(s)': 'Memoria locale: {0} fatto/i salvato/i',
   '{0} parados': '{0} fermi',
+  'Sexta-feira': 'Venerdì',
+  'principal': 'principale',
+  'Sugestões': 'Suggerimenti',
 };
 
 const _de = <String, String>{
@@ -4594,6 +4609,9 @@ const _de = <String, String>{
   'Desenvolvido pela Tech Lab Development': 'Entwickelt von Tech Lab Development',
   'Memória local: {0} fato(s) guardado(s)': 'Lokales Gedächtnis: {0} Fakt(en) gespeichert',
   '{0} parados': '{0} inaktiv',
+  'Sexta-feira': 'Friday',
+  'principal': 'Hauptname',
+  'Sugestões': 'Vorschläge',
 };
 
 const _uk = <String, String>{
@@ -5449,6 +5467,9 @@ const _uk = <String, String>{
   'Desenvolvido pela Tech Lab Development': 'Розроблено Tech Lab Development',
   'Memória local: {0} fato(s) guardado(s)': 'Локальна пам\'ять: збережено фактів: {0}',
   '{0} parados': '{0} неактивні',
+  'Sexta-feira': 'П\'ятниця',
+  'principal': 'основне',
+  'Sugestões': 'Пропозиції',
 };
 
 const _ru = <String, String>{
@@ -6304,6 +6325,9 @@ const _ru = <String, String>{
   'Desenvolvido pela Tech Lab Development': 'Разработано Tech Lab Development',
   'Memória local: {0} fato(s) guardado(s)': 'Локальная память: сохранено фактов: {0}',
   '{0} parados': '{0} без работы',
+  'Sexta-feira': 'Пятница',
+  'principal': 'основное',
+  'Sugestões': 'Предложения',
 };
 
 const _ja = <String, String>{
@@ -7159,6 +7183,9 @@ const _ja = <String, String>{
   'Desenvolvido pela Tech Lab Development': 'Tech Lab Development が開発',
   'Memória local: {0} fato(s) guardado(s)': 'ローカルメモリー：{0} 件の事実を保存',
   '{0} parados': '{0} 件待機中',
+  'Sexta-feira': 'フライデー',
+  'principal': 'メイン',
+  'Sugestões': '候補',
 };
 
 const _zh = <String, String>{
@@ -8014,6 +8041,9 @@ const _zh = <String, String>{
   'Desenvolvido pela Tech Lab Development': '由 Tech Lab Development 开发',
   'Memória local: {0} fato(s) guardado(s)': '本地记忆：已保存 {0} 条',
   '{0} parados': '{0} 个空闲',
+  'Sexta-feira': '星期五',
+  'principal': '默认',
+  'Sugestões': '建议',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

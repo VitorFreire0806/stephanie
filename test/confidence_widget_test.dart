@@ -63,4 +63,36 @@ void main() {
       expect(tester.takeException(), isNull);
     }
   });
+
+  testWidgets('nome da assistente vem primeiro, com sugestões e volta para a Stephanie', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final app = _offline();
+    await tester.pumpWidget(StephanieApp(controller: app));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byIcon(Icons.settings_rounded));
+    await tester.pump(const Duration(milliseconds: 400));
+    // Primeira seção da aba Geral, acima do idioma.
+    expect(tester.getTopLeft(find.text('NOME DA ASSISTENTE')).dy,
+        lessThan(tester.getTopLeft(find.text('IDIOMA')).dy));
+    // A Stephanie é o padrão: sem cartão de voltar.
+    expect(find.text('principal'), findsNothing);
+    for (final name in ['Jarvis', 'Ultron', 'Sexta-feira']) {
+      expect(find.text(name), findsOneWidget);
+    }
+    await tester.tap(find.text('Jarvis'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(app.assistantName, 'Jarvis');
+    expect(app.dottedName, 'J.A.R.V.I.S');
+    expect(find.text('principal'), findsOneWidget, reason: 'aparece o cartão para voltar');
+    await tester.tap(find.text('Stephanie').last);
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(app.assistantName, 'Stephanie');
+    expect(find.text('principal'), findsNothing);
+    await tester.tap(find.text('Sexta-feira'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(app.dottedName, 'S.E.X.T.A.F.E.I.R.A', reason: 'hífen não vira ponto');
+    expect(tester.takeException(), isNull);
+  });
 }

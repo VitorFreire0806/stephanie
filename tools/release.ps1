@@ -1,4 +1,4 @@
-# Publica uma versão da Stephanie no GitHub.
+﻿# Publica uma versão da Stephanie no GitHub.
 #
 # Uso (na pasta do projeto):
 #   powershell -ExecutionPolicy Bypass -File tools\release.ps1
@@ -12,7 +12,9 @@
 # O app instalado em outros computadores encontra essa release em
 # Configurações > Versão > Verificar atualizações e se atualiza sozinho.
 
-$ErrorActionPreference = 'Stop'
+# 'Continue': no PowerShell 5.1, qualquer linha em stderr de um programa (gh,
+# flutter) viraria erro fatal. As falhas são checadas pelo $LASTEXITCODE.
+$ErrorActionPreference = 'Continue'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
 $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
@@ -40,7 +42,7 @@ if ($LASTEXITCODE -ne 0) { throw 'A compilação falhou.' }
 New-Item -ItemType Directory -Force dist | Out-Null
 $zip = 'dist\Stephanie-windows-x64.zip'
 if (Test-Path $zip) { Remove-Item $zip }
-Compress-Archive -Path 'build\windows\x64\runner\Release\*' -DestinationPath $zip
+Compress-Archive -Path 'build\windows\x64\runner\Release\*' -DestinationPath $zip -ErrorAction Stop
 Write-Host ("Pacote: {0} ({1:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB))
 
 $body = @"
@@ -49,6 +51,9 @@ $notes
 **Como instalar:** baixe ``Stephanie-windows-x64.zip``, extraia numa pasta e abra ``stephanie.exe``.
 Quem já usa a Stephanie pode atualizar em Configurações > Versão > Verificar atualizações.
 "@
-& $gh release create $tag $zip --title "Stephanie $tag" --notes $body
+# Notas por arquivo: o PowerShell 5.1 quebra aspas em argumentos de programas.
+$notesFile = Join-Path $env:TEMP "stephanie-release-notes.md"
+[IO.File]::WriteAllText($notesFile, $body, (New-Object Text.UTF8Encoding $false))
+& $gh release create $tag $zip --title "Stephanie $tag" --notes-file $notesFile
 if ($LASTEXITCODE -ne 0) { throw 'O GitHub recusou a release.' }
 Write-Host "Publicada: $tag"

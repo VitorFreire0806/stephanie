@@ -317,6 +317,7 @@ const _ptPT = <String, String>{
   'Site da loja': 'Site da loja',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': 'Ex.: site em 3 idiomas; entrega até sexta-feira.',
   'Desenvolvido pela Tech Lab Development': 'Desenvolvido pela Tech Lab Development',
+  'Memória local: {0} fato(s) guardado(s)': 'Memória local: {0} facto(s) guardado(s)',
 };
 
 const _en = <String, String>{
@@ -1170,6 +1171,7 @@ const _en = <String, String>{
   'Site da loja': 'Shop website',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': 'E.g.: website in 3 languages; delivery by Friday.',
   'Desenvolvido pela Tech Lab Development': 'Developed by Tech Lab Development',
+  'Memória local: {0} fato(s) guardado(s)': 'Local memory: {0} fact(s) saved',
 };
 
 const _es = <String, String>{
@@ -2023,6 +2025,7 @@ const _es = <String, String>{
   'Site da loja': 'Web de la tienda',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': 'Ej.: web en 3 idiomas; entrega antes del viernes.',
   'Desenvolvido pela Tech Lab Development': 'Desarrollado por Tech Lab Development',
+  'Memória local: {0} fato(s) guardado(s)': 'Memoria local: {0} dato(s) guardado(s)',
 };
 
 const _fr = <String, String>{
@@ -2876,6 +2879,7 @@ const _fr = <String, String>{
   'Site da loja': 'Site de la boutique',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': 'Ex. : site en 3 langues ; livraison d\'ici vendredi.',
   'Desenvolvido pela Tech Lab Development': 'Développé par Tech Lab Development',
+  'Memória local: {0} fato(s) guardado(s)': 'Mémoire locale : {0} fait(s) enregistré(s)',
 };
 
 const _it = <String, String>{
@@ -3729,6 +3733,7 @@ const _it = <String, String>{
   'Site da loja': 'Sito del negozio',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': 'Es.: sito in 3 lingue; consegna entro venerdì.',
   'Desenvolvido pela Tech Lab Development': 'Sviluppato da Tech Lab Development',
+  'Memória local: {0} fato(s) guardado(s)': 'Memoria locale: {0} fatto/i salvato/i',
 };
 
 const _de = <String, String>{
@@ -4582,6 +4587,7 @@ const _de = <String, String>{
   'Site da loja': 'Shop-Website',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': 'Z. B.: Website in 3 Sprachen; Abgabe bis Freitag.',
   'Desenvolvido pela Tech Lab Development': 'Entwickelt von Tech Lab Development',
+  'Memória local: {0} fato(s) guardado(s)': 'Lokales Gedächtnis: {0} Fakt(en) gespeichert',
 };
 
 const _uk = <String, String>{
@@ -5435,6 +5441,7 @@ const _uk = <String, String>{
   'Site da loja': 'Сайт магазину',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': 'Напр.: сайт 3 мовами; здати до п\'ятниці.',
   'Desenvolvido pela Tech Lab Development': 'Розроблено Tech Lab Development',
+  'Memória local: {0} fato(s) guardado(s)': 'Локальна пам\'ять: збережено фактів: {0}',
 };
 
 const _ru = <String, String>{
@@ -6288,6 +6295,7 @@ const _ru = <String, String>{
   'Site da loja': 'Сайт магазина',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': 'Напр.: сайт на 3 языках; сдать до пятницы.',
   'Desenvolvido pela Tech Lab Development': 'Разработано Tech Lab Development',
+  'Memória local: {0} fato(s) guardado(s)': 'Локальная память: сохранено фактов: {0}',
 };
 
 const _ja = <String, String>{
@@ -7141,6 +7149,7 @@ const _ja = <String, String>{
   'Site da loja': 'ショップのサイト',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': '例：3 言語のサイト。金曜日までに納品。',
   'Desenvolvido pela Tech Lab Development': 'Tech Lab Development が開発',
+  'Memória local: {0} fato(s) guardado(s)': 'ローカルメモリー：{0} 件の事実を保存',
 };
 
 const _zh = <String, String>{
@@ -7994,6 +8003,7 @@ const _zh = <String, String>{
   'Site da loja': '店铺网站',
   'Ex.: site em 3 idiomas; entrega até sexta-feira.': '例如：3 种语言的网站；周五前交付。',
   'Desenvolvido pela Tech Lab Development': '由 Tech Lab Development 开发',
+  'Memória local: {0} fato(s) guardado(s)': '本地记忆：已保存 {0} 条',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

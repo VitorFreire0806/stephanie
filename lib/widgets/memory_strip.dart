@@ -17,7 +17,7 @@ class MemoryStrip extends StatelessWidget {
     final p = app.palette;
     final f = app.features;
     final items = <(Widget, String, bool)>[
-      (_TlMark(color: p.accent), tr('Memória TL: {0} fato(s) guardado(s)', [f.memory.facts.length]), f.memory.enabled),
+      (_TlMark(color: p.accent), tr('Memória local: {0} fato(s) guardado(s)', [f.memory.facts.length]), f.memory.enabled),
       (const _ObsidianMark(), f.connectors.obsidian.configured ? tr('Obsidian conectado') : tr('Obsidian: não conectado'),
           f.connectors.obsidian.configured),
       (Icon(Icons.hub_rounded, size: 16, color: const Color(0xFFE85D75)),

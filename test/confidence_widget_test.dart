@@ -26,7 +26,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
       final logo = tester.getRect(find.byType(TechLabLogo));
       final strip = tester.getRect(find.byType(MemoryStrip));
-      expect(logo.right + 12, lessThanOrEqualTo(strip.left), reason: 'espaço entre a logo e a memória');
+      expect(logo.right + 28, lessThanOrEqualTo(strip.left), reason: 'espaço entre a logo e a memória');
       expect((logo.center.dy - strip.center.dy).abs(), lessThan(2), reason: 'alinhados na mesma linha');
       // Logo comprida (TECH LAB / DEVELOPMENT), não só o selo TL.
       expect(logo.width / logo.height, greaterThan(3));

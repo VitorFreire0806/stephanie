@@ -848,5 +848,6 @@
  "847": "Folders with your documents (proposals, price lists, manuals, procedures). {0} searches them to answer. The index stays on this computer; only the relevant passages go to the model, at question time.",
  "848": "Shop website",
  "849": "E.g.: website in 3 languages; delivery by Friday.",
- "850": "Developed by Tech Lab Development"
+ "850": "Developed by Tech Lab Development",
+ "851": "Local memory: {0} fact(s) saved"
 }

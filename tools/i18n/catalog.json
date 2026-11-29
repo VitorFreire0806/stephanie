@@ -848,5 +848,6 @@
  "Pastas com os seus documentos (propostas, tabela de preços, manuais, procedimentos). A {0} procura nelas para responder. O índice fica neste computador; só os trechos relevantes vão para o modelo, na hora da pergunta.": "lib/settings/knowledge_tab.dart",
  "Site da loja": "lib/widgets/projects_panel.dart",
  "Ex.: site em 3 idiomas; entrega até sexta-feira.": "lib/widgets/projects_panel.dart",
- "Desenvolvido pela Tech Lab Development": "lib/widgets/techlab_logo.dart"
+ "Desenvolvido pela Tech Lab Development": "lib/widgets/techlab_logo.dart",
+ "Memória local: {0} fato(s) guardado(s)": "lib/widgets/memory_strip.dart"
 }

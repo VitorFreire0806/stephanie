@@ -484,8 +484,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          TechLabLogo(border: palette.border),
-                          const SizedBox(width: 16),
+                          TechLabLogo(brightness: palette.brightness),
+                          const SizedBox(width: 18),
                           MemoryStrip(
                               onOpen: () => showSettings(context,
                                   tab: SettingsTab.memoria)),

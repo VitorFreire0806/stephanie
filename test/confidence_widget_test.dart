@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:stephanie/app_state.dart';
 import 'package:stephanie/i18n/i18n.dart';
 import 'package:stephanie/main.dart';
+import 'package:stephanie/theme.dart';
 import 'package:stephanie/widgets/memory_strip.dart';
 import 'package:stephanie/widgets/techlab_logo.dart';
 
@@ -27,7 +28,8 @@ void main() {
       final strip = tester.getRect(find.byType(MemoryStrip));
       expect(logo.right + 12, lessThanOrEqualTo(strip.left), reason: 'espaço entre a logo e a memória');
       expect((logo.center.dy - strip.center.dy).abs(), lessThan(2), reason: 'alinhados na mesma linha');
-      expect(logo.width, 36);
+      // Logo comprida (TECH LAB / DEVELOPMENT), não só o selo TL.
+      expect(logo.width / logo.height, greaterThan(3));
     });
 
     for (final lang in AppLanguage.values) {
@@ -40,6 +42,25 @@ void main() {
         await tester.pump(const Duration(milliseconds: 200));
         expect(tester.takeException(), isNull);
       });
+    }
+  });
+
+  testWidgets('logo de letra preta no tema claro e de letra branca nos escuros', (tester) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final (theme, asset) in [
+      (StephanieTheme.claro, TechLabLogo.darkText),
+      (StephanieTheme.limao, TechLabLogo.lightText),
+      (StephanieTheme.vermelho, TechLabLogo.lightText),
+      (StephanieTheme.azul, TechLabLogo.lightText),
+      (StephanieTheme.personalizado, TechLabLogo.lightText),
+    ]) {
+      final app = _offline()..setTheme(theme);
+      await tester.pumpWidget(StephanieApp(controller: app));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.widget<TechLabLogo>(find.byType(TechLabLogo)).asset, asset, reason: theme.name);
+      expect(tester.takeException(), isNull);
     }
   });
 }

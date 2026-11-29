@@ -2,38 +2,35 @@ import 'package:material_ui/material_ui.dart';
 
 import '../i18n/i18n.dart';
 
-/// Selo da Tech Lab Development, quem desenvolve a Stephanie. Fica no canto
-/// superior esquerdo, antes da faixa de memória.
+/// Logo completa da Tech Lab Development, quem desenvolve a Stephanie. Fica no
+/// canto superior esquerdo, antes da faixa de memória. No tema claro vai a
+/// versão de letra preta; nos escuros, a de letra branca.
 class TechLabLogo extends StatelessWidget {
-  const TechLabLogo({super.key, this.size = 36, this.border});
+  const TechLabLogo({super.key, required this.brightness, this.height = 30});
 
-  static const asset = 'assets/branding/techlab-tl-512.png';
+  static const darkText = 'assets/branding/techlab-logo-dark-text.png';
+  static const lightText = 'assets/branding/techlab-logo-light-text.png';
 
-  final double size;
+  /// Brilho do tema em uso (claro ou escuro).
+  final Brightness brightness;
+  final double height;
 
-  /// Contorno fino, para o selo escuro não "sumir" nos temas escuros.
-  final Color? border;
+  /// Proporção da imagem (694 x 200): a largura fica reservada antes de a
+  /// imagem carregar, então a faixa de memória não "pula".
+  static const aspect = 694 / 200;
+
+  String get asset => brightness == Brightness.light ? darkText : lightText;
 
   @override
   Widget build(BuildContext context) => Tooltip(
         message: tr('Desenvolvido pela Tech Lab Development'),
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: border == null ? null : Border.all(color: border!),
-          ),
-          child: ClipOval(
-            child: Image.asset(
-              asset,
-              width: size,
-              height: size,
-              fit: BoxFit.cover,
-              filterQuality: FilterQuality.medium,
-              semanticLabel: 'Tech Lab Development',
-            ),
-          ),
+        child: Image.asset(
+          asset,
+          height: height,
+          width: height * aspect,
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.medium,
+          semanticLabel: 'Tech Lab Development',
         ),
       );
 }

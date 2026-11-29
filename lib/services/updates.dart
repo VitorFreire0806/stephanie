@@ -6,6 +6,12 @@ import '../app_state.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '0.9.0',
+    'Vários servidores: o card mostra um por vez e troca pelo menu no nome; cada servidor '
+        'salvo pode ser reconectado e editado sem apagar. O servidor na tela é testado a cada '
+        '30 s e os outros a cada 2 min.'
+  ),
+  (
     '0.8.1',
     'Microfone: instalação da transcrição local (whisper.cpp) com um clique, usada '
         'automaticamente. Erros do microfone e da voz agora aparecem na tela, com atalho para '

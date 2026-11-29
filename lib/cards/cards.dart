@@ -259,128 +259,211 @@ class ServerCard extends StatefulWidget {
 }
 
 class _ServerCardState extends State<ServerCard> {
-  final _status = <String, ServerStatus>{};
-  Timer? _timer;
-  String _signature = '';
-
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final app = AppScope.of(context);
-    final sig = app.servers
-        .map((s) => '${s.id}|${s.url}|${s.metricsUrl}|${s.token}')
-        .join(';');
-    if (sig != _signature && app.live) {
-      _signature = sig;
-      scheduleMicrotask(_poll);
-      _timer ??= Timer.periodic(const Duration(seconds: 30), (_) => _poll());
+    if (app.live) {
+      app.serverMonitor.focusId = app.selectedServer?.id;
+      // Fora do build: o primeiro teste avisa a tela assim que começa.
+      scheduleMicrotask(app.serverMonitor.start);
     }
-  }
-
-  Future<void> _poll() async {
-    if (!mounted) return;
-    final app = AppScope.read(context);
-    final servers = [...app.servers];
-    await Future.wait(servers.map((s) async {
-      final st = await probeServer(s);
-      if (st.newHostKey != null) app.rememberHostKey(s.id, st.newHostKey!);
-      if (mounted) setState(() => _status[s.id] = st);
-    }));
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     final p = app.palette;
-    if (app.servers.isEmpty) {
+    final selected = app.selectedServer;
+    if (selected == null) {
       return EmptyHint(
-        'Acompanhe o seu servidor: Raspberry, VPS, NAS ou qualquer endereço HTTP.',
+        'Acompanhe os seus servidores: Raspberry, VPS ou NAS, por SSH.',
         action: 'Adicionar servidor',
         onAction: () => showSettings(context, tab: SettingsTab.servidores),
         palette: p,
       );
     }
-    final single =
-        app.servers.length == 1 ? _status[app.servers.first.id] : null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        for (final s in app.servers) _row(s, _status[s.id], p),
-        if (single?.metrics != null) ...[
-          const SizedBox(height: 6),
-          MetricBar(
-              label: 'CPU',
-              value: '${single!.cpu?.round() ?? '—'}%',
-              fraction: single.cpu == null ? null : single.cpu! / 100,
-              palette: p),
-          MetricBar(
-              label: 'Memória',
-              value: single.memFraction == null
-                  ? '—'
-                  : '${(single.memFraction! * 100).round()}%',
-              fraction: single.memFraction,
-              palette: p),
-          MetricBar(
-              label: 'Disco',
-              value: single.diskFraction == null
-                  ? '—'
-                  : '${(single.diskFraction! * 100).round()}%',
-              fraction: single.diskFraction,
-              palette: p),
-          if (single.temp != null)
-            KeyValue('Temperatura', '${single.temp!.round()} °C', palette: p),
-        ],
-      ],
+    return ListenableBuilder(
+      listenable: app.serverMonitor,
+      builder: (context, _) {
+        final mon = app.serverMonitor;
+        final st = mon.statusOf(selected.id);
+        final testing = mon.isTesting(selected.id);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _switcher(app, p, selected),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                _pill(st, testing, p),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    [
+                      if (selected.isSsh) 'SSH',
+                      if (st?.latencyMs != null) '${st!.latencyMs} ms',
+                    ].join(' · '),
+                    style: TextStyle(color: p.mutedText, fontSize: 11),
+                  ),
+                ),
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: testing
+                      ? Padding(
+                          padding: const EdgeInsets.all(6),
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: p.accent),
+                        )
+                      : IconButton(
+                          tooltip: 'Reconectar agora',
+                          padding: EdgeInsets.zero,
+                          iconSize: 18,
+                          onPressed: () => mon.check(selected),
+                          icon: Icon(Icons.refresh_rounded, color: p.mutedText),
+                        ),
+                ),
+              ],
+            ),
+            if (st?.hostKeyChanged == true) ...[
+              const SizedBox(height: 6),
+              Text(
+                'A chave deste servidor mudou desde a primeira conexão. Se você reinstalou o '
+                'servidor, remova e adicione de novo em Configurações; senão, não confie nele.',
+                style: const TextStyle(
+                    color: StephaniePalette.bad, fontSize: 11, height: 1.35),
+              ),
+            ],
+            if (st?.metrics != null) ..._metrics(st!, p),
+            if (app.servers.length > 1) ...[
+              const SizedBox(height: 8),
+              Text(
+                '${app.servers.length} servidores salvos · ${mon.onlineCount} no ar',
+                style: TextStyle(color: p.mutedText, fontSize: 11),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 
-  Widget _row(ServerConfig s, ServerStatus? st, StephaniePalette p) {
-    final pill = st == null
-        ? StatusPill('testando…', tone: PillTone.neutral, palette: p)
-        : st.online
-            ? StatusPill('no ar', tone: PillTone.ok, palette: p)
-            : StatusPill(st.error ?? 'fora do ar',
-                tone: PillTone.bad, palette: p);
-    final details = <String>[
-      if (s.isSsh) 'SSH',
-      if (st?.os != null) st!.os!,
-      if (st?.latencyMs != null) '${st!.latencyMs} ms',
-      if (app(context).servers.length > 1 && st?.cpu != null)
-        'CPU ${st!.cpu!.round()}%',
-      if (app(context).servers.length > 1 && st?.temp != null)
-        '${st!.temp!.round()} °C',
-    ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+  /// Nome do servidor mostrado; com vários, vira um menu para trocar.
+  Widget _switcher(
+      AppController app, StephaniePalette p, ServerConfig selected) {
+    final title = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(selected.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+                color: p.text, fontSize: 14, fontWeight: FontWeight.w600)),
+        Text(selected.address,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: p.mutedText, fontSize: 11)),
+      ],
+    );
+    if (app.servers.length < 2) return title;
+    final mon = app.serverMonitor;
+    return PopupMenuButton<String>(
+      tooltip: 'Escolher servidor',
+      onSelected: app.selectServer,
+      position: PopupMenuPosition.under,
+      itemBuilder: (_) => [
+        for (final s in app.servers)
+          PopupMenuItem(
+            value: s.id,
+            child: Row(
               children: [
-                Text(s.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: p.text, fontSize: 13)),
-                if (details.isNotEmpty)
-                  Text(details.join(' · '),
-                      style: TextStyle(color: p.mutedText, fontSize: 11)),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: switch (mon.statusOf(s.id)?.online) {
+                      true => StephaniePalette.ok,
+                      false => StephaniePalette.bad,
+                      null => p.mutedText,
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(s.name,
+                      style: TextStyle(
+                          fontWeight:
+                              s.id == selected.id ? FontWeight.w700 : null)),
+                ),
+                if (s.id == selected.id)
+                  const Icon(Icons.check_rounded, size: 16),
               ],
             ),
           ),
-          pill,
+      ],
+      child: Row(
+        children: [
+          Expanded(child: title),
+          Icon(Icons.unfold_more_rounded, size: 18, color: p.mutedText),
         ],
       ),
     );
   }
 
-  AppController app(BuildContext c) => AppScope.read(c);
+  Widget _pill(ServerStatus? st, bool testing, StephaniePalette p) {
+    if (st == null) {
+      return StatusPill(testing ? 'conectando…' : 'aguardando',
+          tone: PillTone.neutral, palette: p);
+    }
+    return st.online
+        ? StatusPill('no ar', tone: PillTone.ok, palette: p)
+        : StatusPill(st.error ?? 'fora do ar', tone: PillTone.bad, palette: p);
+  }
+
+  List<Widget> _metrics(ServerStatus st, StephaniePalette p) {
+    final m = st.metrics!;
+    final up = (m['uptime'] as num?)?.toInt();
+    return [
+      const SizedBox(height: 8),
+      if (st.os != null || m['hostname'] != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 4),
+          child: Text(
+            [if (m['hostname'] != null) m['hostname'], if (st.os != null) st.os]
+                .join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: p.mutedText, fontSize: 11),
+          ),
+        ),
+      MetricBar(
+          label: 'CPU',
+          value: st.cpu == null ? '—' : '${st.cpu!.round()}%',
+          fraction: st.cpu == null ? null : st.cpu! / 100,
+          palette: p),
+      MetricBar(
+          label: 'Memória',
+          value: st.memFraction == null
+              ? '—'
+              : '${formatBytes(m['mem_used'] as num?)} / ${formatBytes(m['mem_total'] as num?)}',
+          fraction: st.memFraction,
+          palette: p),
+      MetricBar(
+          label: 'Disco',
+          value: st.diskFraction == null
+              ? '—'
+              : '${formatBytes(m['disk_used'] as num?)} / ${formatBytes(m['disk_total'] as num?)}',
+          fraction: st.diskFraction,
+          palette: p),
+      if (st.temp != null)
+        KeyValue('Temperatura', '${st.temp!.round()} °C', palette: p),
+      if (up != null)
+        KeyValue('Ligado há', formatDuration(Duration(seconds: up)),
+            palette: p),
+    ];
+  }
 }
 
 // ---------------------------------------------------------------------------

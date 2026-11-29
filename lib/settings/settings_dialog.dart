@@ -562,6 +562,9 @@ class _ServersTabState extends State<_ServersTab> {
   bool _error = false;
   bool _busy = false;
 
+  /// Servidor salvo que está sendo editado (null = adicionando um novo).
+  ServerConfig? _editing;
+
   List<TextEditingController> get _all => [
         _name,
         _host,
@@ -587,6 +590,32 @@ class _ServersTabState extends State<_ServersTab> {
         _error = error;
       });
 
+  void _edit(ServerConfig s) => setState(() {
+        _editing = s;
+        _mode = s.connection;
+        _usePassword = s.sshPassword.isNotEmpty;
+        _name.text = s.name;
+        _host.text = s.sshHost;
+        _port.text = '${s.sshPort}';
+        _user.text = s.sshUser;
+        _keyPath.text = s.sshKeyPath;
+        _passphrase.text = s.sshPassphrase;
+        _password.text = s.sshPassword;
+        _url.text = s.url;
+        _metrics.text = s.metricsUrl;
+        _token.text = s.token;
+        _message = null;
+      });
+
+  void _cancelEdit() => setState(() {
+        _editing = null;
+        for (final c in _all) {
+          c.clear();
+        }
+        _port.text = '22';
+        _message = null;
+      });
+
   ServerConfig? _draft() {
     if (_mode == ServerConnection.ssh) {
       final host = _host.text.trim(), user = _user.text.trim();
@@ -604,7 +633,7 @@ class _ServersTabState extends State<_ServersTab> {
         return null;
       }
       return ServerConfig(
-        id: newId(),
+        id: _editing?.id ?? newId(),
         name: _name.text.trim().isEmpty ? host : _name.text.trim(),
         connection: ServerConnection.ssh,
         sshHost: host,
@@ -624,7 +653,7 @@ class _ServersTabState extends State<_ServersTab> {
       return null;
     }
     return ServerConfig(
-      id: newId(),
+      id: _editing?.id ?? newId(),
       name: _name.text.trim().isEmpty ? Uri.parse(url).host : _name.text.trim(),
       connection: ServerConnection.http,
       url: url,
@@ -636,6 +665,13 @@ class _ServersTabState extends State<_ServersTab> {
   Future<void> _add() async {
     final s = _draft();
     if (s == null) return;
+    final editing = _editing;
+    // Mesmo endereço: a chave gravada continua valendo (servidor falso é recusado).
+    if (editing != null &&
+        editing.sshHost == s.sshHost &&
+        editing.sshPort == s.sshPort) {
+      s.hostKey = editing.hostKey;
+    }
     setState(() => _busy = true);
     _show(s.isSsh ? 'Conectando por SSH…' : 'Testando…', false);
     final st = await probeServer(s);
@@ -658,10 +694,18 @@ class _ServersTabState extends State<_ServersTab> {
       return;
     }
     if (st.newHostKey != null) s.hostKey = st.newHostKey!;
-    AppScope.read(context).addServer(s);
+    final app = AppScope.read(context);
+    if (editing != null) {
+      app.updateServer(s);
+    } else {
+      app.addServer(s);
+    }
+    app.serverMonitor.record(s.id, st);
     for (final c in _all) {
       c.clear();
     }
+    _port.text = '22';
+    _editing = null;
     final m = st.metrics;
     _show(
         s.isSsh
@@ -673,6 +717,50 @@ class _ServersTabState extends State<_ServersTab> {
                     '${m != null ? ', com métricas' : ''}.'
                 : 'Servidor adicionado, mas não respondeu agora (${st.error ?? 'erro'}). O card continua tentando.',
         !st.online);
+  }
+
+  Widget _savedRow(AppController app, StephaniePalette p, ServerConfig s) {
+    final mon = app.serverMonitor;
+    final st = mon.statusOf(s.id);
+    final testing = mon.isTesting(s.id);
+    final shown = app.selectedServer?.id == s.id;
+    return _listRow(p,
+        leading: _activeMark(p, shown, () => app.selectServer(s.id)),
+        title: s.name,
+        subtitle: s.isSsh
+            ? 'SSH · ${s.address}${s.hostKey.isEmpty ? '' : ' · ${s.hostKey.split(' ').last}'}'
+            : s.url + (s.metricsUrl.isNotEmpty ? '  ·  métricas' : ''),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (testing)
+              StatusPill('conectando…', tone: PillTone.neutral, palette: p)
+            else if (st != null)
+              st.online
+                  ? StatusPill('no ar', tone: PillTone.ok, palette: p)
+                  : StatusPill(st.error ?? 'fora do ar',
+                      tone: PillTone.bad, palette: p),
+            IconButton(
+              tooltip: 'Reconectar',
+              onPressed: testing ? null : () => mon.check(s),
+              icon: Icon(Icons.refresh_rounded, color: p.mutedText, size: 20),
+            ),
+            IconButton(
+              tooltip: 'Editar',
+              onPressed: () => _edit(s),
+              icon: Icon(Icons.edit_outlined, color: p.mutedText, size: 20),
+            ),
+            IconButton(
+              tooltip: 'Remover',
+              onPressed: () {
+                if (_editing?.id == s.id) _cancelEdit();
+                app.removeServer(s.id);
+              },
+              icon: Icon(Icons.delete_outline_rounded,
+                  color: p.mutedText, size: 20),
+            ),
+          ],
+        ));
   }
 
   @override
@@ -689,32 +777,28 @@ class _ServersTabState extends State<_ServersTab> {
                 'Por SSH, a Stephanie entra no servidor e lê CPU, memória, disco, temperatura e '
                 'tempo ligado, sem instalar nada nele.'),
         if (app.servers.isNotEmpty) ...[
-          const _Section('Acompanhando'),
-          _Box(
-            child: Column(
-              children: [
-                for (final s in app.servers)
-                  _listRow(p,
-                      leading: Icon(
-                          s.isSsh ? Icons.terminal_rounded : Icons.dns_rounded,
-                          size: 18,
-                          color: p.accent),
-                      title: s.name,
-                      subtitle: s.isSsh
-                          ? 'SSH · ${s.address}${s.hostKey.isEmpty ? '' : ' · ${s.hostKey.split(' ').last}'}'
-                          : s.url +
-                              (s.metricsUrl.isNotEmpty ? '  ·  métricas' : ''),
-                      trailing: IconButton(
-                        tooltip: 'Remover',
-                        onPressed: () => app.removeServer(s.id),
-                        icon: Icon(Icons.delete_outline_rounded,
-                            color: p.mutedText, size: 20),
-                      )),
-              ],
+          const _Section('Servidores salvos'),
+          ListenableBuilder(
+            listenable: app.serverMonitor,
+            builder: (context, _) => _Box(
+              child: Column(
+                children: [
+                  for (final s in app.servers) _savedRow(app, p, s),
+                ],
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 4),
+            child: Text(
+              'O marcado é o que aparece no card. No card, toque no nome para trocar.',
+              style: TextStyle(color: p.mutedText, fontSize: 11),
             ),
           ),
         ],
-        const _Section('Adicionar servidor'),
+        _Section(_editing == null
+            ? 'Adicionar servidor'
+            : 'Editando: ${_editing!.name}'),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -814,13 +898,27 @@ class _ServersTabState extends State<_ServersTab> {
                     decoration: _input(p, 'Token das métricas (opcional)')),
               ],
               const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton(
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (_editing != null) ...[
+                    TextButton(
+                      onPressed: _busy ? null : _cancelEdit,
+                      child: Text('Cancelar edição',
+                          style: TextStyle(color: p.mutedText)),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  FilledButton(
                     style: _primary(p),
                     onPressed: _busy ? null : _add,
-                    child: Text(
-                        ssh ? 'Conectar e adicionar' : 'Testar e adicionar')),
+                    child: Text(_editing != null
+                        ? 'Testar e salvar'
+                        : (ssh
+                            ? 'Conectar e adicionar'
+                            : 'Testar e adicionar')),
+                  ),
+                ],
               ),
               _resultText(_message, _error),
               _keyNotice(p),

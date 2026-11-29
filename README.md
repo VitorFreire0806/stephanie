@@ -17,6 +17,7 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
   - **Status da Stephanie:** estado, voz, microfone, tempo de sessão e versão.
   - **Este computador:** CPU, memória, disco, temperatura, bateria e tempo ligado. Lê os sensores de qualquer PC Windows ou Linux.
   - **Servidores:** qualquer servidor Linux (Raspberry, VPS, NAS) **por SSH**, com chave ou senha. A Stephanie entra no servidor, lê CPU, memória, disco, temperatura, sistema e tempo ligado, e não instala nem altera nada nele. Na primeira conexão ela guarda a impressão digital da chave do servidor e recusa a conexão se ela mudar. Também aceita sites e servidores por HTTP, com o agente opcional.
+  - **Vários servidores:** todos ficam salvos para reconectar depois. O card mostra um por vez: toque no nome para escolher outro. Em Configurações > Servidores, cada servidor salvo tem os botões "Reconectar", "Editar" e "Remover", além do marcador de qual aparece no card. O servidor na tela é testado a cada 30 s, e os outros a cada 2 min.
   - **Agenda de hoje:** compromissos de Google Agenda, Outlook, iCloud ou qualquer agenda com link .ics.
   - **Tarefas:** lista simples, salva no computador.
   - **Ações rápidas:** atalhos que ainda vão ganhar função.

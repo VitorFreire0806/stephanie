@@ -10,6 +10,7 @@ import 'package:stephanie/ai/chat_session.dart';
 import 'package:stephanie/ai/discovery.dart';
 import 'package:stephanie/ai/ollama_manager.dart';
 import 'package:stephanie/app_state.dart';
+import 'package:stephanie/cards/cards.dart';
 import 'package:stephanie/main.dart';
 import 'package:stephanie/services/calendar_ics.dart';
 import 'package:stephanie/services/server_probe.dart';
@@ -563,5 +564,69 @@ void main() {
     expect(chat.messages.last.text, 'Olá!');
     expect(chat.voiceError.value, contains('piper'));
     expect(chat.speaking.value, isFalse);
+  });
+  test('Vários servidores: escolher, editar mantendo a chave e remover', () {
+    final app = _offline();
+    ServerConfig srv(String id, String host) =>
+        ServerConfig(id: id, name: 'S$id', sshHost: host, sshUser: 'pi');
+
+    app.addServer(srv('1', '10.0.0.1'));
+    app.addServer(srv('2', '10.0.0.2'));
+    expect(app.selectedServer!.id, '2'); // o recém-adicionado aparece no card
+    app.selectServer('1');
+    expect(app.selectedServer!.id, '1');
+    expect(app.toJson()['selectedServer'], '1');
+
+    app.servers.first.hostKey = 'ssh-ed25519 SHA256:abc';
+    // Editou só o nome/senha: mesma máquina, a chave continua valendo.
+    app.updateServer(ServerConfig(
+        id: '1',
+        name: 'Raspberry',
+        sshHost: '10.0.0.1',
+        sshUser: 'pi',
+        sshPassword: 'nova'));
+    expect(app.servers.first.name, 'Raspberry');
+    expect(app.servers.first.hostKey, 'ssh-ed25519 SHA256:abc');
+    // Mudou o endereço: é outra máquina, a chave antiga não vale.
+    app.updateServer(ServerConfig(
+        id: '1', name: 'Raspberry', sshHost: '10.0.0.9', sshUser: 'pi'));
+    expect(app.servers.first.hostKey, isEmpty);
+
+    app.removeServer('1');
+    expect(app.selectedServer!.id, '2');
+  });
+
+  testWidgets('Card de servidores troca o servidor mostrado pelo menu',
+      (tester) async {
+    final app = _offline()
+      ..addServer(ServerConfig(
+          id: 'a', name: 'Raspberry', sshHost: '10.0.0.1', sshUser: 'pi'))
+      ..addServer(ServerConfig(
+          id: 'b', name: 'VPS Lisboa', sshHost: '10.0.0.2', sshUser: 'root'))
+      ..selectServer('a');
+    await _pumpApp(tester, app);
+
+    final card = find.byType(ServerCard);
+    expect(find.descendant(of: card, matching: find.text('Raspberry')),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: card, matching: find.text('2 servidores salvos · 0 no ar')),
+        findsOneWidget);
+
+    await tester
+        .tap(find.descendant(of: card, matching: find.text('Raspberry')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(PopupMenuItem<String>), findsNWidgets(2));
+    await tester.tap(find.text('VPS Lisboa').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(app.selectedServer!.id, 'b');
+    expect(find.descendant(of: card, matching: find.text('VPS Lisboa')),
+        findsOneWidget);
+    expect(find.descendant(of: card, matching: find.text('root@10.0.0.2')),
+        findsOneWidget);
   });
 }

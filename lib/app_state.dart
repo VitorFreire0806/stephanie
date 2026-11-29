@@ -10,6 +10,7 @@ import 'ai/chat_session.dart';
 import 'ai/discovery.dart';
 import 'ai/ollama_manager.dart';
 import 'system/secret_store.dart';
+import 'services/server_monitor.dart';
 import 'theme.dart';
 import 'voice/speech_to_text.dart';
 import 'voice/voice_loop.dart';
@@ -17,7 +18,7 @@ import 'voice/whisper_installer.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '0.8.1';
+const kAppVersion = '0.9.0';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
@@ -439,6 +440,7 @@ class AppController extends ChangeNotifier {
       activeModelId = j['activeModel'] as String?;
       autoConnectAi = j['autoConnectAi'] as bool? ?? true;
       showHistory = j['showHistory'] as bool? ?? false;
+      selectedServerId = j['selectedServer'] as String?;
       voiceConversation = j['voiceConversation'] as bool? ?? false;
       if (j['stt'] is Map) {
         stt = SttConfig.fromJson(
@@ -469,6 +471,7 @@ class AppController extends ChangeNotifier {
         'activeModel': activeModelId,
         'autoConnectAi': autoConnectAi,
         'showHistory': showHistory,
+        'selectedServer': selectedServerId,
         'voiceConversation': voiceConversation,
         'stt': stt.toJson(SecretStore.protect),
         'dismissedSources': dismissedSources.toList(),
@@ -540,8 +543,55 @@ class AppController extends ChangeNotifier {
   }
 
   // ---- Servidores
+  /// Status de todos os servidores salvos (compartilhado entre card e Configurações).
+  late final ServerMonitor serverMonitor =
+      ServerMonitor(() => servers, onHostKey: rememberHostKey);
+
+  /// Servidor que o card está mostrando.
+  String? selectedServerId;
+
+  ServerConfig? get selectedServer {
+    for (final s in servers) {
+      if (s.id == selectedServerId) return s;
+    }
+    return servers.isEmpty ? null : servers.first;
+  }
+
+  void selectServer(String id) {
+    selectedServerId = id;
+    serverMonitor.focusId = id;
+    _changed();
+    final s = selectedServer;
+    // Ao trocar, mostra dados frescos se os últimos forem antigos.
+    final last = s == null ? null : serverMonitor.lastCheck(s.id);
+    if (s != null &&
+        live &&
+        (last == null || DateTime.now().difference(last).inSeconds > 20)) {
+      serverMonitor.check(s);
+    }
+  }
+
+  /// Salva um servidor novo e já passa a mostrá-lo.
   void addServer(ServerConfig s) {
     servers.add(s);
+    selectedServerId = s.id;
+    serverMonitor.focusId = s.id;
+    _changed();
+  }
+
+  /// Troca os dados de um servidor salvo (mesmo id). Se o endereço mudou,
+  /// a impressão digital antiga não vale mais.
+  void updateServer(ServerConfig updated) {
+    final i = servers.indexWhere((s) => s.id == updated.id);
+    if (i < 0) return;
+    final old = servers[i];
+    if (updated.hostKey.isEmpty &&
+        old.sshHost == updated.sshHost &&
+        old.sshPort == updated.sshPort) {
+      updated.hostKey = old.hostKey;
+    }
+    servers[i] = updated;
+    serverMonitor.forget(updated.id);
     _changed();
   }
 
@@ -555,6 +605,11 @@ class AppController extends ChangeNotifier {
 
   void removeServer(String id) {
     servers.removeWhere((s) => s.id == id);
+    serverMonitor.forget(id);
+    if (selectedServerId == id) {
+      selectedServerId = servers.isEmpty ? null : servers.first.id;
+    }
+    serverMonitor.focusId = selectedServer?.id;
     _changed();
   }
 
@@ -690,6 +745,7 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    serverMonitor.dispose();
     whisper.dispose();
     ollama.dispose();
     voice.dispose();

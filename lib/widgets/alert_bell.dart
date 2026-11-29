@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../services/alerts.dart';
 import '../theme.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 /// Sino no topo: mostra quantos alertas novos há e a lista dos recentes.
 class AlertBell extends StatelessWidget {
@@ -22,7 +23,7 @@ class AlertBell extends StatelessWidget {
     return ListenableBuilder(
       listenable: center,
       builder: (context, _) => PopupMenuButton<int>(
-        tooltip: 'Alertas',
+        tooltip: tr('Alertas'),
         position: PopupMenuPosition.under,
         onOpened: center.markRead,
         constraints: const BoxConstraints(minWidth: 340, maxWidth: 380),
@@ -32,9 +33,8 @@ class AlertBell extends StatelessWidget {
               enabled: false,
               child: Text(
                 app.alertsEnabled
-                    ? 'Nenhum alerta. A ${app.assistantName} avisa aqui quando um servidor cair, '
-                        'o disco encher ou um compromisso estiver chegando.'
-                    : 'Os alertas estão desligados (Configurações > Geral).',
+                    ? tr('Nenhum alerta. A {0} avisa aqui quando um servidor cair, o disco encher ou um compromisso estiver chegando.', [app.assistantName])
+                    : tr('Os alertas estão desligados (Configurações > Geral).'),
                 style: const TextStyle(fontSize: 12, height: 1.4),
               ),
             ),
@@ -74,7 +74,7 @@ class AlertBell extends StatelessWidget {
             PopupMenuItem<int>(
               onTap: center.clearAll,
               child:
-                  const Text('Limpar alertas', style: TextStyle(fontSize: 12)),
+                  Text(tr('Limpar alertas'), style: TextStyle(fontSize: 12)),
             ),
         ],
         child: Padding(

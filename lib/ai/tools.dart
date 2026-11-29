@@ -3,15 +3,18 @@ import 'dart:convert';
 import '../actions/quick_actions.dart';
 import '../app_state.dart';
 import '../features/features.dart';
+import '../features/self_config.dart';
 import '../services/calendar_ics.dart';
 import '../services/server_probe.dart';
 import '../system/system_monitor.dart';
 import '../widgets/panels.dart';
 import 'agent.dart';
+import 'chat_session.dart';
 
 /// Ferramentas que a Stephanie pode usar durante a conversa.
 /// Só leem dados, exceto as que pedem aprovação ([ToolSpec.confirm]).
-List<ToolSpec> buildTools(AppController app) {
+/// Com [project]: as ferramentas da IA que trabalha naquele projeto.
+List<ToolSpec> buildTools(AppController app, {Project? project}) {
   Map<String, dynamic> obj(Map<String, dynamic> props,
           [List<String> required = const []]) =>
       {
@@ -253,6 +256,26 @@ List<ToolSpec> buildTools(AppController app) {
       ]),
       run: (a) => createBudgetFromArgs(app, a),
     ),
-    ...app.extraTools(),
-  ];
+    ...app.extraTools(project: project),
+    // Mexer no próprio software (idioma, tema, modelos…) e criar projetos e agentes.
+    if (project == null) ...selfConfigTools(app),
+  ]
+      .where((t) => project == null || !_assistantOnly.contains(t.name))
+      // Coordenadora (modelo leve): conversa, organiza e delega o resto.
+      .where((t) =>
+          project != null || !app.features.coordinatorMode || _coordinatorTools.contains(t.name))
+      .toList();
 }
+
+/// Só a assistente principal usa: a memória é dela, e rotinas e o resumo do
+/// dia são da casa toda. Os projetos ficam com menos ferramentas (modelos
+/// pequenos se confundem com muitas).
+/// O que a coordenadora faz sozinha; o resto ela delega.
+const _coordinatorTools = {
+  'data_hora_atual', 'listar_tarefas', 'adicionar_tarefa', 'concluir_tarefa',
+  'ler_agenda', 'criar_compromisso', 'lembrar', 'listar_memorias', 'esquecer',
+  'resumo_do_dia', 'listar_projetos', 'delegar_ao_projeto',
+  'ver_configuracoes', 'alterar_configuracao', 'criar_projeto', 'criar_agente', 'delegar_ao_agente',
+};
+
+const _assistantOnly = {'lembrar', 'esquecer', 'listar_memorias', 'criar_rotina', 'listar_rotinas', 'resumo_do_dia', 'ver_registro_acoes'};

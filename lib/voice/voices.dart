@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import '../ai/http_json.dart';
 import '../app_state.dart';
+import '../i18n/i18n.dart';
 import 'neural_voices.dart';
 
 /// De onde vem a voz da Stephanie.
@@ -278,12 +279,32 @@ ${voice.isEmpty ? '' : "\$s.SelectVoice('$voice')"}
           throw const HttpFailure(
               'A voz Kokoro não está instalada. Instale em Configurações > Vozes.');
         }
+        // A Kokoro fala estes idiomas; nos outros, entra a voz do sistema.
+        final (lang, female) = switch (I18n.language) {
+          AppLanguage.ptBR || AppLanguage.ptPT => ('pt-br', 42), // pf_dora
+          AppLanguage.en => ('en-us', 3), // af_heart
+          AppLanguage.es => ('es', 28), // ef_dora
+          AppLanguage.fr => ('fr-fr', 30), // ff_siwis
+          AppLanguage.it => ('it', 35), // if_sara
+          AppLanguage.ja => ('ja', 37), // jf_alpha
+          AppLanguage.zh => ('cmn', 45), // zf_xiaobei
+          _ => ('', 0),
+        };
+        if (lang.isEmpty) {
+          return VoiceEngine(VoiceConfig(
+                  id: 'system', name: 'system', provider: VoiceProvider.system))
+              .synthesizeTo(text, out);
+        }
+        final chosen = int.tryParse(config.voice) ?? 42;
+        // Vozes do português (42 a 44) viram a voz feminina do idioma escolhido.
+        final speaker = lang == 'pt-br' || chosen < 42 || chosen > 44 ? chosen : female;
         try {
           await KokoroTts.synthesize(
               dll: dll,
               modelDir: dir,
-              speaker: int.tryParse(config.voice) ?? 42,
+              speaker: speaker,
               text: text,
+              lang: lang,
               out: out);
         } on StateError catch (e) {
           throw HttpFailure(e.message);

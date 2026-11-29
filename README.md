@@ -4,6 +4,36 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.2 · What's new in 1.2 · Novedades de la 1.2
+
+![Stephanie 1.2: tema rosa, idiomas e memória](docs/media/stephanie-1.2.gif)
+
+- 🇬🇧 **English:**
+  - 11 languages with flags.
+  - Stephanie changes her own settings when you ask ("switch to English", "light theme").
+  - She creates projects with agents that work in parallel.
+  - A custom theme (pink by default) with a hexagon color palette.
+  - Configurable memory with Obsidian, Graphiti and Code Graph connectors.
+  - A live "Behind the scenes" panel.
+- 🇧🇷 **Português:**
+  - 11 idiomas com bandeiras.
+  - A Stephanie muda as próprias configurações quando você pede ("muda para inglês", "tema claro").
+  - Ela cria projetos com agentes que trabalham em paralelo.
+  - Tema personalizável (rosa por padrão) com paleta de hexágonos.
+  - Memória configurável com conectores para Obsidian, Graphiti e Code Graph.
+  - Painel "Bastidores" ao vivo.
+- 🇪🇸 **Español:**
+  - 11 idiomas con banderas.
+  - Stephanie cambia su propia configuración cuando se lo pides ("cambia a inglés", "tema claro").
+  - Crea proyectos con agentes que trabajan en paralelo.
+  - Tema personalizable (rosa por defecto) con paleta de hexágonos.
+  - Memoria configurable con conectores para Obsidian, Graphiti y Code Graph.
+  - Panel "Entre bastidores" en vivo.
+
+![Tema rosa / Pink theme](docs/media/stephanie-1.2-pink.png)
+
+Notas completas / Full notes / Notas completas: [docs/releases/v1.2.0.md](docs/releases/v1.2.0.md)
+
 > **Estado:** em evolução. A Stephanie já conversa usando o modelo de IA conectado, na nuvem ou no próprio computador.
 
 ## O que já existe
@@ -112,6 +142,25 @@ Depois, em **Configurações > Servidores**, informe `http://SEU_SERVIDOR:8787/m
 - **Clientes:** cadastro e histórico de orçamentos. Um recibo sai com um clique quando o cliente paga.
 - **Rotinas:** backup, publicação, verificação de sites e resumo em horários marcados. Cada execução vai para o **Registro de ações**, e uma falha vira alerta.
 - **Conhecimento:** agora lê PDF, e a busca por significado (Ollama, `embeddinggemma`) entende sinônimos.
+
+## Arquitetura: a Stephanie coordena, os projetos trabalham
+
+A Stephanie foi pensada para rodar em computadores diferentes, inclusive um computador dedicado só para ela.
+
+- **Modelo principal (a Stephanie):** é o que conversa com você. Escolha no card **Status** ("Modelo ▾").
+  - Pode ser um modelo leve e local (Ollama).
+  - Em **Configurações > Modelos de IA > Este computador**, o app analisa a máquina (memória e placa de vídeo) e recomenda o modelo local certo, com download em um clique.
+- **Papel:**
+  - **Coordenadora:** a Stephanie conversa, organiza (tarefas, agenda, memória) e **delega** o resto.
+  - **Faz tudo:** o próprio modelo dela trabalha.
+  - **Automático** (padrão): ela vira coordenadora quando o modelo dela é local e existe um modelo mais forte.
+- **Modelo para o trabalho pesado:** um modelo forte, normalmente na nuvem (Claude, GPT, Gemini). É o padrão dos projetos e do projeto embutido **Geral**.
+- **Projetos:** cada um tem o seu modelo, a sua pasta e as suas instruções, e cada chat pode ter um modelo próprio.
+  - A Stephanie manda tarefas para vários projetos **ao mesmo tempo**, confere as respostas e responde a você.
+- **Bastidores:** painel (botão no canto esquerdo da rede) que mostra ao vivo cada passo: a pergunta, o contexto, as chamadas aos modelos, o raciocínio, as ferramentas e os projetos trabalhando.
+- **Levar para outro computador:** em **Configurações > Geral**, exporte um arquivo e importe no outro computador.
+  - Vão junto projetos, conversas, memória, clientes e rotinas.
+  - As chaves de API não vão, porque são protegidas por computador.
 
 ## Como rodar
 

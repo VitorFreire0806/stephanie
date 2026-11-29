@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
+import 'hex_color_picker.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 /// Caixa de texto da conversa. Enter envia; Shift+Enter quebra a linha.
 class PromptBar extends StatefulWidget {
@@ -110,13 +112,13 @@ class _PromptBarState extends State<PromptBar> {
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     hintText: !widget.hasModel
-                        ? 'Conecte um modelo em Configurações > Modelos de IA'
+                        ? tr('Conecte um modelo em Configurações > Modelos de IA')
                         : thinking
-                            ? '${widget.assistantName} está pensando…'
+                            ? tr('{0} está pensando…', [widget.assistantName])
                             : micStatus ??
                                 (widget.micOn
-                                    ? 'Pode falar'
-                                    : 'Fale com a ${widget.assistantName}…'),
+                                    ? tr('Pode falar')
+                                    : tr('Fale com a {0}…', [widget.assistantName])),
                     hintStyle: TextStyle(color: palette.mutedText),
                   ),
                 ),
@@ -134,8 +136,8 @@ class _PromptBarState extends State<PromptBar> {
                       ? Icons.record_voice_over_rounded
                       : Icons.voice_over_off_rounded,
                   tooltip: widget.conversationOn
-                      ? 'Conversa por voz ligada: ela responde falando'
-                      : 'Ligar conversa por voz',
+                      ? tr('Conversa por voz ligada: ela responde falando')
+                      : tr('Ligar conversa por voz'),
                   on: widget.conversationOn,
                   palette: palette,
                   onPressed: widget.onConversation!,
@@ -153,7 +155,7 @@ class _PromptBarState extends State<PromptBar> {
                 )
               else
                 IconButton(
-                  tooltip: 'Enviar',
+                  tooltip: tr('Enviar'),
                   onPressed: _text.text.trim().isEmpty ? null : _send,
                   icon: const Icon(Icons.arrow_upward_rounded),
                   color: palette.accent,
@@ -203,7 +205,7 @@ class _MicButton extends StatelessWidget {
       child: _BarToggle(
         icon: on ? Icons.mic_rounded : Icons.mic_off_rounded,
         tooltip:
-            on ? 'Desligar microfone' : 'Ligar microfone para falar com ela',
+            on ? tr('Desligar microfone') : tr('Ligar microfone para falar com ela'),
         on: on,
         palette: p,
         onPressed: onPressed,
@@ -245,7 +247,7 @@ class _BarToggle extends StatelessWidget {
                     on ? p.accent.withValues(alpha: 0.55) : Colors.transparent),
           ),
           child: InkWell(
-            customBorder: const CircleBorder(),
+            customBorder: CircleBorder(),
             onTap: onPressed,
             child: SizedBox(
               width: 38,
@@ -267,7 +269,13 @@ class ThemePicker extends StatelessWidget {
     required this.palette,
     required this.onChanged,
     required this.onSettings,
+    this.customColor = kDefaultCustomColor,
+    this.onCustomColor,
   });
+
+  /// Cor do tema personalizável e o que fazer quando a pessoa escolhe outra.
+  final Color customColor;
+  final ValueChanged<Color>? onCustomColor;
 
   final StephanieTheme current;
   final StephaniePalette palette;
@@ -281,11 +289,13 @@ class ThemePicker extends StatelessWidget {
     StephanieTheme.azul: Color(0xFF2F6BFF),
   };
 
-  static const label = {
-    StephanieTheme.claro: 'Tema claro',
-    StephanieTheme.limao: 'Tema escuro limão',
-    StephanieTheme.vermelho: 'Tema escuro vermelho',
-    StephanieTheme.azul: 'Tema azul royal',
+  // Getter: o rótulo acompanha o idioma escolhido.
+  static Map<StephanieTheme, String> get label => {
+    StephanieTheme.personalizado: tr('Tema personalizável (clique de novo para escolher a cor)'),
+    StephanieTheme.claro: tr('Tema claro'),
+    StephanieTheme.limao: tr('Tema escuro limão'),
+    StephanieTheme.vermelho: tr('Tema escuro vermelho'),
+    StephanieTheme.azul: tr('Tema azul royal'),
   };
 
   @override
@@ -299,7 +309,17 @@ class ThemePicker extends StatelessWidget {
             selected: t == current,
             label: label[t],
             child: GestureDetector(
-              onTap: () => onChanged(t),
+              onTap: () async {
+                if (t == StephanieTheme.personalizado &&
+                    current == StephanieTheme.personalizado &&
+                    onCustomColor != null) {
+                  final c = await showHexColorPicker(context, customColor,
+                      surface: palette.surface, text: palette.text);
+                  if (c != null) onCustomColor!(c);
+                  return;
+                }
+                onChanged(t);
+              },
               child: MouseRegion(
                 cursor: SystemMouseCursors.click,
                 child: AnimatedContainer(
@@ -315,15 +335,17 @@ class ThemePicker extends StatelessWidget {
                       width: 1.5,
                     ),
                   ),
-                  child: Container(
-                    width: 14,
-                    height: 14,
-                    decoration: BoxDecoration(
-                      color: _swatch[t],
-                      shape: BoxShape.circle,
-                      border: Border.all(color: palette.border),
-                    ),
-                  ),
+                  child: t == StephanieTheme.personalizado
+                      ? RainbowDot(center: customColor)
+                      : Container(
+                          width: 14,
+                          height: 14,
+                          decoration: BoxDecoration(
+                            color: _swatch[t],
+                            shape: BoxShape.circle,
+                            border: Border.all(color: palette.border),
+                          ),
+                        ),
                 ),
               ),
             ),
@@ -332,7 +354,7 @@ class ThemePicker extends StatelessWidget {
         Container(width: 1, height: 20, color: palette.border),
         const SizedBox(width: 6),
         IconButton(
-          tooltip: 'Configurações',
+          tooltip: tr('Configurações'),
           onPressed: onSettings,
           icon:
               Icon(Icons.settings_rounded, color: palette.mutedText, size: 20),
@@ -521,6 +543,6 @@ String formatBytes(num? bytes) {
 String formatDuration(Duration? d) {
   if (d == null) return '—';
   if (d.inDays > 0) return '${d.inDays} d ${d.inHours % 24} h';
-  if (d.inHours > 0) return '${d.inHours} h ${d.inMinutes % 60} min';
+  if (d.inHours > 0) return tr('{0} h {1} min', [d.inHours, d.inMinutes % 60]);
   return '${d.inMinutes} min';
 }

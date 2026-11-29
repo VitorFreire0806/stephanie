@@ -30,9 +30,28 @@ class MemoryStore {
   /// Desligada, a assistente não lembra nem guarda nada novo.
   bool enabled = true;
 
+  /// A própria assistente guarda o que achar importante (ferramenta lembrar).
+  bool autoSave = true;
+
+  /// Quantos fatos guardar no máximo (os mais antigos saem).
+  int maxFacts = 500;
+
+  /// Quantos fatos (os mais recentes) entram em cada conversa.
+  int contextFacts = 80;
+
+  /// Instruções permanentes: valem em toda conversa (tom, regras, preferências).
+  String instructions = '';
+
+  /// Avisado a cada fato novo (conectores: Obsidian, Graphiti).
+  void Function(MemoryFact f)? onFact;
+
   void load(Map<String, dynamic>? j) {
     if (j == null) return;
     enabled = j['enabled'] as bool? ?? true;
+    autoSave = j['autoSave'] as bool? ?? true;
+    maxFacts = j['maxFacts'] as int? ?? 500;
+    contextFacts = j['contextFacts'] as int? ?? 80;
+    instructions = j['instructions'] as String? ?? '';
     facts
       ..clear()
       ..addAll([
@@ -41,8 +60,27 @@ class MemoryStore {
       ]);
   }
 
-  Map<String, dynamic> toJson() =>
-      {'enabled': enabled, 'facts': [for (final f in facts) f.toJson()]};
+  Map<String, dynamic> toJson() => {
+        'enabled': enabled,
+        'autoSave': autoSave,
+        'maxFacts': maxFacts,
+        'contextFacts': contextFacts,
+        'instructions': instructions,
+        'facts': [for (final f in facts) f.toJson()],
+      };
+
+  void configure({bool? autoSave, int? maxFacts, int? contextFacts, String? instructions}) {
+    this.autoSave = autoSave ?? this.autoSave;
+    this.maxFacts = (maxFacts ?? this.maxFacts).clamp(10, 10000);
+    this.contextFacts = (contextFacts ?? this.contextFacts).clamp(0, 500);
+    this.instructions = instructions ?? this.instructions;
+    _trim();
+    _changed();
+  }
+
+  void _trim() {
+    if (facts.length > maxFacts) facts.removeRange(0, facts.length - maxFacts);
+  }
 
   /// Guarda um fato. Se já houver um igual (ou quase), não repete.
   MemoryFact? remember(String text) {
@@ -54,7 +92,9 @@ class MemoryStore {
     }
     final f = MemoryFact(id: newId(), text: t, created: DateTime.now());
     facts.add(f);
+    _trim();
     _changed();
+    onFact?.call(f);
     return f;
   }
 
@@ -81,11 +121,17 @@ class MemoryStore {
 
   /// O que entra no começo de toda conversa.
   String? context() {
-    if (!enabled || facts.isEmpty) return null;
-    final recent = facts.length > 80 ? facts.sublist(facts.length - 80) : facts;
-    return 'O que você já sabe sobre a pessoa e a Tech Lab (memória de conversas '
-        'anteriores; use quando ajudar, sem repetir tudo):\n'
-        '${recent.map((f) => '- ${f.text}').join('\n')}';
+    final parts = <String>[
+      if (instructions.trim().isNotEmpty)
+        'Instruções permanentes da pessoa (siga sempre):\n${instructions.trim()}',
+    ];
+    if (enabled && facts.isNotEmpty && contextFacts > 0) {
+      final recent = facts.length > contextFacts ? facts.sublist(facts.length - contextFacts) : facts;
+      parts.add('O que você já sabe sobre a pessoa e a Tech Lab (memória de conversas '
+          'anteriores; use quando ajudar, sem repetir tudo):\n'
+          '${recent.map((f) => '- ${f.text}').join('\n')}');
+    }
+    return parts.isEmpty ? null : parts.join('\n\n');
   }
 
   static String _norm(String s) => s

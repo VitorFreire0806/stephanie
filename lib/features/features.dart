@@ -3,7 +3,11 @@ import 'dart:io';
 
 import '../actions/budget.dart';
 import '../ai/agent.dart';
+import '../ai/ai_models.dart';
+import '../ai/chat_session.dart';
+import '../ai/tools.dart';
 import '../app_state.dart';
+import '../knowledge/knowledge_base.dart';
 import '../services/server_probe.dart';
 import '../system/secret_store.dart';
 import '../voice/neural_voices.dart';
@@ -12,6 +16,7 @@ import 'agenda.dart';
 import 'clients.dart';
 import 'email.dart';
 import 'memory.dart';
+import 'memory_connectors.dart';
 import 'routines.dart';
 import 'screen.dart';
 import 'sites.dart';
@@ -21,6 +26,7 @@ export 'agenda.dart';
 export 'clients.dart';
 export 'email.dart';
 export 'memory.dart';
+export 'memory_connectors.dart';
 export 'routines.dart';
 export 'sites.dart';
 
@@ -32,7 +38,11 @@ class Features {
   final AppController app;
   void _changed() => app.changed();
 
-  late final memory = MemoryStore(_changed);
+  late final MemoryStore memory = MemoryStore(_changed)
+    ..onFact = (f) => connectors.onFact(f.text, [for (final x in memory.facts) x.text], memory.instructions);
+
+  /// Obsidian, Graphiti e Code Graph.
+  late final connectors = MemoryConnectors(_changed);
   late final agenda = LocalAgenda(_changed);
   late final clients = ClientBook(_changed);
 
@@ -75,6 +85,48 @@ class Features {
   /// Falar por cima interrompe a assistente (no modo conversa).
   bool bargeIn = true;
 
+  // ---- Papel da assistente
+  /// 'auto', 'coordinator' (conversa e delega) ou 'full' (faz tudo sozinha).
+  String assistantRole = 'auto';
+
+  /// Modelo forte (normalmente na nuvem) para o trabalho pesado: é o padrão
+  /// dos projetos e do projeto embutido "Geral".
+  String? heavyModelId;
+
+  AiModelConfig? get heavyModel =>
+      app.models.where((m) => m.id == heavyModelId).firstOrNull;
+
+  /// O modelo roda neste computador (Ollama, LM Studio…)?
+  static bool isLocalModel(AiModelConfig m) {
+    final u = m.url.toLowerCase();
+    return u.contains('localhost') || u.contains('127.0.0.1') || u.contains('[::1]');
+  }
+
+  /// A assistente está como coordenadora agora? No automático, sim quando o
+  /// modelo dela é local (leve) e há um modelo mais forte para delegar.
+  bool get coordinatorMode {
+    if (assistantRole == 'coordinator') return true;
+    if (assistantRole == 'full') return false;
+    final main = app.activeModel;
+    if (main == null || !isLocalModel(main)) return false;
+    final heavy = heavyModel;
+    final strongerProject = app.chat.projects.any((p) => p.modelId != null && p.modelId != main.id);
+    return (heavy != null && heavy.id != main.id) || strongerProject;
+  }
+
+  /// Projeto embutido para delegar sem precisar criar projetos.
+  late final generalProject = Project(
+      id: kGeneralProjectId,
+      name: 'Geral',
+      notes: 'Tarefas gerais da Tech Lab que pedem um modelo forte: escrever, analisar, calcular, '
+          'pesquisar nos documentos, cuidar de e-mails, servidores e orçamentos.');
+
+  /// Projetos para onde dá para delegar (os criados e, com modelo pesado, o Geral).
+  List<Project> get delegationTargets => [
+        if (heavyModel != null) generalProject,
+        ...app.chat.projects,
+      ];
+
   // ---- Conhecimento
   bool semanticSearch = false;
   String embedModel = 'embeddinggemma';
@@ -82,6 +134,7 @@ class Features {
   void load(Map<String, dynamic>? j) {
     if (j == null) return;
     memory.load(j['memory'] as Map<String, dynamic>?);
+    connectors.load(j['memoryConnectors'] as Map<String, dynamic>?);
     agenda.load(j['agenda'] as Map<String, dynamic>?, SecretStore.reveal);
     clients.load(j['clients'] as Map<String, dynamic>?);
     sites
@@ -117,11 +170,14 @@ class Features {
     trayHintShown = d['trayHintShown'] as bool? ?? false;
     bargeIn = j['bargeIn'] as bool? ?? true;
     semanticSearch = j['semanticSearch'] as bool? ?? false;
+    assistantRole = j['assistantRole'] as String? ?? 'auto';
+    heavyModelId = j['heavyModel'] as String?;
     embedModel = j['embedModel'] as String? ?? 'embeddinggemma';
   }
 
   Map<String, dynamic> toJson() => {
         'memory': memory.toJson(),
+        'memoryConnectors': connectors.toJson(),
         'agenda': agenda.toJson(SecretStore.protect),
         'clients': clients.toJson(),
         'sites': [for (final s in sites) s.toJson()],
@@ -144,6 +200,8 @@ class Features {
         },
         'bargeIn': bargeIn,
         'semanticSearch': semanticSearch,
+        'assistantRole': assistantRole,
+        'heavyModel': heavyModelId,
         'embedModel': embedModel,
       };
 
@@ -461,6 +519,33 @@ class Features {
   /// Texto que entra no começo de cada conversa (memória).
   String? context() => memory.context();
 
+  /// Caminho dentro da pasta do projeto aberto; null se tentar sair dela
+  /// (ex.: "..\\..\\Windows").
+  String? _projectPath(String relative, String folder) {
+    final base = Directory(folder).absolute.path;
+    final rel = relative.trim().replaceAll('/', Platform.pathSeparator);
+    if (rel.isEmpty) return base;
+    if (File(rel).isAbsolute || rel.contains(':')) return null;
+    final full = File('$base${Platform.pathSeparator}$rel').absolute.path;
+    final parts = <String>[];
+    for (final p in full.split(Platform.pathSeparator)) {
+      if (p == '..') {
+        if (parts.isNotEmpty) parts.removeLast();
+      } else if (p != '.') {
+        parts.add(p);
+      }
+    }
+    final norm = parts.join(Platform.pathSeparator);
+    final root = base.endsWith(Platform.pathSeparator) ? base : '$base${Platform.pathSeparator}';
+    return norm.toLowerCase().startsWith(root.toLowerCase()) || norm.toLowerCase() == base.toLowerCase()
+        ? norm
+        : null;
+  }
+
+  /// Modelo de IA de um projeto: o escolhido nele, senão o da assistente.
+  AiModelConfig? projectModel(Project p) =>
+      app.models.where((m) => m.id == p.modelId).firstOrNull ?? heavyModel ?? app.activeModel;
+
   /// O modelo ativo roda neste computador (Ollama ou servidor local)?
   bool get _localModel {
     final m = app.activeModel;
@@ -469,7 +554,12 @@ class Features {
     return u.contains('localhost') || u.contains('127.0.0.1') || u.contains('[::1]');
   }
 
-  List<ToolSpec> tools() {
+  /// Ferramentas. Com [project], são as do trabalhador daquele projeto: a
+  /// pasta é a dele e não há como delegar (só a assistente principal delega).
+  List<ToolSpec> tools({Project? project}) {
+    final folder = project == null
+        ? app.chat.workFolder
+        : (project.folder.trim().isEmpty ? centralFolder() : project.folder.trim());
     Map<String, dynamic> obj(Map<String, dynamic> props, [List<String> req = const []]) =>
         {'type': 'object', 'properties': props, if (req.isNotEmpty) 'required': req};
     Map<String, dynamic> str(String d) => {'type': 'string', 'description': d};
@@ -478,8 +568,39 @@ class Features {
     String fmt(DateTime d) => '${two(d.day)}/${two(d.month)}/${d.year} ${two(d.hour)}:${two(d.minute)}';
 
     return [
+      // ---- Conectores de memória
+      if (connectors.obsidian.configured) ...[
+        ToolSpec(
+          name: 'buscar_obsidian',
+          description: 'Procura nas notas do Obsidian da pessoa (cofre conectado) e devolve os trechos mais relevantes.',
+          parameters: obj({'consulta': str('O que procurar.')}, ['consulta']),
+          run: (a) => connectors.obsidian.search('${a['consulta']}'),
+        ),
+        ToolSpec(
+          name: 'criar_nota_obsidian',
+          description: 'Cria (ou substitui) uma nota Markdown na pasta Stephanie do cofre do Obsidian. A pessoa aprova antes.',
+          parameters: obj({'titulo': str('Título da nota.'), 'conteudo': str('Texto em Markdown.')}, ['titulo', 'conteudo']),
+          confirm: (a) => 'Criar a nota "${a['titulo']}" no Obsidian:\n\n${a['conteudo']}',
+          run: (a) async => 'Nota salva: ${await connectors.obsidian.writeNote('${a['titulo']}', '${a['conteudo']}')}',
+        ),
+      ],
+      if (connectors.graphiti.configured)
+        ToolSpec(
+          name: 'buscar_grafo',
+          description: 'Busca fatos no grafo de conhecimento (Graphiti): pessoas, empresas, decisões e como se relacionam ao longo do tempo.',
+          parameters: obj({'consulta': str('O que procurar.')}, ['consulta']),
+          run: (a) => connectors.graphiti.search('${a['consulta']}'),
+        ),
+      if (connectors.codeGraph.configured)
+        ToolSpec(
+          name: 'buscar_no_codigo',
+          description: 'Procura no código indexado (Code Graph): onde uma função, classe ou tipo é definido e em quais arquivos aparece.',
+          parameters: obj({'simbolo': str('Nome (ou parte do nome) da função, classe ou tipo.')}, ['simbolo']),
+          run: (a) => connectors.codeGraph.search('${a['simbolo']}'),
+        ),
+
       // ---- Memória
-      if (memory.enabled) ...[
+      if (memory.enabled && memory.autoSave) ...[
         ToolSpec(
           name: 'lembrar',
           description:
@@ -816,6 +937,117 @@ class Features {
         description: 'Últimas ações executadas (comandos nos servidores, rotinas, backups), com resultado.',
         parameters: obj({'quantas': intg('Padrão 15.')}),
         run: (a) async => actionLog.describe(limit: ((a['quantas'] as num?)?.toInt() ?? 15).clamp(1, 60)),
+      ),
+      // ---- Comandar os projetos (só a assistente principal, fora dos projetos)
+      if (project == null && delegationTargets.isNotEmpty && app.chat.current.projectId == null) ...[
+        ToolSpec(
+          name: 'listar_projetos',
+          description: 'Lista os projetos, o modelo de IA de cada um, a pasta e as instruções.',
+          parameters: obj({}),
+          run: (_) async => [
+            for (final p in delegationTargets)
+              '${p.name} · modelo: ${projectModel(p)?.name ?? 'nenhum'} · pasta: ${p.folder.isEmpty ? centralFolder() : p.folder}'
+                  '${p.notes.isEmpty ? '' : ' · instruções: ${p.notes}'}'
+                  '${app.chat.working.value.containsKey(p.name) ? ' · TRABALHANDO AGORA' : ''}',
+          ].join('\n'),
+        ),
+        ToolSpec(
+          name: 'delegar_ao_projeto',
+          description:
+              'Manda uma tarefa para um projeto. A IA daquele projeto (cada projeto pode ter um modelo '
+              'diferente) trabalha na tarefa com as ferramentas e a pasta do projeto, e devolve o resultado '
+              'para você analisar. Para vários projetos trabalharem AO MESMO TEMPO, chame esta ferramenta '
+              'várias vezes na mesma resposta. Escreva a tarefa completa: o projeto não vê esta conversa.',
+          parameters: obj({
+            'projeto': str('Nome do projeto.'),
+            'tarefa': str('O que o projeto deve fazer, com todo o contexto necessário.'),
+          }, ['projeto', 'tarefa']),
+          timeout: const Duration(minutes: 20),
+          run: (a) async {
+            final q = '${a['projeto']}'.toLowerCase().trim();
+            final targets = delegationTargets;
+            final p = targets.where((x) => x.name.toLowerCase() == q).firstOrNull ??
+                targets.where((x) => x.name.toLowerCase().contains(q) || q.contains(x.name.toLowerCase())).firstOrNull;
+            if (p == null) {
+              return 'Projeto "${a['projeto']}" não existe. Projetos: ${targets.map((x) => x.name).join(', ')}.';
+            }
+            final model = projectModel(p);
+            if (model == null) return 'Nenhum modelo de IA conectado para o projeto ${p.name}.';
+            final answer = await app.chat.delegate(
+              p,
+              '${a['tarefa']}',
+              model: model,
+              assistantName: app.assistantName,
+              workerTools: () => buildTools(app, project: p),
+              workerContext: app.conversationContext,
+            );
+            return 'Resposta do projeto ${p.name} (modelo ${model.name}):\n$answer';
+          },
+        ),
+      ],
+
+      // ---- Arquivos do projeto (só dentro da pasta do projeto aberto)
+      ToolSpec(
+        name: 'listar_arquivos_projeto',
+        description:
+            'Lista os arquivos da pasta do projeto aberto (ou da pasta central, sem projeto).',
+        parameters: obj({'subpasta': str('Subpasta dentro da pasta do projeto (opcional).')}),
+        run: (a) async {
+          final dir = _projectPath('${a['subpasta'] ?? ''}', folder);
+          if (dir == null) return 'Caminho fora da pasta do projeto.';
+          final d = Directory(dir);
+          if (!d.existsSync()) return 'A pasta ${d.path} ainda não existe (nada salvo nela).';
+          final items = d.listSync()..sort((x, y) => x.path.compareTo(y.path));
+          if (items.isEmpty) return 'A pasta ${d.path} está vazia.';
+          return [
+            'Pasta: ${d.path}',
+            for (final e in items.take(200))
+              e is Directory
+                  ? '[pasta] ${e.uri.pathSegments.where((s) => s.isNotEmpty).last}'
+                  : '${e.uri.pathSegments.last} (${((e as File).lengthSync() / 1024).toStringAsFixed(1)} KB)',
+          ].join('\n');
+        },
+      ),
+      ToolSpec(
+        name: 'ler_arquivo_projeto',
+        description:
+            'Lê um arquivo da pasta do projeto (txt, md, csv, json, html, docx ou pdf) e devolve o texto.',
+        parameters: obj({'arquivo': str('Nome do arquivo (ou subpasta/arquivo).')}, ['arquivo']),
+        run: (a) async {
+          final path = _projectPath('${a['arquivo']}', folder);
+          if (path == null) return 'Caminho fora da pasta do projeto.';
+          final f = File(path);
+          if (!f.existsSync()) return 'Arquivo não encontrado: ${a['arquivo']}.';
+          final lower = path.toLowerCase();
+          final ext = lower.contains('.') ? lower.substring(lower.lastIndexOf('.')) : '';
+          final text = await KnowledgeBase.extractText(f, ext);
+          return text.length > 15000 ? '${text.substring(0, 15000)}…(cortado)' : text;
+        },
+      ),
+      ToolSpec(
+        name: 'salvar_arquivo_projeto',
+        description:
+            'Salva um arquivo de texto (anotações, roteiro, proposta em Markdown…) na pasta do projeto. '
+            'A pessoa aprova antes.',
+        parameters: obj({
+          'arquivo': str('Nome do arquivo, ex.: "proposta.md".'),
+          'conteudo': str('Texto completo do arquivo.'),
+        }, ['arquivo', 'conteudo']),
+        confirm: (a) {
+          final path = _projectPath('${a['arquivo']}', folder) ?? '(fora da pasta do projeto)';
+          final exists = File(path).existsSync();
+          final c = '${a['conteudo']}';
+          return '${exists ? 'SUBSTITUIR' : 'Criar'} o arquivo:\n$path\n\n'
+              '${c.length > 800 ? '${c.substring(0, 800)}…' : c}';
+        },
+        run: (a) async {
+          final path = _projectPath('${a['arquivo']}', folder);
+          if (path == null) return 'Caminho fora da pasta do projeto.';
+          final f = File(path);
+          await f.parent.create(recursive: true);
+          await f.writeAsString('${a['conteudo']}');
+          return 'Salvo: ${f.path}';
+        },
       ),
       ToolSpec(
         name: 'resumo_do_dia',

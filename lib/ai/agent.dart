@@ -14,7 +14,11 @@ class ToolSpec {
     required this.parameters,
     required this.run,
     this.confirm,
+    this.timeout = const Duration(minutes: 2),
   });
+
+  /// Quanto tempo a ferramenta pode levar (delegar a um projeto leva mais).
+  final Duration timeout;
 
   final String name;
   final String description;
@@ -122,7 +126,9 @@ class AgentClient {
     required String system,
     List<ToolSpec> tools = const [],
     required void Function(String delta) onText,
+    void Function(String delta)? onThinking,
   }) {
+    _onThinking = onThinking ?? (_) {};
     switch (config.provider) {
       case AiProvider.anthropic:
         return _anthropic(msgs, system, tools, onText);
@@ -136,6 +142,9 @@ class AgentClient {
         return _ollama(msgs, system, tools, onText);
     }
   }
+
+  /// Raciocínio do modelo, quando ele mostra (vai para os Bastidores).
+  void Function(String delta) _onThinking = (_) {};
 
   // -------------------------------------------------------------------------
   // HTTP com streaming
@@ -301,6 +310,7 @@ class AgentClient {
                 onText(d['text'] as String);
               case 'thinking_delta':
                 b['thinking'] = '${b['thinking'] ?? ''}${d['thinking']}';
+                _onThinking('${d['thinking']}');
               case 'signature_delta':
                 b['signature'] = '${b['signature'] ?? ''}${d['signature']}';
               case 'input_json_delta':
@@ -398,6 +408,9 @@ class AgentClient {
         final choices = e['choices'] as List?;
         if (choices == null || choices.isEmpty) continue;
         final d = (choices.first as Map)['delta'] as Map? ?? const {};
+        // DeepSeek e outros mandam o raciocínio à parte.
+        final r = d['reasoning_content'] ?? d['reasoning'];
+        if (r is String && r.isNotEmpty) _onThinking(r);
         final c = d['content'];
         if (c is String && c.isNotEmpty) {
           text.write(c);
@@ -535,6 +548,8 @@ class AgentClient {
           if (part['text'] is String && part['thought'] != true) {
             text.write(part['text']);
             onText(part['text'] as String);
+          } else if (part['text'] is String) {
+            _onThinking(part['text'] as String);
           }
           final fc = part['functionCall'] as Map?;
           if (fc != null) {
@@ -618,6 +633,8 @@ class AgentClient {
         final j = jsonDecode(line) as Map<String, dynamic>;
         if (j['error'] != null) throw HttpFailure(j['error'] as String);
         final msg = j['message'] as Map? ?? const {};
+        final th = msg['thinking'];
+        if (th is String && th.isNotEmpty) _onThinking(th);
         final c = msg['content'];
         if (c is String && c.isNotEmpty) {
           text.write(c);

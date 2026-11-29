@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../theme.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 /// Rede de partículas 3D: 500 pontos soltos num cubo invisível de 800 unidades,
 /// ligados quando ficam a menos de 150 unidades um do outro.
@@ -15,7 +16,8 @@ class ParticleNetwork extends StatefulWidget {
       required this.palette,
       this.excited,
       this.overlay,
-      this.actions = const []});
+      this.actions = const [],
+      this.leftActions = const []});
 
   final StephaniePalette palette;
 
@@ -27,6 +29,9 @@ class ParticleNetwork extends StatefulWidget {
 
   /// Botões extras no canto, à esquerda do pausar.
   final List<Widget> actions;
+
+  /// Botões no canto superior esquerdo (bastidores, projetos).
+  final List<Widget> leftActions;
 
   /// Quantas vezes mais rápido a rede gira e se move enquanto pensa.
   static const thinkingSpeed = 3.5;
@@ -151,6 +156,20 @@ class _ParticleNetworkState extends State<ParticleNetwork>
               ),
             ),
             if (widget.overlay != null) widget.overlay!,
+            if (widget.leftActions.isNotEmpty)
+              Positioned(
+                left: 14,
+                top: 14,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < widget.leftActions.length; i++) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      widget.leftActions[i],
+                    ],
+                  ],
+                ),
+              ),
             Positioned(
               right: 14,
               top: 14,
@@ -165,7 +184,7 @@ class _ParticleNetworkState extends State<ParticleNetwork>
                     icon: running
                         ? Icons.pause_rounded
                         : Icons.play_arrow_rounded,
-                    label: running ? 'Pausar animação' : 'Retomar animação',
+                    label: running ? tr('Pausar animação') : tr('Retomar animação'),
                     palette: p,
                     onPressed: _togglePause,
                   ),

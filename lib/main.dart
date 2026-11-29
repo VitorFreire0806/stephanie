@@ -9,6 +9,7 @@ import 'ai/discovery.dart';
 import 'app_state.dart';
 import 'features/features.dart';
 import 'system/desktop_shell.dart';
+import 'widgets/memory_strip.dart';
 import 'theme.dart';
 import 'settings/settings_dialog.dart';
 import 'services/alerts.dart';
@@ -17,6 +18,7 @@ import 'voice/windows_dictation.dart';
 import 'widgets/alert_bell.dart';
 import 'widgets/card_board.dart';
 import 'widgets/panels.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -43,6 +45,8 @@ class StephanieApp extends StatelessWidget {
       child: ListenableBuilder(
         listenable: controller,
         builder: (context, _) => MaterialApp(
+          // Trocar o idioma reconstrói a interface inteira.
+          key: ValueKey(controller.language),
           title: controller.assistantName,
           debugShowCheckedModeBanner: false,
           theme: controller.palette.toThemeData(),
@@ -75,7 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
         app.alertCenter
           ..onAlert = _onAlert
           ..start();
-        app.wake.onWake = (how) => _notify('Estou ouvindo ($how).');
+        app.wake.onWake = (how) => _notify(tr('Estou ouvindo ({0}).', [how]));
         app.wake.onError = _notify;
         app.wake.sync();
         if (app.knowledge.folders.isNotEmpty) app.knowledge.rebuild();
@@ -100,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> {
     f.onBriefing = (text, speak) => _presentBriefing(text, speak: speak);
     f.onRoutineDone = (r, ok, msg) {
       if (!ok) {
-        app.alertCenter.fire('routine:${r.id}', 'A rotina ${r.name} falhou', msg,
+        app.alertCenter.fire('routine:${r.id}', tr('A rotina {0} falhou', [r.name]), msg,
             AlertLevel.critical,
             cooldown: const Duration(minutes: 5));
       }
@@ -182,7 +186,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.black.withValues(alpha: 0.25),
+              color: p.brightness == Brightness.light
+                  ? p.text.withValues(alpha: 0.05)
+                  : Colors.black.withValues(alpha: 0.25),
               borderRadius: BorderRadius.circular(10),
             ),
             child: SelectableText(detail,
@@ -196,13 +202,13 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('Não permitir', style: TextStyle(color: p.mutedText)),
+            child: Text(tr('Não permitir'), style: TextStyle(color: p.mutedText)),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: p.accent, foregroundColor: Colors.black),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Permitir'),
+            child: Text(tr('Permitir')),
           ),
         ],
       ),
@@ -258,10 +264,10 @@ class _HomeScreenState extends State<HomeScreen> {
       width: 520,
       duration: const Duration(seconds: 6),
       content: Text(added.length == 1
-          ? 'Conectei automaticamente: ${added.first}'
-          : 'Conectei automaticamente ${added.length} IAs encontradas neste computador.'),
+          ? tr('Conectei automaticamente: {0}', [added.first])
+          : tr('Conectei automaticamente {0} IAs encontradas neste computador.', [added.length])),
       action: SnackBarAction(
-        label: 'Ver',
+        label: tr('Ver'),
         onPressed: () => showSettings(context, tab: SettingsTab.modelos),
       ),
     ));
@@ -278,12 +284,12 @@ class _HomeScreenState extends State<HomeScreen> {
         content: Text(message),
         action: privacy
             ? SnackBarAction(
-                label: 'Abrir no Windows',
+                label: tr('Abrir no Windows'),
                 onPressed: () => openUrl(WindowsDictation.privacySettingsUrl),
               )
             : openVoices
                 ? SnackBarAction(
-                    label: 'Configurar',
+                    label: tr('Configurar'),
                     onPressed: () =>
                         showSettings(context, tab: SettingsTab.vozes),
                   )
@@ -329,6 +335,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         letterSpacing: 6,
                       ),
                     ),
+                    // Canto oposto aos temas: a memória e os conectores.
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: MemoryStrip(
+                          onOpen: () =>
+                              showSettings(context, tab: SettingsTab.memoria)),
+                    ),
                     Align(
                       alignment: Alignment.centerRight,
                       child: Row(
@@ -340,6 +353,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             current: app.theme,
                             palette: palette,
                             onChanged: app.setTheme,
+                            customColor: app.customColor,
+                            onCustomColor: app.setCustomColor,
                             onSettings: () => showSettings(context),
                           ),
                         ],
@@ -375,7 +390,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 ),
                                 icon: Icon(Icons.stop_circle_outlined,
                                     size: 18, color: palette.accent),
-                                label: Text('Parar de falar (Esc)',
+                                label: Text(tr('Parar de falar (Esc)'),
                                     style: TextStyle(color: palette.text)),
                               ),
                             ),

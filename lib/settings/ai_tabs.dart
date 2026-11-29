@@ -25,7 +25,7 @@ class _GeneralTabState extends State<_GeneralTab> {
     final app = AppScope.read(context);
     app.setAssistantName(value);
     _name.text = app.assistantName;
-    setState(() => _message = 'Nome salvo: ${app.assistantName}.');
+    setState(() => _message = tr('Nome salvo: {0}.', [app.assistantName]));
   }
 
   @override
@@ -36,45 +36,49 @@ class _GeneralTabState extends State<_GeneralTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Geral', 'Identidade da assistente.'),
-        const _Section('Avisos e conversas'),
+        _Title(tr('Geral'), tr('Identidade da assistente.')),
+        _Section(tr('Idioma')),
+        const _LanguageBox(),
+        _Section(tr('Tema')),
+        const _ThemeBox(),
+        _Section(tr('Avisos e conversas')),
         _Box(
           child: Column(
             children: [
               _switchRow(
                   p,
-                  'Alertas',
-                  'Avisa quando um servidor cair ou voltar, o disco passar de 90%, a temperatura '
-                      'subir, a bateria ficar baixa ou um compromisso estiver a 10 minutos.',
+                  tr('Alertas'),
+                  tr('Avisa quando um servidor cair ou voltar, o disco passar de 90%, a temperatura subir, a bateria ficar baixa ou um compromisso estiver a 10 minutos.'),
                   app.alertsEnabled,
                   app.setAlertsEnabled),
               _switchRow(
                   p,
-                  'Falar os alertas',
-                  'Além do aviso na tela, a assistente lê o alerta.',
+                  tr('Falar os alertas'),
+                  tr('Além do aviso na tela, a assistente lê o alerta.'),
                   app.speakAlerts,
                   app.setSpeakAlerts),
               _switchRow(
                   p,
-                  'Salvar conversas',
-                  'Guarda as conversas neste computador para retomar depois. Desligar apaga as salvas.',
+                  tr('Salvar conversas'),
+                  tr('Guarda as conversas neste computador para retomar depois. Desligar apaga as salvas.'),
                   app.saveConversations,
                   app.setSaveConversations),
             ],
           ),
         ),
-        const _Section('Área de trabalho'),
+        _Section(tr('Área de trabalho')),
         const _DesktopBox(),
-        const _Section('Resumo do dia'),
+        _Section(tr('Resumo do dia')),
         const _BriefingBox(),
-        const _Section('Nome da assistente'),
+        _Section(tr('Levar para outro computador')),
+        const _MoveBox(),
+        _Section(tr('Nome da assistente')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'Aparece no título, na caixa de texto e no card de status. '
-                'O padrão é $kDefaultAssistantName.',
+                tr('Aparece no título, na caixa de texto e no card de status. O padrão é {0}.', [kDefaultAssistantName]),
                 style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4),
               ),
               const SizedBox(height: 12),
@@ -83,7 +87,7 @@ class _GeneralTabState extends State<_GeneralTab> {
                 maxLength: 24,
                 style: TextStyle(color: p.text),
                 onSubmitted: _save,
-                decoration: _input(p, 'Nome', hint: kDefaultAssistantName),
+                decoration: _input(p, tr('Nome'), hint: kDefaultAssistantName),
               ),
               Row(
                 children: [
@@ -99,14 +103,14 @@ class _GeneralTabState extends State<_GeneralTab> {
                   if (!isDefault)
                     TextButton(
                       onPressed: () => _save(kDefaultAssistantName),
-                      child: Text('Voltar para $kDefaultAssistantName',
+                      child: Text(tr('Voltar para {0}', [kDefaultAssistantName]),
                           style: TextStyle(color: p.mutedText)),
                     ),
                   const SizedBox(width: 8),
                   FilledButton(
                     style: _primary(p),
                     onPressed: () => _save(_name.text),
-                    child: const Text('Salvar nome'),
+                    child: Text(tr('Salvar nome')),
                   ),
                 ],
               ),
@@ -167,8 +171,8 @@ Widget _keyNotice(StephaniePalette p) => Padding(
           Expanded(
             child: Text(
               SecretStore.isProtected
-                  ? 'As chaves ficam salvas só neste computador, criptografadas pela proteção do Windows.'
-                  : 'As chaves ficam salvas só neste computador, mas sem criptografia neste sistema.',
+                  ? tr('As chaves ficam salvas só neste computador, criptografadas pela proteção do Windows.')
+                  : tr('As chaves ficam salvas só neste computador, mas sem criptografia neste sistema.'),
               style: TextStyle(color: p.mutedText, fontSize: 11),
             ),
           ),
@@ -270,7 +274,7 @@ Widget _resultText(String? message, bool error) => message == null
 
 Widget _activeMark(StephaniePalette p, bool active, VoidCallback onTap) =>
     IconButton(
-      tooltip: active ? 'Em uso' : 'Usar este',
+      tooltip: active ? tr('Em uso') : tr('Usar este'),
       onPressed: onTap,
       icon: Icon(
           active
@@ -280,7 +284,7 @@ Widget _activeMark(StephaniePalette p, bool active, VoidCallback onTap) =>
           size: 20),
     );
 
-String _errorText(Object e) => e is HttpFailure ? e.message : 'Erro: $e';
+String _errorText(Object e) => e is HttpFailure ? e.message : tr('Erro: {0}', [e]);
 
 // ---------------------------------------------------------------------------
 // Modelos de IA
@@ -338,9 +342,7 @@ class _ModelsTabState extends State<_ModelsTab> {
             children: [
               Expanded(
                 child: Text(
-                  'Procura chaves de API já configuradas nas variáveis de ambiente '
-                  '(OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, XAI_API_KEY…) e IAs '
-                  'rodando no computador (Ollama, LM Studio, Jan, llama.cpp…).',
+                  tr('Procura chaves de API já configuradas nas variáveis de ambiente (OPENAI_API_KEY, ANTHROPIC_API_KEY, GEMINI_API_KEY, XAI_API_KEY…) e IAs rodando no computador (Ollama, LM Studio, Jan, llama.cpp…).'),
                   style:
                       TextStyle(color: p.mutedText, fontSize: 12, height: 1.4),
                 ),
@@ -355,7 +357,7 @@ class _ModelsTabState extends State<_ModelsTab> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: p.accent))
                     : Icon(Icons.radar_rounded, size: 18, color: p.accent),
-                label: Text(_scanning ? 'Procurando…' : 'Procurar de novo',
+                label: Text(_scanning ? tr('Procurando…') : tr('Procurar de novo'),
                     style: TextStyle(color: p.text)),
                 style:
                     OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
@@ -365,8 +367,7 @@ class _ModelsTabState extends State<_ModelsTab> {
           const SizedBox(height: 8),
           if (found != null && found.isEmpty)
             Text(
-              'Nada encontrado. Para conectar sozinho, defina uma variável de ambiente com a chave '
-              '(ex.: OPENAI_API_KEY) ou abra o Ollama ou o LM Studio.',
+              tr('Nada encontrado. Para conectar sozinho, defina uma variável de ambiente com a chave (ex.: OPENAI_API_KEY) ou abra o Ollama ou o LM Studio.'),
               style: TextStyle(color: p.mutedText, fontSize: 12),
             ),
           for (final d in found ?? const <DiscoveredAi>[])
@@ -379,11 +380,11 @@ class _ModelsTabState extends State<_ModelsTab> {
                   color: d.ready ? p.accent : p.mutedText,
                 ),
                 title: d.ready
-                    ? '${d.label} · ${d.models.length} modelo(s)'
+                    ? tr('{0} · {1} modelo(s)', [d.label, d.models.length])
                     : d.label,
                 subtitle: d.problem ?? d.origin,
                 trailing: !d.ready
-                    ? StatusPill('indisponível',
+                    ? StatusPill(tr('indisponível'),
                         tone: PillTone.warn, palette: p)
                     : Row(
                         mainAxisSize: MainAxisSize.min,
@@ -394,11 +395,11 @@ class _ModelsTabState extends State<_ModelsTab> {
                           else
                             TextButton(
                               onPressed: () => app.connectDiscovered(d),
-                              child: Text('Conectar',
+                              child: Text(tr('Conectar'),
                                   style: TextStyle(color: p.accent)),
                             ),
                           PopupMenuButton<String>(
-                            tooltip: 'Conectar outro modelo',
+                            tooltip: tr('Conectar outro modelo'),
                             icon: Icon(Icons.add_rounded,
                                 color: p.mutedText, size: 20),
                             onSelected: (m) =>
@@ -424,14 +425,13 @@ class _ModelsTabState extends State<_ModelsTab> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                    'Conectar automaticamente o que for encontrado ao abrir o app',
+                    tr('Conectar automaticamente o que for encontrado ao abrir o app'),
                     style: TextStyle(color: p.text, fontSize: 12)),
               ),
             ],
           ),
           Text(
-            'Assinaturas de app (ChatGPT Plus, Claude Pro, Gemini Advanced, SuperGrok) não dão '
-            'acesso por API: para esses serviços é preciso uma chave de API própria.',
+            tr('Assinaturas de app (ChatGPT Plus, Claude Pro, Gemini Advanced, SuperGrok) não dão acesso por API: para esses serviços é preciso uma chave de API própria.'),
             style: TextStyle(color: p.mutedText, fontSize: 11, height: 1.4),
           ),
         ],
@@ -469,13 +469,13 @@ class _ModelsTabState extends State<_ModelsTab> {
   bool _validate({bool needModel = true}) {
     String? problem;
     if (_provider.needsKey && _key.text.trim().isEmpty) {
-      problem = 'Cole a chave da API.';
+      problem = tr('Cole a chave da API.');
     }
     if (!RegExp(r'^https?://').hasMatch(_baseUrl.text.trim())) {
-      problem = 'Endereço inválido.';
+      problem = tr('Endereço inválido.');
     }
     if (needModel && _model.text.trim().isEmpty) {
-      problem = 'Escolha ou digite o modelo.';
+      problem = tr('Escolha ou digite o modelo.');
     }
     if (problem != null) {
       setState(() {
@@ -490,7 +490,7 @@ class _ModelsTabState extends State<_ModelsTab> {
     if (!_validate(needModel: false)) return;
     setState(() {
       _busy = true;
-      _message = 'Buscando modelos…';
+      _message = tr('Buscando modelos…');
       _error = false;
     });
     try {
@@ -498,8 +498,8 @@ class _ModelsTabState extends State<_ModelsTab> {
       setState(() {
         _found = list;
         _message = list.isEmpty
-            ? 'Nenhum modelo encontrado.'
-            : '${list.length} modelos encontrados. Clique em um.';
+            ? tr('Nenhum modelo encontrado.')
+            : tr('{0} modelos encontrados. Clique em um.', [list.length]);
         _error = list.isEmpty;
       });
     } catch (e) {
@@ -518,7 +518,7 @@ class _ModelsTabState extends State<_ModelsTab> {
     final cfg = _draft();
     setState(() {
       _busy = true;
-      _message = 'Conectando e testando…';
+      _message = tr('Conectando e testando…');
       _error = false;
     });
     try {
@@ -532,13 +532,12 @@ class _ModelsTabState extends State<_ModelsTab> {
       setState(() {
         _found = [];
         _message =
-            'Conectado em ${(sw.elapsedMilliseconds / 1000).toStringAsFixed(1)} s. '
-            'Resposta: "${reply.text.trim()}"';
+            tr('Conectado em {0} s. Resposta: "{1}"', [(sw.elapsedMilliseconds / 1000).toStringAsFixed(1), reply.text.trim()]);
         _error = false;
       });
     } catch (e) {
       setState(() {
-        _message = 'Não conectou: ${_errorText(e)}';
+        _message = tr('Não conectou: {0}', [_errorText(e)]);
         _error = true;
       });
     } finally {
@@ -573,13 +572,16 @@ class _ModelsTabState extends State<_ModelsTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Title(
-            'Modelos de IA',
-            'O cérebro da ${app.assistantName}. Conecte modelos na nuvem (Claude, GPT, Gemini, Grok) '
-                'ou que rodam no próprio computador (Ollama, LM Studio). O marcado é o que está em uso.'),
-        const _Section('Encontrados neste computador'),
+            tr('Modelos de IA'),
+            tr('O cérebro da {0}. Conecte modelos na nuvem (Claude, GPT, Gemini, Grok) ou que rodam no próprio computador (Ollama, LM Studio). O marcado é o que está em uso.', [app.assistantName])),
+        _Section(tr('Papel da assistente')),
+        const _RoleBox(),
+        _Section(tr('Este computador')),
+        const _HardwareBox(),
+        _Section(tr('Encontrados neste computador')),
         _discoveredBox(app, p),
         if (app.models.isNotEmpty) ...[
-          const _Section('Conectados'),
+          _Section(tr('Conectados')),
           _Box(
             child: Column(
               children: [
@@ -593,14 +595,14 @@ class _ModelsTabState extends State<_ModelsTab> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (_testing.contains(m.id))
-                            StatusPill('testando…',
+                            StatusPill(tr('testando…'),
                                 tone: PillTone.neutral, palette: p)
                           else
                             StatusPill(
                               switch (m.lastOk) {
                                 true => 'ok',
                                 false => 'erro',
-                                null => 'não testado'
+                                null => tr('não testado')
                               },
                               tone: switch (m.lastOk) {
                                 true => PillTone.ok,
@@ -610,7 +612,7 @@ class _ModelsTabState extends State<_ModelsTab> {
                               palette: p,
                             ),
                           IconButton(
-                            tooltip: 'Testar de novo',
+                            tooltip: tr('Testar de novo'),
                             onPressed: _testing.contains(m.id)
                                 ? null
                                 : () => _retest(m),
@@ -618,7 +620,7 @@ class _ModelsTabState extends State<_ModelsTab> {
                                 color: p.mutedText, size: 20),
                           ),
                           IconButton(
-                            tooltip: 'Remover',
+                            tooltip: tr('Remover'),
                             onPressed: () => app.removeModel(m.id),
                             icon: Icon(Icons.delete_outline_rounded,
                                 color: p.mutedText, size: 20),
@@ -629,7 +631,7 @@ class _ModelsTabState extends State<_ModelsTab> {
             ),
           ),
         ],
-        const _Section('Adicionar modelo'),
+        _Section(tr('Adicionar modelo')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -647,8 +649,8 @@ class _ModelsTabState extends State<_ModelsTab> {
               TextField(
                 controller: _name,
                 style: TextStyle(color: p.text),
-                decoration: _input(p, 'Nome (opcional)',
-                    hint: 'Ex.: Claude principal, Llama local'),
+                decoration: _input(p, tr('Nome (opcional)'),
+                    hint: tr('Ex.: Claude principal, Llama local')),
               ),
               const SizedBox(height: 10),
               if (_provider.needsKey ||
@@ -660,8 +662,8 @@ class _ModelsTabState extends State<_ModelsTab> {
                   decoration: _input(
                       p,
                       _provider.needsKey
-                          ? 'Chave da API'
-                          : 'Chave da API (só se o serviço pedir)'),
+                          ? tr('Chave da API')
+                          : tr('Chave da API (só se o serviço pedir)')),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -669,7 +671,7 @@ class _ModelsTabState extends State<_ModelsTab> {
                 TextField(
                   controller: _baseUrl,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Endereço do servidor'),
+                  decoration: _input(p, tr('Endereço do servidor')),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -679,8 +681,8 @@ class _ModelsTabState extends State<_ModelsTab> {
                     child: TextField(
                       controller: _model,
                       style: TextStyle(color: p.text),
-                      decoration: _input(p, 'Modelo',
-                          hint: 'Escolha em "Buscar modelos"'),
+                      decoration: _input(p, tr('Modelo'),
+                          hint: tr('Escolha em "Buscar modelos"')),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -689,7 +691,7 @@ class _ModelsTabState extends State<_ModelsTab> {
                     style: OutlinedButton.styleFrom(
                         side: BorderSide(color: p.border)),
                     child:
-                        Text('Buscar modelos', style: TextStyle(color: p.text)),
+                        Text(tr('Buscar modelos'), style: TextStyle(color: p.text)),
                   ),
                 ],
               ),
@@ -701,7 +703,7 @@ class _ModelsTabState extends State<_ModelsTab> {
                 child: FilledButton(
                   style: _primary(p),
                   onPressed: _busy ? null : _add,
-                  child: const Text('Testar e conectar'),
+                  child: Text(tr('Testar e conectar')),
                 ),
               ),
               _resultText(_message, _error),
@@ -778,17 +780,17 @@ class _VoicesTabState extends State<_VoicesTab> {
   bool _validate() {
     String? problem;
     if (_provider.needsKey && _key.text.trim().isEmpty) {
-      problem = 'Cole a chave da API.';
+      problem = tr('Cole a chave da API.');
     }
     if (_provider == VoiceProvider.azure && _region.text.trim().isEmpty) {
-      problem = 'Informe a região do Azure.';
+      problem = tr('Informe a região do Azure.');
     }
     if (_provider == VoiceProvider.piper &&
         (_piperExe.text.trim().isEmpty || _piperModel.text.trim().isEmpty)) {
-      problem = 'Informe o caminho do piper e da voz .onnx.';
+      problem = tr('Informe o caminho do piper e da voz .onnx.');
     }
     if (_provider == VoiceProvider.elevenlabs && _voice.text.trim().isEmpty) {
-      problem = 'Escolha uma voz em "Buscar vozes".';
+      problem = tr('Escolha uma voz em "Buscar vozes".');
     }
     if (problem != null) {
       setState(() {
@@ -802,14 +804,14 @@ class _VoicesTabState extends State<_VoicesTab> {
   Future<void> _list() async {
     if (_provider.needsKey && _key.text.trim().isEmpty) {
       setState(() {
-        _message = 'Cole a chave da API.';
+        _message = tr('Cole a chave da API.');
         _error = true;
       });
       return;
     }
     setState(() {
       _busy = true;
-      _message = 'Buscando vozes…';
+      _message = tr('Buscando vozes…');
       _error = false;
     });
     try {
@@ -817,8 +819,8 @@ class _VoicesTabState extends State<_VoicesTab> {
       setState(() {
         _found = list;
         _message = list.isEmpty
-            ? 'Nenhuma voz encontrada.'
-            : '${list.length} vozes. Clique em uma.';
+            ? tr('Nenhuma voz encontrada.')
+            : tr('{0} vozes. Clique em uma.', [list.length]);
         _error = list.isEmpty;
       });
     } catch (e) {
@@ -832,18 +834,18 @@ class _VoicesTabState extends State<_VoicesTab> {
   }
 
   String _sample() =>
-      'Olá, eu sou a ${AppScope.read(context).assistantName}, da Tech Lab.';
+      tr('Olá, eu sou a {0}, da Tech Lab.', [AppScope.read(context).assistantName]);
 
   Future<void> _listen(VoiceConfig cfg) async {
     setState(() {
       _busy = true;
-      _message = 'Falando…';
+      _message = tr('Falando…');
       _error = false;
     });
     try {
       await VoiceEngine(cfg).speak(_sample());
       setState(() {
-        _message = 'Voz funcionando.';
+        _message = tr('Voz funcionando.');
         _error = false;
       });
     } catch (e) {
@@ -865,7 +867,7 @@ class _VoicesTabState extends State<_VoicesTab> {
     }
     setState(() {
       _found = [];
-      _message = 'Voz adicionada.';
+      _message = tr('Voz adicionada.');
       _error = false;
     });
   }
@@ -878,13 +880,12 @@ class _VoicesTabState extends State<_VoicesTab> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _Title(
-            'Vozes',
-            'Como a ${app.assistantName} fala. Use vozes locais (do Windows ou baixadas com o Piper), '
-                'que funcionam sem internet, ou vozes da nuvem. A marcada é a que está em uso.'),
-        const _Section('Vozes neurais locais'),
+            tr('Vozes'),
+            tr('Como a {0} fala. Use vozes locais (do Windows ou baixadas com o Piper), que funcionam sem internet, ou vozes da nuvem. A marcada é a que está em uso.', [app.assistantName])),
+        _Section(tr('Vozes neurais locais')),
         const _NeuralVoicesBox(),
         if (app.voices.isNotEmpty) ...[
-          const _Section('Instaladas'),
+          _Section(tr('Instaladas')),
           _Box(
             child: Column(
               children: [
@@ -899,13 +900,13 @@ class _VoicesTabState extends State<_VoicesTab> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            tooltip: 'Ouvir',
+                            tooltip: tr('Ouvir'),
                             onPressed: _busy ? null : () => _listen(v),
                             icon: Icon(Icons.play_circle_outline_rounded,
                                 color: p.accent, size: 20),
                           ),
                           IconButton(
-                            tooltip: 'Remover',
+                            tooltip: tr('Remover'),
                             onPressed: () => app.removeVoice(v.id),
                             icon: Icon(Icons.delete_outline_rounded,
                                 color: p.mutedText, size: 20),
@@ -916,7 +917,7 @@ class _VoicesTabState extends State<_VoicesTab> {
             ),
           ),
         ],
-        const _Section('Adicionar voz'),
+        _Section(tr('Adicionar voz')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -934,8 +935,8 @@ class _VoicesTabState extends State<_VoicesTab> {
               TextField(
                 controller: _name,
                 style: TextStyle(color: p.text),
-                decoration: _input(p, 'Nome (opcional)',
-                    hint: 'Ex.: Francisca, Voz local'),
+                decoration: _input(p, tr('Nome (opcional)'),
+                    hint: tr('Ex.: Francisca, Voz local')),
               ),
               const SizedBox(height: 10),
               if (_provider.needsKey) ...[
@@ -943,7 +944,7 @@ class _VoicesTabState extends State<_VoicesTab> {
                   controller: _key,
                   obscureText: true,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Chave da API'),
+                  decoration: _input(p, tr('Chave da API')),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -952,7 +953,7 @@ class _VoicesTabState extends State<_VoicesTab> {
                   controller: _region,
                   style: TextStyle(color: p.text),
                   decoration:
-                      _input(p, 'Região', hint: 'brazilsouth, westeurope…'),
+                      _input(p, tr('Região'), hint: tr('brazilsouth, westeurope…')),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -960,7 +961,7 @@ class _VoicesTabState extends State<_VoicesTab> {
                 TextField(
                   controller: _model,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Modelo de voz'),
+                  decoration: _input(p, tr('Modelo de voz')),
                 ),
                 const SizedBox(height: 10),
               ],
@@ -968,14 +969,14 @@ class _VoicesTabState extends State<_VoicesTab> {
                 TextField(
                   controller: _piperExe,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Caminho do piper.exe',
+                  decoration: _input(p, tr('Caminho do piper.exe'),
                       hint: r'C:\piper\piper.exe'),
                 ),
                 const SizedBox(height: 10),
                 TextField(
                   controller: _piperModel,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Caminho da voz .onnx',
+                  decoration: _input(p, tr('Caminho da voz .onnx'),
                       hint: r'C:\piper\pt_BR-faber-medium.onnx'),
                 ),
                 const SizedBox(height: 10),
@@ -986,9 +987,9 @@ class _VoicesTabState extends State<_VoicesTab> {
                       child: TextField(
                         controller: _voice,
                         style: TextStyle(color: p.text),
-                        decoration: _input(p, 'Voz',
+                        decoration: _input(p, tr('Voz'),
                             hint: _provider == VoiceProvider.system
-                                ? 'Vazio = voz padrão do Windows'
+                                ? tr('Vazio = voz padrão do Windows')
                                 : null),
                       ),
                     ),
@@ -998,7 +999,7 @@ class _VoicesTabState extends State<_VoicesTab> {
                         onPressed: _busy ? null : _list,
                         style: OutlinedButton.styleFrom(
                             side: BorderSide(color: p.border)),
-                        child: Text('Buscar vozes',
+                        child: Text(tr('Buscar vozes'),
                             style: TextStyle(color: p.text)),
                       ),
                     ],
@@ -1016,7 +1017,7 @@ class _VoicesTabState extends State<_VoicesTab> {
                         : () => _validate() ? _listen(_draft()) : null,
                     icon: Icon(Icons.volume_up_rounded,
                         size: 18, color: p.accent),
-                    label: Text('Ouvir teste', style: TextStyle(color: p.text)),
+                    label: Text(tr('Ouvir teste'), style: TextStyle(color: p.text)),
                     style: OutlinedButton.styleFrom(
                         side: BorderSide(color: p.border)),
                   ),
@@ -1024,7 +1025,7 @@ class _VoicesTabState extends State<_VoicesTab> {
                   FilledButton(
                     style: _primary(p),
                     onPressed: _busy ? null : _add,
-                    child: const Text('Adicionar voz'),
+                    child: Text(tr('Adicionar voz')),
                   ),
                 ],
               ),
@@ -1033,9 +1034,9 @@ class _VoicesTabState extends State<_VoicesTab> {
             ],
           ),
         ),
-        const _Section('Reconhecimento de fala (microfone)'),
+        _Section(tr('Reconhecimento de fala (microfone)')),
         const _SttBox(),
-        const _Section('Acordar a assistente'),
+        _Section(tr('Acordar a assistente')),
         const _WakeBox(),
       ],
     );
@@ -1097,8 +1098,8 @@ class _SttBoxState extends State<_SttBox> {
     final engine = SttEngine.resolve(_c, app.models);
     _show(
       engine == null
-          ? 'Salvo, mas ainda não há como transcrever: falta chave ou caminho.'
-          : 'Salvo. Em uso: ${engine.description}.',
+          ? tr('Salvo, mas ainda não há como transcrever: falta chave ou caminho.')
+          : tr('Salvo. Em uso: {0}.', [engine.description]),
       error: engine == null,
     );
   }
@@ -1108,20 +1109,20 @@ class _SttBoxState extends State<_SttBox> {
     final app = AppScope.read(context);
     final engine = SttEngine.resolve(_read(), app.models);
     if (engine == null) {
-      _show('Escolha e configure um motor primeiro.', error: true);
+      _show(tr('Escolha e configure um motor primeiro.'), error: true);
       return;
     }
     if (app.voice.listening) app.voice.stop();
     if (engine.listensDirectly) {
       setState(() => _testing = true);
-      _show('Fale uma frase agora…');
+      _show(tr('Fale uma frase agora…'));
       try {
         final text =
             await WindowsDictation.listenOnce(language: engine.language);
         _show(
             text.isEmpty
-                ? 'Não ouvi nada. Confira o microfone.'
-                : 'Entendi: "$text"',
+                ? tr('Não ouvi nada. Confira o microfone.')
+                : tr('Entendi: "{0}"', [text]),
             error: text.isEmpty);
       } catch (e) {
         _show(e is StateError ? e.message : '$e', error: true);
@@ -1144,26 +1145,26 @@ class _SttBoxState extends State<_SttBox> {
     } catch (e) {
       rec.dispose();
       _show(
-          'Não consegui abrir o microfone: ${e is StateError ? e.message : e}',
+          tr('Não consegui abrir o microfone: {0}', [e is StateError ? e.message : e]),
           error: true);
       return;
     }
     setState(() => _testing = true);
-    _show('Fale uma frase agora…');
+    _show(tr('Fale uma frase agora…'));
     try {
       final wav = await done.future
           .timeout(const Duration(seconds: 10), onTimeout: () => null);
       rec.dispose();
       if (wav == null) {
-        _show('Não ouvi nada. Confira o microfone e o volume.', error: true);
+        _show(tr('Não ouvi nada. Confira o microfone e o volume.'), error: true);
         return;
       }
-      _show('Transcrevendo…');
+      _show(tr('Transcrevendo…'));
       final text = VoiceLoop.cleanTranscript(await engine.transcribe(wav));
       _show(
           text.isEmpty
-              ? 'Ouvi um som, mas não entendi palavras.'
-              : 'Entendi: "$text"',
+              ? tr('Ouvi um som, mas não entendi palavras.')
+              : tr('Entendi: "{0}"', [text]),
           error: text.isEmpty);
     } catch (e) {
       _show(e is HttpFailure ? e.message : '$e', error: true);
@@ -1182,9 +1183,9 @@ class _SttBoxState extends State<_SttBox> {
       _exe.text = exe;
       _bin.text = model;
       app.setStt(_c);
-      _show('Transcrição local instalada. O microfone já pode ser usado.');
+      _show(tr('Transcrição local instalada. O microfone já pode ser usado.'));
     } catch (_) {
-      _show(app.whisper.error ?? 'Falha na instalação.', error: true);
+      _show(app.whisper.error ?? tr('Falha na instalação.'), error: true);
     }
   }
 
@@ -1216,26 +1217,24 @@ class _SttBoxState extends State<_SttBox> {
                 Expanded(
                   child: Text(
                     inUse
-                        ? 'Transcrição local em uso: funciona sem internet e sua voz não sai do computador.'
+                        ? tr('Transcrição local em uso: funciona sem internet e sua voz não sai do computador.')
                         : installed
-                            ? 'A transcrição local está instalada, mas não está em uso. Ela é a mais '
-                                'confiável neste computador.'
-                            : 'Recomendado: transcrição local (whisper.cpp). Funciona sem internet, '
-                                'sem chave, e sua voz não sai do computador.',
+                            ? tr('A transcrição local está instalada, mas não está em uso. Ela é a mais confiável neste computador.')
+                            : tr('Recomendado: transcrição local (whisper.cpp). Funciona sem internet, sem chave, e sua voz não sai do computador.'),
                     style: TextStyle(color: p.text, fontSize: 12, height: 1.4),
                   ),
                 ),
                 if (inUse)
-                  StatusPill('em uso', tone: PillTone.ok, palette: p)
+                  StatusPill(tr('em uso'), tone: PillTone.ok, palette: p)
                 else if (installed)
                   FilledButton(
                     style: _primary(p),
                     onPressed: () {
                       _c = _read().copyWith(provider: SttProvider.whisperLocal);
                       app.setStt(_c);
-                      _show('Agora o microfone usa a transcrição local.');
+                      _show(tr('Agora o microfone usa a transcrição local.'));
                     },
-                    child: const Text('Usar a transcrição local'),
+                    child: Text(tr('Usar a transcrição local')),
                   ),
               ],
             ),
@@ -1258,7 +1257,7 @@ class _SttBoxState extends State<_SttBox> {
                     style: _primary(p),
                     onPressed: w.busy ? null : () => _installLocal(app),
                     icon: const Icon(Icons.download_rounded, size: 18),
-                    label: Text(w.busy ? 'Instalando…' : 'Instalar'),
+                    label: Text(w.busy ? tr('Instalando…') : tr('Instalar')),
                   ),
                 ],
               ),
@@ -1307,8 +1306,8 @@ class _SttBoxState extends State<_SttBox> {
               Expanded(
                 child: Text(
                   engine == null
-                      ? 'Nenhum motor disponível ainda. Configure um abaixo para usar o microfone.'
-                      : 'Em uso: ${engine.description}',
+                      ? tr('Nenhum motor disponível ainda. Configure um abaixo para usar o microfone.')
+                      : tr('Em uso: {0}', [engine.description]),
                   style: TextStyle(color: p.text, fontSize: 13),
                 ),
               ),
@@ -1342,7 +1341,7 @@ class _SttBoxState extends State<_SttBox> {
                         openUrl(WindowsDictation.privacySettingsUrl),
                     style: OutlinedButton.styleFrom(
                         side: BorderSide(color: p.border)),
-                    child: Text('Abrir no Windows',
+                    child: Text(tr('Abrir no Windows'),
                         style: TextStyle(color: p.text)),
                   ),
                 ],
@@ -1373,8 +1372,8 @@ class _SttBoxState extends State<_SttBox> {
               decoration: _input(
                   p,
                   _c.provider == SttProvider.openaiCompatible
-                      ? 'Chave (só se o servidor pedir)'
-                      : 'Chave da API (vazio = a do modelo conectado ou da variável)'),
+                      ? tr('Chave (só se o servidor pedir)')
+                      : tr('Chave da API (vazio = a do modelo conectado ou da variável)')),
             ),
             const SizedBox(height: 10),
           ],
@@ -1383,7 +1382,7 @@ class _SttBoxState extends State<_SttBox> {
               controller: _baseUrl,
               style: TextStyle(color: p.text),
               decoration:
-                  _input(p, 'Endereço', hint: 'http://localhost:8000/v1'),
+                  _input(p, tr('Endereço'), hint: 'http://localhost:8000/v1'),
             ),
             const SizedBox(height: 10),
           ],
@@ -1391,7 +1390,7 @@ class _SttBoxState extends State<_SttBox> {
             TextField(
               controller: _model,
               style: TextStyle(color: p.text),
-              decoration: _input(p, 'Modelo (opcional)',
+              decoration: _input(p, tr('Modelo (opcional)'),
                   hint: _c.provider == SttProvider.groq
                       ? 'whisper-large-v3-turbo'
                       : 'whisper-1'),
@@ -1402,14 +1401,14 @@ class _SttBoxState extends State<_SttBox> {
             TextField(
               controller: _exe,
               style: TextStyle(color: p.text),
-              decoration: _input(p, 'whisper.cpp: caminho do whisper-cli.exe',
+              decoration: _input(p, tr('whisper.cpp: caminho do whisper-cli.exe'),
                   hint: 'C:\\whisper\\whisper-cli.exe'),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: _bin,
               style: TextStyle(color: p.text),
-              decoration: _input(p, 'whisper.cpp: caminho do modelo .bin',
+              decoration: _input(p, tr('whisper.cpp: caminho do modelo .bin'),
                   hint: 'C:\\whisper\\ggml-small.bin'),
             ),
             const SizedBox(height: 10),
@@ -1421,14 +1420,14 @@ class _SttBoxState extends State<_SttBox> {
                 child: TextField(
                   controller: _lang,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Idioma', hint: 'pt'),
+                  decoration: _input(p, tr('Idioma'), hint: 'pt'),
                 ),
               ),
               const Spacer(),
               OutlinedButton.icon(
                 onPressed: _testing ? null : _test,
                 icon: Icon(Icons.mic_none_rounded, size: 18, color: p.accent),
-                label: Text(_testing ? 'Ouvindo…' : 'Testar microfone',
+                label: Text(_testing ? tr('Ouvindo…') : tr('Testar microfone'),
                     style: TextStyle(color: p.text)),
                 style:
                     OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
@@ -1437,7 +1436,7 @@ class _SttBoxState extends State<_SttBox> {
               FilledButton(
                   style: _primary(p),
                   onPressed: _save,
-                  child: const Text('Salvar')),
+                  child: Text(tr('Salvar'))),
             ],
           ),
           _resultText(_message, _error),
@@ -1466,9 +1465,7 @@ class _WakeBox extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Com uma destas opções ligada, o microfone fica em espera. Ao acordar, toca um sinal e a '
-              '${app.assistantName} ouve o seu pedido. Palmas e estalos são reconhecidos no próprio '
-              'computador; nada é gravado nem enviado.',
+              tr('Com uma destas opções ligada, o microfone fica em espera. Ao acordar, toca um sinal e a {0} ouve o seu pedido. Palmas e estalos são reconhecidos no próprio computador; nada é gravado nem enviado.', [app.assistantName]),
               style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 8),
@@ -1476,28 +1473,28 @@ class _WakeBox extends StatelessWidget {
               p,
               '"Ei, ${app.assistantName}"',
               hasLocal
-                  ? 'Diga o nome dela para acordar, ou já faça o pedido: "Ei, ${app.assistantName}, como está o servidor?".'
-                  : 'Precisa da transcrição local (whisper.cpp) instalada acima.',
+                  ? tr('Diga o nome dela para acordar, ou já faça o pedido: "Ei, {0}, como está o servidor?".', [app.assistantName])
+                  : tr('Precisa da transcrição local (whisper.cpp) instalada acima.'),
               app.wakeWord && hasLocal,
               hasLocal ? (v) => app.setWake(word: v) : (_) {},
             ),
             _switchRow(
                 p,
-                'Duas palmas',
-                'Bata palmas duas vezes, com um intervalo curto.',
+                tr('Duas palmas'),
+                tr('Bata palmas duas vezes, com um intervalo curto.'),
                 app.wakeClaps,
                 (v) => app.setWake(claps: v)),
             _switchRow(
                 p,
-                'Dois estalos de dedo',
-                'Estale os dedos duas vezes seguidas.',
+                tr('Dois estalos de dedo'),
+                tr('Estale os dedos duas vezes seguidas.'),
                 app.wakeSnaps,
                 (v) => app.setWake(snaps: v)),
             if (app.wakeClaps || app.wakeSnaps) ...[
               const SizedBox(height: 6),
               Row(
                 children: [
-                  Text('Sensibilidade',
+                  Text(tr('Sensibilidade'),
                       style: TextStyle(color: p.text, fontSize: 13)),
                   Expanded(
                     child: Slider(
@@ -1510,7 +1507,7 @@ class _WakeBox extends StatelessWidget {
                       app.wakeSensitivity < 0.34
                           ? 'baixa'
                           : app.wakeSensitivity < 0.67
-                              ? 'média'
+                              ? tr('média')
                               : 'alta',
                       style: TextStyle(color: p.mutedText, fontSize: 12)),
                 ],
@@ -1521,7 +1518,7 @@ class _WakeBox extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                    'O modo de espera não está rodando (o microfone pode estar ocupado).',
+                    tr('O modo de espera não está rodando (o microfone pode estar ocupado).'),
                     style: const TextStyle(
                         color: StephaniePalette.warn, fontSize: 12)),
               ),
@@ -1556,10 +1553,8 @@ class _CalibrationLine extends StatelessWidget {
             Expanded(
               child: Text(
                 e == null
-                    ? 'Calibrar: bata uma palma ou estale os dedos perto do microfone e veja aqui o que foi detectado.'
-                    : 'Último som: ${e.kind == TransientKind.clap ? 'PALMA' : 'ESTALO'} · '
-                        'volume ${(e.level / 327.67).round()}% · agudos ${e.brightness.toStringAsFixed(2)}'
-                        '${e.kind == TransientKind.clap && !app.wakeClaps || e.kind == TransientKind.snap && !app.wakeSnaps ? ' (tipo desligado)' : ''}',
+                    ? tr('Calibrar: bata uma palma ou estale os dedos perto do microfone e veja aqui o que foi detectado.')
+                    : tr('Último som: {0} · volume {1}% · agudos {2}{3}', [e.kind == TransientKind.clap ? 'PALMA' : 'ESTALO', (e.level / 327.67).round(), e.brightness.toStringAsFixed(2), e.kind == TransientKind.clap && !app.wakeClaps || e.kind == TransientKind.snap && !app.wakeSnaps ? ' (tipo desligado)' : '']),
                 style: TextStyle(color: p.text, fontSize: 12, height: 1.4),
               ),
             ),

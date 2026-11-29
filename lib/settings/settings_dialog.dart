@@ -17,6 +17,10 @@ import '../services/calendar_ics.dart';
 import '../services/server_probe.dart';
 import '../services/updates.dart';
 import '../system/desktop_shell.dart';
+import '../system/hardware.dart';
+import '../system/migration.dart';
+import '../i18n/flags.dart';
+import '../widgets/hex_color_picker.dart';
 import '../system/secret_store.dart';
 import '../system/system_monitor.dart';
 import '../theme.dart';
@@ -29,6 +33,7 @@ import '../voice/voices.dart';
 import '../voice/whisper_installer.dart';
 import '../voice/windows_dictation.dart';
 import '../widgets/panels.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 part 'ai_tabs.dart';
 part 'store_tab.dart';
@@ -56,22 +61,22 @@ enum SettingsTab {
 
 extension on SettingsTab {
   String get label => switch (this) {
-        SettingsTab.geral => 'Geral',
-        SettingsTab.modelos => 'Modelos de IA',
-        SettingsTab.loja => 'Baixar modelos',
-        SettingsTab.vozes => 'Vozes',
-        SettingsTab.agendas => 'Agendas',
-        SettingsTab.servidores => 'Servidores',
-        SettingsTab.sites => 'Sites',
-        SettingsTab.email => 'E-mail',
-        SettingsTab.clientes => 'Clientes',
-        SettingsTab.conhecimento => 'Conhecimento',
-        SettingsTab.memoria => 'Memória',
-        SettingsTab.rotinas => 'Rotinas',
-        SettingsTab.registro => 'Registro de ações',
-        SettingsTab.servicos => 'Serviços',
-        SettingsTab.cards => 'Cards',
-        SettingsTab.versao => 'Versão',
+        SettingsTab.geral => tr('Geral'),
+        SettingsTab.modelos => tr('Modelos de IA'),
+        SettingsTab.loja => tr('Baixar modelos'),
+        SettingsTab.vozes => tr('Vozes'),
+        SettingsTab.agendas => tr('Agendas'),
+        SettingsTab.servidores => tr('Servidores'),
+        SettingsTab.sites => tr('Sites'),
+        SettingsTab.email => tr('E-mail'),
+        SettingsTab.clientes => tr('Clientes'),
+        SettingsTab.conhecimento => tr('Conhecimento'),
+        SettingsTab.memoria => tr('Memória'),
+        SettingsTab.rotinas => tr('Rotinas'),
+        SettingsTab.registro => tr('Registro de ações'),
+        SettingsTab.servicos => tr('Serviços'),
+        SettingsTab.cards => tr('Cards'),
+        SettingsTab.versao => tr('Versão'),
       };
 
   IconData get icon => switch (this) {
@@ -134,15 +139,15 @@ class _SettingsDialogState extends State<SettingsDialog> {
             // Menu lateral
             Container(
               width: 200,
-              padding: const EdgeInsets.fromLTRB(14, 22, 14, 14),
+              padding: EdgeInsets.fromLTRB(14, 22, 14, 14),
               decoration: BoxDecoration(
                   border: Border(right: BorderSide(color: p.border))),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.only(left: 10, bottom: 18),
-                    child: Text('Configurações',
+                    padding: EdgeInsets.only(left: 10, bottom: 18),
+                    child: Text(tr('Configurações'),
                         style: TextStyle(
                             color: p.text,
                             fontSize: 17,
@@ -153,7 +158,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                       children: [
                   for (final t in SettingsTab.values)
                     Padding(
-                      padding: const EdgeInsets.only(bottom: 4),
+                      padding: EdgeInsets.only(bottom: 4),
                       child: Material(
                         color: t == _tab
                             ? p.accent.withValues(alpha: 0.12)
@@ -163,14 +168,14 @@ class _SettingsDialogState extends State<SettingsDialog> {
                           borderRadius: BorderRadius.circular(12),
                           onTap: () => setState(() => _tab = t),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
+                            padding: EdgeInsets.symmetric(
                                 horizontal: 12, vertical: 10),
                             child: Row(
                               children: [
                                 Icon(t.icon,
                                     size: 18,
                                     color: t == _tab ? p.accent : p.mutedText),
-                                const SizedBox(width: 10),
+                                SizedBox(width: 10),
                                 Expanded(
                                   child: Text(t.label,
                                       overflow: TextOverflow.ellipsis,
@@ -190,7 +195,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   ),
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    child: Text('Fechar', style: TextStyle(color: p.mutedText)),
+                    child: Text(tr('Fechar'), style: TextStyle(color: p.mutedText)),
                   ),
                 ],
               ),
@@ -198,21 +203,21 @@ class _SettingsDialogState extends State<SettingsDialog> {
             // Conteúdo
             Expanded(
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(28, 26, 28, 28),
+                padding: EdgeInsets.fromLTRB(28, 26, 28, 28),
                 child: switch (_tab) {
-                  SettingsTab.geral => const _GeneralTab(),
-                  SettingsTab.modelos => const _ModelsTab(),
-                  SettingsTab.loja => const _StoreTab(),
-                  SettingsTab.vozes => const _VoicesTab(),
-                  SettingsTab.agendas => const _AgendasTab(),
-                  SettingsTab.servidores => const _ServersTab(),
-                  SettingsTab.sites => const _SitesTab(),
-                  SettingsTab.email => const _EmailTab(),
-                  SettingsTab.clientes => const _ClientsTab(),
-                  SettingsTab.conhecimento => const _KnowledgeTab(),
-                  SettingsTab.memoria => const _MemoryTab(),
-                  SettingsTab.rotinas => const _RoutinesTab(),
-                  SettingsTab.registro => const _LogTab(),
+                  SettingsTab.geral => _GeneralTab(),
+                  SettingsTab.modelos => _ModelsTab(),
+                  SettingsTab.loja => _StoreTab(),
+                  SettingsTab.vozes => _VoicesTab(),
+                  SettingsTab.agendas => _AgendasTab(),
+                  SettingsTab.servidores => _ServersTab(),
+                  SettingsTab.sites => _SitesTab(),
+                  SettingsTab.email => _EmailTab(),
+                  SettingsTab.clientes => _ClientsTab(),
+                  SettingsTab.conhecimento => _KnowledgeTab(),
+                  SettingsTab.memoria => _MemoryTab(),
+                  SettingsTab.rotinas => _RoutinesTab(),
+                  SettingsTab.registro => _LogTab(),
                   SettingsTab.servicos => const _ServicesTab(),
                   SettingsTab.cards => const _CardsTab(),
                   SettingsTab.versao => const _VersionTab(),
@@ -404,7 +409,7 @@ class _AgendasTabState extends State<_AgendasTab> {
     );
     setState(() {
       _busy = true;
-      _message = 'Testando o link…';
+      _message = tr('Testando o link…');
       _error = false;
     });
     try {
@@ -414,13 +419,13 @@ class _AgendasTabState extends State<_AgendasTab> {
       _name.clear();
       _url.clear();
       setState(() {
-        _message = 'Agenda conectada. ${events.length} compromisso(s) hoje.';
+        _message = tr('Agenda conectada. {0} compromisso(s) hoje.', [events.length]);
         _error = false;
       });
     } catch (e) {
       setState(() {
         _message =
-            'Não consegui ler essa agenda. Confira se o link é o endereço iCal (.ics) e se está acessível.';
+            tr('Não consegui ler essa agenda. Confira se o link é o endereço iCal (.ics) e se está acessível.');
         _error = true;
       });
     } finally {
@@ -435,12 +440,11 @@ class _AgendasTabState extends State<_AgendasTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title(
-            'Agendas',
-            'Conecte quantas agendas quiser. Os compromissos de hoje aparecem no card Agenda. '
-                'A conexão é só de leitura, pelo link iCal (.ics) de cada agenda.'),
+        _Title(
+            tr('Agendas'),
+            tr('Conecte quantas agendas quiser. Os compromissos de hoje aparecem no card Agenda. A conexão é só de leitura, pelo link iCal (.ics) de cada agenda.')),
         if (app.calendars.isNotEmpty) ...[
-          const _Section('Conectadas'),
+          _Section(tr('Conectadas')),
           _Box(
             child: Column(
               children: [
@@ -454,7 +458,7 @@ class _AgendasTabState extends State<_AgendasTab> {
                       title: c.name,
                       subtitle: c.provider.label,
                       trailing: IconButton(
-                        tooltip: 'Remover',
+                        tooltip: tr('Remover'),
                         onPressed: () => app.removeCalendar(c.id),
                         icon: Icon(Icons.delete_outline_rounded,
                             color: p.mutedText, size: 20),
@@ -463,7 +467,7 @@ class _AgendasTabState extends State<_AgendasTab> {
             ),
           ),
         ],
-        const _Section('Adicionar agenda'),
+        _Section(tr('Adicionar agenda')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -513,19 +517,19 @@ class _AgendasTabState extends State<_AgendasTab> {
                 controller: _name,
                 style: TextStyle(color: p.text),
                 decoration:
-                    _input(p, 'Nome', hint: 'Ex.: Trabalho, Pessoal, Equipe'),
+                    _input(p, tr('Nome'), hint: tr('Ex.: Trabalho, Pessoal, Equipe')),
               ),
               const SizedBox(height: 10),
               TextField(
                 controller: _url,
                 style: TextStyle(color: p.text),
                 decoration:
-                    _input(p, 'Link iCal (.ics)', hint: 'https://…/basic.ics'),
+                    _input(p, tr('Link iCal (.ics)'), hint: 'https://…/basic.ics'),
               ),
               const SizedBox(height: 12),
               Row(
                 children: [
-                  Text('Cor',
+                  Text(tr('Cor'),
                       style: TextStyle(color: p.mutedText, fontSize: 13)),
                   const SizedBox(width: 12),
                   for (final c in _colors)
@@ -551,7 +555,7 @@ class _AgendasTabState extends State<_AgendasTab> {
                   FilledButton(
                     style: _primary(p),
                     onPressed: _busy ? null : _add,
-                    child: const Text('Testar e conectar'),
+                    child: Text(tr('Testar e conectar')),
                   ),
                 ],
               ),
@@ -568,8 +572,7 @@ class _AgendasTabState extends State<_AgendasTab> {
         ),
         const SizedBox(height: 10),
         Text(
-          'Os links ficam salvos apenas neste computador. Trate-os como senha: '
-          'quem tiver o link consegue ver a agenda.',
+          tr('Os links ficam salvos apenas neste computador. Trate-os como senha: quem tiver o link consegue ver a agenda.'),
           style: TextStyle(color: p.mutedText, fontSize: 11),
         ),
       ],
@@ -669,15 +672,15 @@ class _ServersTabState extends State<_ServersTab> {
       final host = _host.text.trim(), user = _user.text.trim();
       final port = int.tryParse(_port.text.trim()) ?? 0;
       if (host.isEmpty || user.isEmpty) {
-        _show('Informe o endereço do servidor e o usuário.', true);
+        _show(tr('Informe o endereço do servidor e o usuário.'), true);
         return null;
       }
       if (port <= 0 || port > 65535) {
-        _show('Porta inválida.', true);
+        _show(tr('Porta inválida.'), true);
         return null;
       }
       if (_usePassword && _password.text.isEmpty) {
-        _show('Digite a senha do usuário.', true);
+        _show(tr('Digite a senha do usuário.'), true);
         return null;
       }
       return ServerConfig(
@@ -723,7 +726,7 @@ class _ServersTabState extends State<_ServersTab> {
       s.hostKey = editing.hostKey;
     }
     setState(() => _busy = true);
-    _show(s.isSsh ? 'Conectando por SSH…' : 'Testando…', false);
+    _show(s.isSsh ? tr('Conectando por SSH…') : tr('Testando…'), false);
     final st = await probeServer(s);
     if (!mounted) return;
     setState(() => _busy = false);
@@ -733,12 +736,12 @@ class _ServersTabState extends State<_ServersTab> {
       _show(
           switch (st.error) {
             'login recusado' =>
-              'Login recusado. Confira usuário, senha ou chave.',
+              tr('Login recusado. Confira usuário, senha ou chave.'),
             'porta SSH fechada' =>
-              'O servidor recusou a conexão na porta ${s.sshPort}. O SSH está ativo?',
+              tr('O servidor recusou a conexão na porta {0}. O SSH está ativo?', [s.sshPort]),
             'sem resposta' =>
-              'O servidor não respondeu. Confira o endereço e a rede.',
-            _ => 'Não conectou (${st.error ?? 'erro'}).',
+              tr('O servidor não respondeu. Confira o endereço e a rede.'),
+            _ => tr('Não conectou ({0}).', [st.error ?? 'erro']),
           },
           true);
       return;
@@ -759,13 +762,10 @@ class _ServersTabState extends State<_ServersTab> {
     final m = st.metrics;
     _show(
         s.isSsh
-            ? 'Conectado por SSH em ${st.latencyMs} ms'
-                '${m?['hostname'] != null ? ' · ${m!['hostname']}' : ''}'
-                '${st.os != null ? ' · ${st.os}' : ''}.'
+            ? tr('Conectado por SSH em {0} ms{1}{2}.', [st.latencyMs, m?['hostname'] != null ? ' · ${m!['hostname']}' : '', st.os != null ? ' · ${st.os}' : ''])
             : st.online
-                ? 'Servidor adicionado: no ar${st.latencyMs != null ? ' (${st.latencyMs} ms)' : ''}'
-                    '${m != null ? ', com métricas' : ''}.'
-                : 'Servidor adicionado, mas não respondeu agora (${st.error ?? 'erro'}). O card continua tentando.',
+                ? tr('Servidor adicionado: no ar{0}{1}.', [st.latencyMs != null ? ' (${st.latencyMs} ms)' : '', m != null ? ', com métricas' : ''])
+                : tr('Servidor adicionado, mas não respondeu agora ({0}). O card continua tentando.', [st.error ?? 'erro']),
         !st.online);
   }
 
@@ -778,30 +778,30 @@ class _ServersTabState extends State<_ServersTab> {
         leading: _activeMark(p, shown, () => app.selectServer(s.id)),
         title: s.name,
         subtitle: s.isSsh
-            ? 'SSH · ${s.address}${s.hostKey.isEmpty ? '' : ' · ${s.hostKey.split(' ').last}'}'
-            : s.url + (s.metricsUrl.isNotEmpty ? '  ·  métricas' : ''),
+            ? tr('SSH · {0}{1}', [s.address, s.hostKey.isEmpty ? '' : ' · ${s.hostKey.split(' ').last}'])
+            : s.url + (s.metricsUrl.isNotEmpty ? tr('  ·  métricas') : ''),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (testing)
-              StatusPill('conectando…', tone: PillTone.neutral, palette: p)
+              StatusPill(tr('conectando…'), tone: PillTone.neutral, palette: p)
             else if (st != null)
               st.online
                   ? StatusPill('no ar', tone: PillTone.ok, palette: p)
-                  : StatusPill(st.error ?? 'fora do ar',
+                  : StatusPill(st.error ?? tr('fora do ar'),
                       tone: PillTone.bad, palette: p),
             IconButton(
-              tooltip: 'Reconectar',
+              tooltip: tr('Reconectar'),
               onPressed: testing ? null : () => mon.check(s),
               icon: Icon(Icons.refresh_rounded, color: p.mutedText, size: 20),
             ),
             IconButton(
-              tooltip: 'Editar',
+              tooltip: tr('Editar'),
               onPressed: () => _edit(s),
               icon: Icon(Icons.edit_outlined, color: p.mutedText, size: 20),
             ),
             IconButton(
-              tooltip: 'Remover',
+              tooltip: tr('Remover'),
               onPressed: () {
                 if (_editing?.id == s.id) _cancelEdit();
                 app.removeServer(s.id);
@@ -821,13 +821,11 @@ class _ServersTabState extends State<_ServersTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title(
-            'Servidores',
-            'Qualquer pessoa pode acompanhar o próprio servidor: Raspberry Pi, VPS ou NAS. '
-                'Por SSH, a Stephanie entra no servidor e lê CPU, memória, disco, temperatura e '
-                'tempo ligado, sem instalar nada nele.'),
+        _Title(
+            tr('Servidores'),
+            tr('Qualquer pessoa pode acompanhar o próprio servidor: Raspberry Pi, VPS ou NAS. Por SSH, a Stephanie entra no servidor e lê CPU, memória, disco, temperatura e tempo ligado, sem instalar nada nele.')),
         if (app.servers.isNotEmpty) ...[
-          const _Section('Servidores salvos'),
+          _Section(tr('Servidores salvos')),
           ListenableBuilder(
             listenable: app.serverMonitor,
             builder: (context, _) => _Box(
@@ -841,14 +839,14 @@ class _ServersTabState extends State<_ServersTab> {
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 4),
             child: Text(
-              'O marcado é o que aparece no card. No card, toque no nome para trocar.',
+              tr('O marcado é o que aparece no card. No card, toque no nome para trocar.'),
               style: TextStyle(color: p.mutedText, fontSize: 11),
             ),
           ),
         ],
         _Section(_editing == null
-            ? 'Adicionar servidor'
-            : 'Editando: ${_editing!.name}'),
+            ? tr('Adicionar servidor')
+            : tr('Editando: {0}', [_editing!.name])),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -858,7 +856,7 @@ class _ServersTabState extends State<_ServersTab> {
                 values: ServerConnection.values,
                 selected: _mode,
                 label: (v) =>
-                    v == ServerConnection.ssh ? 'SSH (recomendado)' : 'HTTP',
+                    v == ServerConnection.ssh ? tr('SSH (recomendado)') : tr('HTTP'),
                 onSelected: (v) => setState(() {
                   _mode = v;
                   _message = null;
@@ -868,8 +866,8 @@ class _ServersTabState extends State<_ServersTab> {
               TextField(
                   controller: _name,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Nome (opcional)',
-                      hint: 'Ex.: Raspberry do escritório')),
+                  decoration: _input(p, tr('Nome (opcional)'),
+                      hint: tr('Ex.: Raspberry do escritório'))),
               const SizedBox(height: 10),
               if (ssh) ...[
                 Row(
@@ -878,8 +876,8 @@ class _ServersTabState extends State<_ServersTab> {
                       child: TextField(
                           controller: _host,
                           style: TextStyle(color: p.text),
-                          decoration: _input(p, 'Endereço',
-                              hint: '192.168.1.50 ou servidor.meudominio.com')),
+                          decoration: _input(p, tr('Endereço'),
+                              hint: tr('192.168.1.50 ou servidor.meudominio.com'))),
                     ),
                     const SizedBox(width: 10),
                     SizedBox(
@@ -887,7 +885,7 @@ class _ServersTabState extends State<_ServersTab> {
                       child: TextField(
                           controller: _port,
                           style: TextStyle(color: p.text),
-                          decoration: _input(p, 'Porta')),
+                          decoration: _input(p, tr('Porta'))),
                     ),
                   ],
                 ),
@@ -896,13 +894,13 @@ class _ServersTabState extends State<_ServersTab> {
                     controller: _user,
                     style: TextStyle(color: p.text),
                     decoration:
-                        _input(p, 'Usuário', hint: 'pi, ubuntu, root…')),
+                        _input(p, tr('Usuário'), hint: tr('pi, ubuntu, root…'))),
                 const SizedBox(height: 12),
                 _providerChips<bool>(
                   p: p,
                   values: const [false, true],
                   selected: _usePassword,
-                  label: (v) => v ? 'Senha' : 'Chave SSH',
+                  label: (v) => v ? tr('Senha') : tr('Chave SSH'),
                   onSelected: (v) => setState(() => _usePassword = v),
                 ),
                 const SizedBox(height: 10),
@@ -911,80 +909,80 @@ class _ServersTabState extends State<_ServersTab> {
                       controller: _password,
                       obscureText: true,
                       style: TextStyle(color: p.text),
-                      decoration: _input(p, 'Senha'))
+                      decoration: _input(p, tr('Senha')))
                 else ...[
                   TextField(
                       controller: _keyPath,
                       style: TextStyle(color: p.text),
                       decoration: _input(
-                          p, 'Arquivo da chave privada (opcional)',
+                          p, tr('Arquivo da chave privada (opcional)'),
                           hint:
-                              'Vazio = usa a chave padrão em .ssh (id_ed25519, id_rsa…)')),
-                  const SizedBox(height: 10),
+                              tr('Vazio = usa a chave padrão em .ssh (id_ed25519, id_rsa…)'))),
+                  SizedBox(height: 10),
                   TextField(
                       controller: _passphrase,
                       obscureText: true,
                       style: TextStyle(color: p.text),
                       decoration:
-                          _input(p, 'Senha da chave (só se ela tiver)')),
+                          _input(p, tr('Senha da chave (só se ela tiver)'))),
                 ],
-                const SizedBox(height: 14),
-                Text('Ações rápidas (opcional)',
+                SizedBox(height: 14),
+                Text(tr('Ações rápidas (opcional)'),
                     style: TextStyle(
                         color: p.mutedText,
                         fontSize: 12,
                         fontWeight: FontWeight.w600)),
-                const SizedBox(height: 8),
+                SizedBox(height: 8),
                 TextField(
                     controller: _publish,
                     style: TextStyle(color: p.text, fontFamily: 'Consolas'),
-                    decoration: _input(p, 'Comando para "Publicar site"',
-                        hint: 'cd /var/www/meusite && git pull')),
-                const SizedBox(height: 10),
+                    decoration: _input(p, tr('Comando para "Publicar site"'),
+                        hint: tr('cd /var/www/meusite && git pull'))),
+                SizedBox(height: 10),
                 TextField(
                     controller: _backup,
                     style: TextStyle(color: p.text, fontFamily: 'Consolas'),
-                    decoration: _input(p, 'Comando para "Fazer backup"',
+                    decoration: _input(p, tr('Comando para "Fazer backup"'),
                         hint: '/home/pi/backup.sh')),
               ] else ...[
                 TextField(
                     controller: _url,
                     style: TextStyle(color: p.text),
-                    decoration: _input(p, 'Endereço',
+                    decoration: _input(p, tr('Endereço'),
                         hint: 'https://meusite.com ou http://192.168.1.50')),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 TextField(
                     controller: _metrics,
                     style: TextStyle(color: p.text),
-                    decoration: _input(p, 'Métricas (opcional)',
+                    decoration: _input(p, tr('Métricas (opcional)'),
                         hint: 'http://192.168.1.50:8787/metrics')),
-                const SizedBox(height: 10),
+                SizedBox(height: 10),
                 TextField(
                     controller: _token,
                     obscureText: true,
                     style: TextStyle(color: p.text),
-                    decoration: _input(p, 'Token das métricas (opcional)')),
+                    decoration: _input(p, tr('Token das métricas (opcional)'))),
               ],
-              const SizedBox(height: 12),
+              SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   if (_editing != null) ...[
                     TextButton(
                       onPressed: _busy ? null : _cancelEdit,
-                      child: Text('Cancelar edição',
+                      child: Text(tr('Cancelar edição'),
                           style: TextStyle(color: p.mutedText)),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8),
                   ],
                   FilledButton(
                     style: _primary(p),
                     onPressed: _busy ? null : _add,
                     child: Text(_editing != null
-                        ? 'Testar e salvar'
+                        ? tr('Testar e salvar')
                         : (ssh
-                            ? 'Conectar e adicionar'
-                            : 'Testar e adicionar')),
+                            ? tr('Conectar e adicionar')
+                            : tr('Testar e adicionar'))),
                   ),
                 ],
               ),
@@ -993,17 +991,12 @@ class _ServersTabState extends State<_ServersTab> {
             ],
           ),
         ),
-        const _Section('Como funciona'),
+        _Section(tr('Como funciona')),
         _Box(
           child: Text(
             ssh
-                ? 'Na primeira conexão, a Stephanie guarda a impressão digital da chave do servidor. '
-                    'Se ela mudar depois (servidor reinstalado ou alguém se passando por ele), a conexão '
-                    'é recusada. Remova e adicione de novo se a mudança for esperada. '
-                    'A Stephanie só lê informações do sistema (/proc, df); não altera nada no servidor.'
-                : 'Por HTTP, a Stephanie só sabe se o endereço responde. Para ter as métricas, rode no '
-                    'servidor o agente do repositório (agent/stephanie_agent.py) e informe o endereço '
-                    '/metrics dele. Por SSH isso não é necessário.',
+                ? tr('Na primeira conexão, a Stephanie guarda a impressão digital da chave do servidor. Se ela mudar depois (servidor reinstalado ou alguém se passando por ele), a conexão é recusada. Remova e adicione de novo se a mudança for esperada. A Stephanie só lê informações do sistema (/proc, df); não altera nada no servidor.')
+                : tr('Por HTTP, a Stephanie só sabe se o endereço responde. Para ter as métricas, rode no servidor o agente do repositório (agent/stephanie_agent.py) e informe o endereço /metrics dele. Por SSH isso não é necessário.'),
             style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.45),
           ),
         ),
@@ -1018,31 +1011,31 @@ class _ServersTabState extends State<_ServersTab> {
 class _ServicesTab extends StatelessWidget {
   const _ServicesTab();
 
-  static const _services = [
+  static List<(IconData, String, String)> get _services => [
     (
       Icons.code_rounded,
-      'GitHub',
-      'Repositórios, commits e pull requests. Conecta por login do GitHub (OAuth).'
+      tr('GitHub'),
+      tr('Repositórios, commits e pull requests. Conecta por login do GitHub (OAuth).')
     ),
     (
       Icons.mail_outline_rounded,
-      'E-mail',
-      'Gmail ou Outlook: resumo da caixa de entrada e rascunhos. Conecta por login da conta.'
+      tr('E-mail'),
+      tr('Gmail ou Outlook: resumo da caixa de entrada e rascunhos. Conecta por login da conta.')
     ),
     (
       Icons.chat_bubble_outline_rounded,
-      'WhatsApp',
-      'Mensagens de clientes. Conecta pela API oficial do WhatsApp Business.'
+      tr('WhatsApp'),
+      tr('Mensagens de clientes. Conecta pela API oficial do WhatsApp Business.')
     ),
     (
       Icons.photo_camera_outlined,
-      'Instagram',
-      'Posts, comentários e métricas. Conecta por conta profissional (Meta).'
+      tr('Instagram'),
+      tr('Posts, comentários e métricas. Conecta por conta profissional (Meta).')
     ),
     (
       Icons.webhook_rounded,
-      'Webhooks',
-      'Qualquer outro sistema: a Stephanie recebe e envia avisos por URL.'
+      tr('Webhooks'),
+      tr('Qualquer outro sistema: a Stephanie recebe e envia avisos por URL.')
     ),
   ];
 
@@ -1052,10 +1045,9 @@ class _ServicesTab extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title(
-            'Serviços',
-            'Outros serviços que a assistente vai poder usar. Modelos de IA, vozes, agendas e '
-                'servidores já funcionam nas abas próprias; os serviços abaixo entram nas próximas versões.'),
+        _Title(
+            tr('Serviços'),
+            tr('Outros serviços que a assistente vai poder usar. Modelos de IA, vozes, agendas e servidores já funcionam nas abas próprias; os serviços abaixo entram nas próximas versões.')),
         LayoutBuilder(builder: (context, box) {
           final w = (box.maxWidth - 12) / 2;
           return Wrap(
@@ -1079,7 +1071,7 @@ class _ServicesTab extends StatelessWidget {
                                         color: p.text,
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600))),
-                            StatusPill('em breve',
+                            StatusPill(tr('em breve'),
                                 tone: PillTone.neutral, palette: p),
                           ],
                         ),
@@ -1111,18 +1103,17 @@ class _CardsTab extends StatelessWidget {
     final p = app.palette;
     String where(CardKind k) {
       final l = app.left.indexOf(k), r = app.right.indexOf(k);
-      if (l >= 0) return 'Esquerda · posição ${l + 1}';
-      if (r >= 0) return 'Direita · posição ${r + 1}';
-      return 'Oculto';
+      if (l >= 0) return tr('Esquerda · posição {0}', [l + 1]);
+      if (r >= 0) return tr('Direita · posição {0}', [r + 1]);
+      return tr('Oculto');
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title(
-            'Cards',
-            'Arraste um card pelo título para trocá-lo de lugar, inclusive de um lado para o outro. '
-                'O × no canto do card o exclui da tela; aqui você o traz de volta.'),
+        _Title(
+            tr('Cards'),
+            tr('Arraste um card pelo título para trocá-lo de lugar, inclusive de um lado para o outro. O × no canto do card o exclui da tela; aqui você o traz de volta.')),
         _Box(
           child: Column(
             children: [
@@ -1136,11 +1127,11 @@ class _CardsTab extends StatelessWidget {
                     trailing: app.hidden.contains(k)
                         ? TextButton(
                             onPressed: () => app.showCard(k),
-                            child: Text('Mostrar',
+                            child: Text(tr('Mostrar'),
                                 style: TextStyle(color: p.accent)))
                         : TextButton(
                             onPressed: () => app.hideCard(k),
-                            child: Text('Excluir',
+                            child: Text(tr('Excluir'),
                                 style: TextStyle(color: p.mutedText)))),
             ],
           ),
@@ -1151,7 +1142,7 @@ class _CardsTab extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: app.resetLayout,
             icon: Icon(Icons.restart_alt_rounded, size: 18, color: p.accent),
-            label: Text('Restaurar disposição padrão',
+            label: Text(tr('Restaurar disposição padrão'),
                 style: TextStyle(color: p.text)),
             style: OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
           ),
@@ -1194,7 +1185,7 @@ class _VersionTabState extends State<_VersionTab> {
         setState(() {
           _installing = false;
           _installStatus =
-              e is StateError ? e.message : 'Falha na atualização: $e';
+              e is StateError ? e.message : tr('Falha na atualização: {0}', [e]);
         });
       }
     }
@@ -1219,8 +1210,8 @@ class _VersionTabState extends State<_VersionTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Versão',
-            'Qual versão está instalada, se existe uma mais nova e o que mudou em cada uma.'),
+        _Title(tr('Versão'),
+            tr('Qual versão está instalada, se existe uma mais nova e o que mudou em cada uma.')),
         _Box(
           // Em janela estreita os botões descem para a linha de baixo.
           child: Wrap(
@@ -1233,13 +1224,13 @@ class _VersionTabState extends State<_VersionTab> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Stephanie v$kAppVersion',
+                  Text(tr('Stephanie v{0}', [kAppVersion]),
                       style: TextStyle(
                           color: p.text,
                           fontSize: 18,
                           fontWeight: FontWeight.w600)),
                   const SizedBox(height: 4),
-                  Text('Licença Apache 2.0 · Tech Lab Development',
+                  Text(tr('Licença Apache 2.0 · Tech Lab Development'),
                       style: TextStyle(color: p.mutedText, fontSize: 12)),
                 ],
               ),
@@ -1251,14 +1242,14 @@ class _VersionTabState extends State<_VersionTab> {
                     onPressed: () => openUrl(repo),
                     style: OutlinedButton.styleFrom(
                         side: BorderSide(color: p.border)),
-                    child: Text('Abrir no GitHub',
+                    child: Text(tr('Abrir no GitHub'),
                         style: TextStyle(color: p.text)),
                   ),
                   FilledButton(
                     style: _primary(p),
                     onPressed: _checking ? null : _check,
                     child: Text(
-                        _checking ? 'Verificando…' : 'Verificar atualizações'),
+                        _checking ? tr('Verificando…') : tr('Verificar atualizações')),
                   ),
                 ],
               ),
@@ -1273,13 +1264,13 @@ class _VersionTabState extends State<_VersionTab> {
           else if (info.hasUpdate)
             Row(
               children: [
-                Text('Nova versão disponível: v${info.latest}',
+                Text(tr('Nova versão disponível: v{0}', [info.latest]),
                     style: const TextStyle(
                         color: StephaniePalette.ok, fontSize: 13)),
                 TextButton(
                   onPressed: info.url == null ? null : () => openUrl(info.url!),
                   child:
-                      Text('O que mudou', style: TextStyle(color: p.mutedText)),
+                      Text(tr('O que mudou'), style: TextStyle(color: p.mutedText)),
                 ),
                 if (info.canInstall)
                   FilledButton.icon(
@@ -1287,7 +1278,7 @@ class _VersionTabState extends State<_VersionTab> {
                     onPressed: _installing ? null : () => _install(info),
                     icon: const Icon(Icons.system_update_alt_rounded, size: 18),
                     label:
-                        Text(_installing ? 'Instalando…' : 'Baixar e instalar'),
+                        Text(_installing ? tr('Instalando…') : tr('Baixar e instalar')),
                   ),
               ],
             ),
@@ -1301,11 +1292,11 @@ class _VersionTabState extends State<_VersionTab> {
             Text(_installStatus!,
                 style: TextStyle(color: p.mutedText, fontSize: 12)),
           ] else if (info.error == null && !info.hasUpdate)
-            Text('Você está na versão mais recente.',
+            Text(tr('Você está na versão mais recente.'),
                 style:
                     const TextStyle(color: StephaniePalette.ok, fontSize: 12)),
         ],
-        const _Section('Histórico de versões'),
+        _Section(tr('Histórico de versões')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1335,7 +1326,7 @@ class _VersionTabState extends State<_VersionTab> {
             ],
           ),
         ),
-        const _Section('Onde ficam suas configurações'),
+        _Section(tr('Onde ficam suas configurações')),
         SelectableText(AppController.settingsFile.path,
             style: TextStyle(
                 color: p.mutedText, fontSize: 12, fontFamily: 'Consolas')),

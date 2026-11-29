@@ -53,21 +53,20 @@ class _StoreTabState extends State<_StoreTab> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: p.surface,
-        title: Text('Apagar $model?', style: TextStyle(color: p.text)),
+        title: Text(tr('Apagar {0}?', [model]), style: TextStyle(color: p.text)),
         content: Text(
-          'O modelo será removido do computador e liberará espaço. '
-          'Não dá para desfazer: para usar de novo, será preciso baixar outra vez.',
+          tr('O modelo será removido do computador e liberará espaço. Não dá para desfazer: para usar de novo, será preciso baixar outra vez.'),
           style: TextStyle(color: p.mutedText, height: 1.4),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text('Cancelar', style: TextStyle(color: p.mutedText))),
+              child: Text(tr('Cancelar'), style: TextStyle(color: p.mutedText))),
           FilledButton(
             style:
                 FilledButton.styleFrom(backgroundColor: StephaniePalette.bad),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Apagar'),
+            child: Text(tr('Apagar')),
           ),
         ],
       ),
@@ -91,12 +90,11 @@ class _StoreTabState extends State<_StoreTab> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _Title(
-                'Baixar modelos',
-                'Modelos de IA que rodam no próprio computador, sem internet e sem custo por uso. '
-                    'A ${app.assistantName} baixa pelo Ollama e já deixa o modelo conectado.'),
+                tr('Baixar modelos'),
+                tr('Modelos de IA que rodam no próprio computador, sem internet e sem custo por uso. A {0} baixa pelo Ollama e já deixa o modelo conectado.', [app.assistantName])),
             _ollamaBox(app, p),
             if (ollama.pulls.isNotEmpty) ...[
-              const _Section('Baixando'),
+              _Section(tr('Baixando')),
               _Box(
                 child: Column(children: [
                   for (final pr in ollama.pulls.values) _pullRow(app, p, pr),
@@ -104,7 +102,7 @@ class _StoreTabState extends State<_StoreTab> {
               ),
             ],
             if (running && ollama.installed.isNotEmpty) ...[
-              const _Section('Instalados neste computador'),
+              _Section(tr('Instalados neste computador')),
               _Box(
                 child: Column(
                   children: [
@@ -120,20 +118,20 @@ class _StoreTabState extends State<_StoreTab> {
                               if (app.activeModel?.provider ==
                                       AiProvider.ollama &&
                                   app.activeModel?.model == e.key)
-                                StatusPill('em uso',
+                                StatusPill(tr('em uso'),
                                     tone: PillTone.ok, palette: p)
                               else
                                 TextButton(
                                   onPressed: () {
                                     app.useOllamaModel(e.key);
                                     _show(
-                                        'Agora a ${app.assistantName} usa o ${e.key}.');
+                                        tr('Agora a {0} usa o {1}.', [app.assistantName, e.key]));
                                   },
-                                  child: Text('Usar',
+                                  child: Text(tr('Usar'),
                                       style: TextStyle(color: p.accent)),
                                 ),
                               IconButton(
-                                tooltip: 'Apagar do computador',
+                                tooltip: tr('Apagar do computador'),
                                 onPressed: () => _confirmDelete(app, e.key),
                                 icon: Icon(Icons.delete_outline_rounded,
                                     color: p.mutedText, size: 20),
@@ -144,7 +142,7 @@ class _StoreTabState extends State<_StoreTab> {
                 ),
               ),
             ],
-            const _Section('Catálogo'),
+            _Section(tr('Catálogo')),
             LayoutBuilder(builder: (context, box) {
               final w = (box.maxWidth - 12) / 2;
               return Wrap(
@@ -156,14 +154,13 @@ class _StoreTabState extends State<_StoreTab> {
                 ],
               );
             }),
-            const _Section('Outro modelo'),
+            _Section(tr('Outro modelo')),
             _Box(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Text(
-                    'Qualquer modelo da biblioteca do Ollama funciona: veja os nomes em ollama.com/library '
-                    '(ex.: llama3.1:8b, gemma3:27b, qwen3:8b).',
+                    tr('Qualquer modelo da biblioteca do Ollama funciona: veja os nomes em ollama.com/library (ex.: llama3.1:8b, gemma3:27b, qwen3:8b).'),
                     style: TextStyle(
                         color: p.mutedText, fontSize: 12, height: 1.4),
                   ),
@@ -175,8 +172,8 @@ class _StoreTabState extends State<_StoreTab> {
                           controller: _custom,
                           style: TextStyle(color: p.text),
                           onSubmitted: (_) => _pullCustom(app),
-                          decoration: _input(p, 'Nome do modelo',
-                              hint: 'ex.: llama3.1:8b'),
+                          decoration: _input(p, tr('Nome do modelo'),
+                              hint: tr('ex.: llama3.1:8b')),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -184,14 +181,14 @@ class _StoreTabState extends State<_StoreTab> {
                         onPressed: () => openUrl('https://ollama.com/library'),
                         style: OutlinedButton.styleFrom(
                             side: BorderSide(color: p.border)),
-                        child: Text('Ver biblioteca',
+                        child: Text(tr('Ver biblioteca'),
                             style: TextStyle(color: p.text)),
                       ),
                       const SizedBox(width: 8),
                       FilledButton(
                         style: _primary(p),
                         onPressed: running ? () => _pullCustom(app) : null,
-                        child: const Text('Baixar'),
+                        child: Text(tr('Baixar')),
                       ),
                     ],
                   ),
@@ -218,22 +215,22 @@ class _StoreTabState extends State<_StoreTab> {
       OllamaState.checking => (
           Icons.hourglass_top_rounded,
           p.mutedText,
-          'Procurando o Ollama…'
+          tr('Procurando o Ollama…')
         ),
       OllamaState.notInstalled => (
           Icons.download_rounded,
           StephaniePalette.warn,
-          'O Ollama não está instalado. Ele é gratuito e é quem roda os modelos no computador.'
+          tr('O Ollama não está instalado. Ele é gratuito e é quem roda os modelos no computador.')
         ),
       OllamaState.stopped => (
           Icons.pause_circle_outline_rounded,
           StephaniePalette.warn,
-          'O Ollama está instalado, mas fechado.'
+          tr('O Ollama está instalado, mas fechado.')
         ),
       OllamaState.running => (
           Icons.check_circle_outline_rounded,
           StephaniePalette.ok,
-          'Ollama ${o.version ?? ''} rodando · ${o.installed.length} modelo(s) instalado(s)'
+          tr('Ollama {0} rodando · {1} modelo(s) instalado(s)', [o.version ?? '', o.installed.length])
         ),
     };
     return _Box(
@@ -255,11 +252,11 @@ class _StoreTabState extends State<_StoreTab> {
                       ? null
                       : () async {
                           final err = await o.install();
-                          _show(err ?? 'Ollama instalado e aberto.',
+                          _show(err ?? tr('Ollama instalado e aberto.'),
                               error: err != null);
                         },
                   icon: const Icon(Icons.download_rounded, size: 18),
-                  label: Text(o.installing ? 'Instalando…' : 'Instalar Ollama'),
+                  label: Text(o.installing ? tr('Instalando…') : tr('Instalar Ollama')),
                 ),
               if (o.state == OllamaState.stopped)
                 FilledButton(
@@ -267,15 +264,15 @@ class _StoreTabState extends State<_StoreTab> {
                   onPressed: () async {
                     await o.start();
                     if (o.state != OllamaState.running) {
-                      _show('O Ollama não abriu. Abra pelo menu Iniciar.',
+                      _show(tr('O Ollama não abriu. Abra pelo menu Iniciar.'),
                           error: true);
                     }
                   },
-                  child: const Text('Abrir Ollama'),
+                  child: Text(tr('Abrir Ollama')),
                 ),
               if (o.state == OllamaState.running)
                 IconButton(
-                  tooltip: 'Atualizar',
+                  tooltip: tr('Atualizar'),
                   onPressed: o.refresh,
                   icon:
                       Icon(Icons.refresh_rounded, color: p.mutedText, size: 20),
@@ -317,7 +314,7 @@ class _StoreTabState extends State<_StoreTab> {
                     fontSize: 12),
               ),
               IconButton(
-                tooltip: pr.error != null ? 'Fechar' : 'Cancelar',
+                tooltip: pr.error != null ? tr('Fechar') : tr('Cancelar'),
                 onPressed: () => pr.error != null
                     ? app.ollama.dismiss(pr.model)
                     : app.ollama.cancel(pr.model),
@@ -347,12 +344,12 @@ class _StoreTabState extends State<_StoreTab> {
     final pulling = app.ollama.pulls[m.name];
     final ram = _ramGb;
     final (fitText, fitTone) = ram == null
-        ? ('~${m.ramGb.round()} GB de RAM', PillTone.neutral)
+        ? (tr('~{0} GB de RAM', [m.ramGb.round()]), PillTone.neutral)
         : m.ramGb <= ram * 0.8
-            ? ('cabe neste PC', PillTone.ok)
+            ? (tr('cabe neste PC'), PillTone.ok)
             : m.ramGb <= ram
-                ? ('no limite deste PC', PillTone.warn)
-                : ('pesado para este PC', PillTone.bad);
+                ? (tr('no limite deste PC'), PillTone.warn)
+                : (tr('pesado para este PC'), PillTone.bad);
     return _Box(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -400,7 +397,7 @@ class _StoreTabState extends State<_StoreTab> {
                 FilledButton(
                   style: _primary(p),
                   onPressed: running ? () => app.ollama.pull(m.name) : null,
-                  child: const Text('Baixar'),
+                  child: Text(tr('Baixar')),
                 ),
             ],
           ),

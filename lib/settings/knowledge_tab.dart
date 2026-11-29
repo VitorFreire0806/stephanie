@@ -53,7 +53,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
 
   Future<void> _pick(AppController app) async {
     final folder =
-        await pickFolder('Escolha uma pasta com documentos da Tech Lab');
+        await pickFolder(tr('Escolha uma pasta com documentos da Tech Lab'));
     if (folder != null) app.addKnowledgeFolder(folder);
   }
 
@@ -68,17 +68,15 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Title(
-              'Conhecimento',
-              'Pastas com documentos da Tech Lab (propostas, tabela de preços, manuais, procedimentos). '
-                  'A ${app.assistantName} procura nelas para responder. O índice fica neste computador; '
-                  'só os trechos relevantes vão para o modelo, na hora da pergunta.'),
-          const _Section('Pastas'),
+              tr('Conhecimento'),
+              tr('Pastas com documentos da Tech Lab (propostas, tabela de preços, manuais, procedimentos). A {0} procura nelas para responder. O índice fica neste computador; só os trechos relevantes vão para o modelo, na hora da pergunta.', [app.assistantName])),
+          _Section(tr('Pastas')),
           _Box(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (kb.folders.isEmpty)
-                  Text('Nenhuma pasta ainda.',
+                  Text(tr('Nenhuma pasta ainda.'),
                       style: TextStyle(color: p.mutedText, fontSize: 13)),
                 for (final f in kb.folders)
                   _listRow(p,
@@ -87,7 +85,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                       title: f.split(Platform.pathSeparator).last,
                       subtitle: f,
                       trailing: IconButton(
-                        tooltip: 'Tirar esta pasta',
+                        tooltip: tr('Tirar esta pasta'),
                         onPressed: () => app.removeKnowledgeFolder(f),
                         icon: Icon(Icons.close_rounded,
                             color: p.mutedText, size: 20),
@@ -103,7 +101,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                           app.addKnowledgeFolder(v);
                           _path.clear();
                         },
-                        decoration: _input(p, 'Caminho da pasta',
+                        decoration: _input(p, tr('Caminho da pasta'),
                             hint: r'C:\TechLab\Documentos'),
                       ),
                     ),
@@ -112,7 +110,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                       onPressed: () => _pick(app),
                       icon: Icon(Icons.folder_open_outlined,
                           size: 18, color: p.accent),
-                      label: Text('Escolher…', style: TextStyle(color: p.text)),
+                      label: Text(tr('Escolher…'), style: TextStyle(color: p.text)),
                       style: OutlinedButton.styleFrom(
                           side: BorderSide(color: p.border)),
                     ),
@@ -123,7 +121,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                         app.addKnowledgeFolder(_path.text);
                         _path.clear();
                       },
-                      child: const Text('Adicionar'),
+                      child: Text(tr('Adicionar')),
                     ),
                   ],
                 ),
@@ -137,16 +135,14 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: p.accent)),
                       const SizedBox(width: 8),
-                      Text('Lendo os documentos…',
+                      Text(tr('Lendo os documentos…'),
                           style: TextStyle(color: p.mutedText, fontSize: 12)),
                     ] else
                       Expanded(
                         child: Text(
                           kb.folders.isEmpty
-                              ? 'Lê .txt, .md, .csv, .json, .html, .docx (Word) e .pdf.'
-                              : '${kb.files} documento(s) · ${kb.chunkCount} trechos'
-                                  '${kb.skipped > 0 ? ' · ${kb.skipped} ignorado(s)' : ''}'
-                                  ' · lê .txt, .md, .csv, .json, .html, .docx e .pdf',
+                              ? tr('Lê .txt, .md, .csv, .json, .html, .docx (Word) e .pdf.')
+                              : tr('{0} documento(s) · {1} trechos{2} · lê .txt, .md, .csv, .json, .html, .docx e .pdf', [kb.files, kb.chunkCount, kb.skipped > 0 ? ' · ${kb.skipped} ignorado(s)' : '']),
                           style: TextStyle(color: p.mutedText, fontSize: 12),
                         ),
                       ),
@@ -155,7 +151,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                         onPressed: kb.rebuild,
                         icon: Icon(Icons.refresh_rounded,
                             size: 16, color: p.accent),
-                        label: Text('Ler de novo',
+                        label: Text(tr('Ler de novo'),
                             style: TextStyle(color: p.accent)),
                       ),
                   ],
@@ -164,11 +160,11 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
             ),
           ),
           if (kb.folders.isNotEmpty) ...[
-            const _Section('Busca por significado'),
+            _Section(tr('Busca por significado')),
             const _SemanticBox(),
           ],
           if (!kb.isEmpty) ...[
-            const _Section('Testar a busca'),
+            _Section(tr('Testar a busca')),
             _Box(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -180,8 +176,8 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                       final h = await kb.searchSmart(q, limit: 3);
                       if (mounted) setState(() => _hits = h);
                     },
-                    decoration: _input(p, 'Pergunte algo e pressione Enter',
-                        hint: 'ex.: quanto custa um site institucional?'),
+                    decoration: _input(p, tr('Pergunte algo e pressione Enter'),
+                        hint: tr('ex.: quanto custa um site institucional?')),
                   ),
                   for (final h in _hits ?? const <KnowledgeHit>[])
                     Container(
@@ -195,8 +191,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                              '${h.chunk.file.split(Platform.pathSeparator).last} · relevância ${h.score.toStringAsFixed(1)}'
-                              '${h.similarity == null ? '' : ' · significado ${(h.similarity! * 100).round()}%'}',
+                              tr('{0} · relevância {1}{2}', [h.chunk.file.split(Platform.pathSeparator).last, h.score.toStringAsFixed(1), h.similarity == null ? '' : ' · significado ${(h.similarity! * 100).round()}%']),
                               style: TextStyle(color: p.accent, fontSize: 11)),
                           const SizedBox(height: 4),
                           Text(
@@ -212,7 +207,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                   if (_hits != null && _hits!.isEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),
-                      child: Text('Nada encontrado.',
+                      child: Text(tr('Nada encontrado.'),
                           style: TextStyle(color: p.mutedText, fontSize: 12)),
                     ),
                 ],

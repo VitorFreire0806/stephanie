@@ -727,7 +727,7 @@ void main() {
     ];
     // Só o que muda algo fora do app pede aprovação.
     expect(needsApproval,
-        unorderedEquals(['executar_no_servidor', 'apagar_compromisso', 'criar_rotina']));
+        unorderedEquals(['executar_no_servidor', 'apagar_compromisso', 'criar_rotina', 'salvar_arquivo_projeto']));
     app.addServer(ServerConfig(
         id: 'p', name: 'Raspberry', sshHost: '10.0.0.5', sshUser: 'pi'));
     expect(

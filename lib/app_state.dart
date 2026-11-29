@@ -12,10 +12,12 @@ import 'ai/discovery.dart';
 import 'ai/ollama_manager.dart';
 import 'ai/tools.dart';
 import 'features/features.dart';
+import 'i18n/i18n.dart';
 import 'system/secret_store.dart';
 import 'services/alerts.dart';
 import 'services/server_monitor.dart';
 import 'knowledge/knowledge_base.dart';
+import 'features/self_config.dart';
 import 'theme.dart';
 import 'voice/speech_to_text.dart';
 import 'voice/voice_loop.dart';
@@ -24,7 +26,7 @@ import 'voice/whisper_installer.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '1.1.1';
+const kAppVersion = '1.2.0';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
@@ -36,15 +38,15 @@ extension CardKindInfo on CardKind {
   String get title => titleFor(kDefaultAssistantName);
 
   String titleFor(String assistant) => switch (this) {
-        CardKind.status => 'Status da $assistant',
-        CardKind.pc => 'Este computador',
-        CardKind.server => 'Servidores',
-        CardKind.agenda => 'Agenda de hoje',
-        CardKind.tasks => 'Tarefas',
-        CardKind.actions => 'Ações rápidas',
-        CardKind.sites => 'Sites',
-        CardKind.clients => 'Clientes',
-        CardKind.email => 'E-mail',
+        CardKind.status => tr('Status da {0}', [assistant]),
+        CardKind.pc => tr('Este computador'),
+        CardKind.server => tr('Servidores'),
+        CardKind.agenda => tr('Agenda de hoje'),
+        CardKind.tasks => tr('Tarefas'),
+        CardKind.actions => tr('Ações rápidas'),
+        CardKind.sites => tr('Sites'),
+        CardKind.clients => tr('Clientes'),
+        CardKind.email => tr('E-mail'),
       };
 
   IconData get icon => switch (this) {
@@ -63,6 +65,9 @@ extension CardKindInfo on CardKind {
 String newId() =>
     DateTime.now().microsecondsSinceEpoch.toRadixString(36) +
     math.Random().nextInt(1 << 20).toRadixString(36);
+
+/// Painel aberto à esquerda da rede.
+enum LeftPanel { none, activity, projects }
 
 /// Como a Stephanie conversa com o servidor.
 enum ServerConnection { ssh, http }
@@ -320,6 +325,16 @@ class AppController extends ChangeNotifier {
   Set<String> dismissedSources = {};
   String? activeVoiceId;
 
+  /// Idioma da interface, das respostas, da transcrição e da voz.
+  AppLanguage language = AppLanguage.ptBR;
+
+  void setLanguage(AppLanguage l) {
+    language = l;
+    I18n.set(l);
+    stt = stt.copyWith(language: l.whisperCode);
+    _changed();
+  }
+
   /// Nome mostrado no título e nos textos. O padrão é Stephanie.
   String assistantName = kDefaultAssistantName;
 
@@ -357,10 +372,36 @@ class AppController extends ChangeNotifier {
   /// Salva e avisa a tela (usado pelos módulos de [features]).
   void changed() => _changed();
 
+  /// A assistente principal sabe quais projetos comanda e com que modelo.
+  String? _projectsContext() {
+    final targets = features.delegationTargets;
+    if (targets.isEmpty || chat.current.projectId != null) return null;
+    final role = features.coordinatorMode
+        ? 'Você é a COORDENADORA: roda num modelo leve, então converse, entenda o pedido e organize '
+            '(tarefas, agenda, memória). Todo o resto — escrever textos longos, analisar, calcular, código, '
+            'documentos, e-mails, servidores, sites, orçamentos — você DELEGA ao projeto certo (ou ao "Geral"). '
+            'Responda à pessoa de forma curta.\n'
+        : '';
+    return '${role}Você é a assistente principal e comanda estes projetos, cada um com a sua IA:\n'
+        '${targets.map((p) => '- ${p.name} (modelo: ${features.projectModel(p)?.name ?? 'nenhum'})${p.notes.isEmpty ? '' : ': ${p.notes}'}').join('\n')}\n'
+        'Quando um pedido for de um projeto, mande a tarefa com delegar_ao_projeto (vários projetos podem '
+        'trabalhar ao mesmo tempo: chame a ferramenta várias vezes na mesma resposta). CONFIRA o que eles '
+        'devolverem antes de passar adiante: refaça contas, veja se a resposta atende ao pedido e, se algo '
+        'estiver errado ou fora do assunto, corrija você mesma ou diga claramente que o projeto errou.';
+  }
+
   /// Memória de longo prazo + trechos dos documentos da Tech Lab.
   Future<String?> conversationContext(String question) async {
     final parts = [
+      // O idioma escolhido manda, venha a pergunta ou o documento em qualquer língua.
+      'Always answer in ${language.promptName}.',
+      if (chat.current.projectId == null)
+        'Você pode mudar o próprio software quando a pessoa pedir: idioma, tema, cor, nome, modelos, '
+            'voz, avisos e o resto (alterar_configuracao, ver_configuracoes), e criar projetos com '
+            'agentes que trabalham ao mesmo tempo (criar_projeto e várias chamadas de criar_agente '
+            'na mesma resposta).',
       features.context(),
+      _projectsContext(),
       await knowledgeContext(question),
     ].whereType<String>().toList();
     return parts.isEmpty ? null : parts.join('\n\n');
@@ -370,8 +411,8 @@ class AppController extends ChangeNotifier {
   final knowledge = KnowledgeBase();
 
   /// Ferramentas a mais, de outros módulos (ex.: documentos da Tech Lab).
-  List<ToolSpec> extraTools() => [
-        ...features.tools(),
+  List<ToolSpec> extraTools({Project? project}) => [
+        ...features.tools(project: project),
         ...knowledgeTools(),
       ];
 
@@ -500,12 +541,24 @@ class AppController extends ChangeNotifier {
 
   /// Envia uma mensagem para o modelo ativo. No modo conversa, a resposta
   /// também é falada.
-  Future<void> sendMessage(String text) => chat.send(
+  Future<void> sendMessage(String text) async {
+    // Ordens claras de configuração ("muda para inglês", "tema claro") são
+    // resolvidas direto no código: funcionam com qualquer modelo, até sem.
+    if (chat.current.projectId == null && !chat.thinking.value) {
+      final quick = await quickSelfCommand(this, text);
+      if (quick != null) {
+        chat.addLocalExchange(text, quick, voice: voiceConversation ? conversationVoice : null);
+        return;
+      }
+    }
+    return chat.send(
         text,
-        model: activeModel,
+        // No chat de um projeto, responde o modelo do projeto (ou do chat).
+        model: chat.modelFor(chat.current, activeModel, models),
         assistantName: assistantName,
         voice: voiceConversation ? conversationVoice : null,
       );
+  }
 
   void toggleConversation() {
     voiceConversation = !voiceConversation;
@@ -525,7 +578,16 @@ class AppController extends ChangeNotifier {
   /// Em testes os cards não leem sensores nem acessam a rede.
   bool live = true;
 
-  StephaniePalette get palette => StephaniePalette.of(theme);
+  StephaniePalette get palette => StephaniePalette.of(theme, custom: customColor);
+
+  /// Cor do tema personalizável (rosa por padrão).
+  Color customColor = const Color(0xFFFF4FA3);
+
+  void setCustomColor(Color c, {bool select = true}) {
+    customColor = c;
+    if (select) theme = StephanieTheme.personalizado;
+    _changed();
+  }
 
   List<CardKind> get hidden => CardKind.values
       .where((k) => !left.contains(k) && !right.contains(k))
@@ -550,6 +612,7 @@ class AppController extends ChangeNotifier {
       final f = settingsFile;
       if (!await f.exists()) return;
       final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
+      customColor = Color(j['customColor'] as int? ?? 0xFFFF4FA3);
       theme = StephanieTheme.values.firstWhere(
         (t) => t.name == j['theme'],
         orElse: () => StephanieTheme.limao,
@@ -584,6 +647,10 @@ class AppController extends ChangeNotifier {
       activeModelId = j['activeModel'] as String?;
       autoConnectAi = j['autoConnectAi'] as bool? ?? true;
       showHistory = j['showHistory'] as bool? ?? false;
+      // 'terminal' era o nome antigo dos Bastidores.
+      final lp = j['leftPanel'] == 'terminal' ? 'activity' : j['leftPanel'];
+      leftPanel = LeftPanel.values.firstWhere((v) => v.name == lp,
+          orElse: () => LeftPanel.none);
       saveConversations = j['saveConversations'] as bool? ?? true;
       alertsEnabled = j['alertsEnabled'] as bool? ?? true;
       budgetCounter = j['budgetCounter'] as int? ?? 1;
@@ -615,6 +682,9 @@ class AppController extends ChangeNotifier {
       dedupeVoices();
       _repairNames();
       if (voices.length != before) _changed();
+      language = AppLanguage.values.firstWhere((l) => l.name == j['language'],
+          orElse: () => AppLanguage.ptBR);
+      I18n.set(language);
       final name = (j['assistantName'] as String? ?? '').trim();
       assistantName = name.isEmpty ? kDefaultAssistantName : name;
       _syncVocabulary();
@@ -627,15 +697,18 @@ class AppController extends ChangeNotifier {
   Map<String, dynamic> toJson() => {
         'version': kAppVersion,
         'theme': theme.name,
+        'customColor': customColor.toARGB32(),
         'left': [for (final k in left) k.name],
         'right': [for (final k in right) k.name],
         'servers': [for (final s in servers) s.toJson(SecretStore.protect)],
         'calendars': [for (final c in calendars) c.toJson()],
         'tasks': [for (final t in tasks) t.toJson()],
         'assistantName': assistantName,
+        'language': language.name,
         'activeModel': activeModelId,
         'autoConnectAi': autoConnectAi,
         'showHistory': showHistory,
+        'leftPanel': leftPanel.name,
         'saveConversations': saveConversations,
         'alertsEnabled': alertsEnabled,
         'budgetCounter': budgetCounter,
@@ -869,6 +942,14 @@ class AppController extends ChangeNotifier {
 
   void setSpeakAlerts(bool v) {
     speakAlerts = v;
+    _changed();
+  }
+
+  /// Bastidores ou projetos, à esquerda da rede (um de cada vez).
+  LeftPanel leftPanel = LeftPanel.none;
+
+  void toggleLeftPanel(LeftPanel panel) {
+    leftPanel = leftPanel == panel ? LeftPanel.none : panel;
     _changed();
   }
 

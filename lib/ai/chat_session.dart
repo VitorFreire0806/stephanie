@@ -6,8 +6,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../voice/voices.dart';
 import 'agent.dart';
+import 'trace.dart';
 import 'ai_models.dart';
 import 'http_json.dart';
+
+export 'trace.dart';
 
 /// Uma mensagem da conversa.
 class ChatMessage {
@@ -44,18 +47,100 @@ class ChatMessage {
       );
 }
 
+/// Um projeto: agrupa conversas e pode ter uma pasta própria.
+class Project {
+  Project({
+    required this.id,
+    required this.name,
+    this.folder = '',
+    this.notes = '',
+    this.modelId,
+    DateTime? created,
+  }) : created = created ?? DateTime.now();
+
+  final String id;
+  String name;
+
+  /// Modelo de IA do projeto (null = o mesmo da assistente).
+  String? modelId;
+
+  /// O projeto pode usar ferramentas (arquivos, servidores…). Modelos
+  /// pequenos rendem mais sem elas: só escrevem a resposta.
+  bool useTools = true;
+
+  /// Pasta do projeto. Vazia = a pasta central (Documentos\TechLab\Stephanie).
+  String folder;
+
+  /// Instruções do projeto, lembradas em toda conversa dele.
+  String notes;
+  final DateTime created;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'folder': folder,
+        'notes': notes,
+        if (modelId != null) 'model': modelId,
+        if (!useTools) 'useTools': false,
+        'created': created.toIso8601String(),
+      };
+
+  factory Project.fromJson(Map<String, dynamic> j) => _project(j)
+    ..useTools = j['useTools'] as bool? ?? true;
+
+  static Project _project(Map<String, dynamic> j) => Project(
+        id: j['id'] as String? ?? ChatSession._newId(),
+        name: j['name'] as String? ?? 'Projeto',
+        folder: j['folder'] as String? ?? '',
+        notes: j['notes'] as String? ?? '',
+        modelId: j['model'] as String?,
+        created: DateTime.tryParse(j['created'] as String? ?? ''),
+      );
+}
+
+/// Projeto embutido "Geral" (trabalho pesado, sem precisar criar projeto).
+const kGeneralProjectId = '__geral';
+
+/// Pasta central, usada pelos projetos sem pasta própria.
+String centralFolder() {
+  final home = Platform.environment['USERPROFILE'] ??
+      Platform.environment['HOME'] ??
+      '.';
+  final sep = Platform.pathSeparator;
+  return '$home${sep}Documents${sep}TechLab${sep}Stephanie';
+}
+
 /// Uma conversa salva.
 class Conversation {
   Conversation(
-      {required this.id, required this.created, List<ChatMessage>? messages})
+      {required this.id,
+      required this.created,
+      List<ChatMessage>? messages,
+      this.projectId})
       : messages = messages ?? [];
 
   final String id;
   final DateTime created;
+
+  /// Projeto da conversa (null = sem projeto).
+  String? projectId;
+
+  /// Modelo escolhido só para este chat (null = o do projeto ou o da assistente).
+  String? modelId;
+
+  /// Conversa onde a assistente principal manda tarefas para o projeto.
+  bool delegated = false;
+
+  /// Agente: um chat com nome e missão próprios dentro de um projeto
+  /// (criado pela assistente). Vários agentes trabalham ao mesmo tempo.
+  String? agentName;
+  String? mission;
   DateTime updated = DateTime.now();
   final List<ChatMessage> messages;
 
   String get title {
+    if (agentName != null) return 'Agente $agentName';
+    if (delegated) return 'Tarefas da assistente';
     final first =
         messages.where((m) => m.fromUser).firstOrNull?.text ?? 'Nova conversa';
     return first.length > 48 ? '${first.substring(0, 48)}…' : first;
@@ -65,6 +150,11 @@ class Conversation {
         'id': id,
         'created': created.toIso8601String(),
         'updated': updated.toIso8601String(),
+        if (projectId != null) 'project': projectId,
+        if (modelId != null) 'model': modelId,
+        if (delegated) 'delegated': true,
+        if (agentName != null) 'agent': agentName,
+        if (mission != null) 'mission': mission,
         'messages': [for (final m in messages) m.toJson()],
       };
 
@@ -76,8 +166,14 @@ class Conversation {
           for (final m in (j['messages'] as List? ?? const []))
             ChatMessage.fromJson(m as Map<String, dynamic>),
         ],
-      )..updated =
-          DateTime.tryParse(j['updated'] as String? ?? '') ?? DateTime.now();
+        projectId: j['project'] as String?,
+      )
+        ..modelId = j['model'] as String?
+        ..delegated = j['delegated'] as bool? ?? false
+        ..agentName = j['agent'] as String?
+        ..mission = j['mission'] as String?
+        ..updated =
+            DateTime.tryParse(j['updated'] as String? ?? '') ?? DateTime.now();
 }
 
 /// Resposta simples, sem streaming (usada nos testes).
@@ -125,6 +221,168 @@ class ChatSession extends ChangeNotifier {
   /// Contexto extra para o sistema (ex.: trechos de documentos).
   Future<String?> Function(String question)? extraContext;
 
+  /// Bastidores: o que a assistente está fazendo, passo a passo.
+  final trace = ActivityTrace();
+
+  /// Projetos (salvos junto com as conversas).
+  final List<Project> projects = [];
+
+  Project? projectById(String? id) =>
+      id == null ? null : projects.where((p) => p.id == id).firstOrNull;
+
+  /// Projeto da conversa aberta.
+  Project? get currentProject => projectById(current.projectId);
+
+  /// Pasta em uso: a do projeto aberto, ou a central.
+  String get workFolder {
+    final f = currentProject?.folder.trim() ?? '';
+    return f.isEmpty ? centralFolder() : f;
+  }
+
+  Project addProject(String name, {String folder = '', String notes = ''}) {
+    final p = Project(
+        id: _newId(), name: name.trim().isEmpty ? 'Projeto' : name.trim(),
+        folder: folder.trim(), notes: notes.trim());
+    projects.add(p);
+    notifyListeners();
+    unawaited(_save());
+    return p;
+  }
+
+  void updateProject(Project p) {
+    notifyListeners();
+    unawaited(_save());
+  }
+
+  /// Apaga o projeto. As conversas dele ficam, sem projeto.
+  void deleteProject(String id) {
+    projects.removeWhere((p) => p.id == id);
+    for (final c in [...saved, current]) {
+      if (c.projectId == id) c.projectId = null;
+    }
+    notifyListeners();
+    unawaited(_save());
+  }
+
+  /// Escolhe o modelo de um chat (null = o do projeto ou o da assistente).
+  void setConversationModel(String conversationId, String? modelId) {
+    for (final c in [...saved, current]) {
+      if (c.id == conversationId) c.modelId = modelId;
+    }
+    notifyListeners();
+    unawaited(_save());
+  }
+
+  /// Modelo que responde numa conversa: o do chat, senão o do projeto,
+  /// senão o principal (o da assistente).
+  AiModelConfig? modelFor(Conversation c, AiModelConfig? main,
+      List<AiModelConfig> all) {
+    AiModelConfig? byId(String? id) =>
+        id == null ? null : all.where((m) => m.id == id).firstOrNull;
+    return byId(c.modelId) ?? byId(projectById(c.projectId)?.modelId) ?? main;
+  }
+
+  /// Projetos trabalhando agora numa tarefa da assistente (nome → modelo).
+  final working = ValueNotifier<Map<String, String>>({});
+  final _projectQueue = <String, Future<void>>{};
+
+  /// A assistente principal manda uma tarefa para um projeto. O modelo do
+  /// projeto trabalha nela (com as ferramentas e a pasta do projeto) e a
+  /// resposta volta para a assistente. Vários projetos rodam ao mesmo
+  /// tempo; dois pedidos ao mesmo projeto entram na fila.
+  Future<String> delegate(
+    Project project,
+    String task, {
+    required AiModelConfig model,
+    required String assistantName,
+    required List<ToolSpec> Function() workerTools,
+    Future<String?> Function(String question)? workerContext,
+    Conversation? agent,
+  }) async {
+    // Cada agente tem a própria fila: agentes do mesmo projeto rodam juntos.
+    final key = agent?.id ?? project.id;
+    final previous = _projectQueue[key] ?? Future.value();
+    final done = Completer<void>();
+    _projectQueue[key] = done.future;
+    await previous;
+    var conv = agent ??
+        [...saved, current]
+            .where((c) => c.projectId == project.id && c.delegated && c.agentName == null)
+            .firstOrNull;
+    if (conv == null) {
+      conv = Conversation(id: _newId(), created: DateTime.now(), projectId: project.id)
+        ..delegated = true;
+      saved.insert(0, conv);
+    }
+    final label = agent?.agentName == null ? project.name : '${project.name} · ${agent!.agentName}';
+    final worker = ChatSession()
+      ..current = conv
+      ..tools = project.useTools ? workerTools : (() => const <ToolSpec>[])
+      ..confirm = confirm
+      ..extraContext = workerContext;
+    worker.projects.add(project);
+    worker.trace.redirect(trace, '[$label] ');
+    working.value = {...working.value, label: model.model};
+    notifyListeners();
+    try {
+      final mission = agent?.mission;
+      await worker.send(
+          agent != null && conv.messages.isEmpty && mission != null && mission != task
+              ? 'Sua missão neste projeto: $mission\n\nTarefa agora: $task'
+              : task,
+          model: model,
+          assistantName: agent?.agentName == null
+              ? '$assistantName (projeto ${project.name})'
+              : '${agent!.agentName}, agente do projeto ${project.name}');
+      final last = conv.messages.lastOrNull;
+      if (last == null || last.fromUser) return 'O projeto não respondeu.';
+      return last.error ? 'O projeto ${project.name} falhou: ${last.text}' : last.text;
+    } finally {
+      working.value = {...working.value}..remove(label);
+      done.complete();
+      if (identical(_projectQueue[key], done.future)) {
+        _projectQueue.remove(key);
+      }
+      notifyListeners();
+      unawaited(_save());
+    }
+  }
+
+  /// Cria um agente (chat com nome e missão) num projeto.
+  Conversation addAgent(Project project, String name, String mission, {String? modelId}) {
+    final c = Conversation(id: _newId(), created: DateTime.now(), projectId: project.id)
+      ..delegated = true
+      ..agentName = name.trim().isEmpty ? 'Agente' : name.trim()
+      ..mission = mission.trim()
+      ..modelId = modelId;
+    saved.insert(0, c);
+    notifyListeners();
+    unawaited(_save());
+    return c;
+  }
+
+  /// Agentes de um projeto.
+  List<Conversation> agentsOf(String projectId) =>
+      [for (final c in saved) if (c.projectId == projectId && c.agentName != null) c];
+
+  /// Move uma conversa para um projeto (ou tira, com null).
+  void moveToProject(String conversationId, String? projectId) {
+    for (final c in [...saved, current]) {
+      if (c.id == conversationId) c.projectId = projectId;
+    }
+    notifyListeners();
+    unawaited(_save());
+  }
+
+  /// Conversas de um projeto (null = sem projeto), mais recentes primeiro.
+  List<Conversation> conversationsOf(String? projectId) {
+    final all = [
+      ...saved,
+      if (current.messages.isNotEmpty && !saved.contains(current)) current,
+    ]..sort((a, b) => b.updated.compareTo(a.updated));
+    return [for (final c in all) if (c.projectId == projectId) c];
+  }
+
   /// Imagens que uma ferramenta pediu para anexar (ex.: print da tela).
   final _pendingImages = <AgentImage>[];
 
@@ -138,6 +396,23 @@ class ChatSession extends ChangeNotifier {
   void stopSpeaking() {
     _activeSpeech?.stop();
     VoiceEngine.stopPlayback();
+  }
+
+  /// Pedido resolvido direto no código (sem modelo): mostra e fala a resposta.
+  void addLocalExchange(String question, String answer, {VoiceConfig? voice}) {
+    current.messages
+      ..add(ChatMessage('user', question.trim()))
+      ..add(ChatMessage('assistant', answer, model: kDirectModel));
+    current.updated = DateTime.now();
+    trace.add(TraceKind.question, question.trim());
+    trace.add(TraceKind.answer, 'resolvido direto no software, sem modelo', detail: answer);
+    if (voice != null) {
+      final s = _SpeechQueue(voice, speaking, voiceError);
+      _activeSpeech = s;
+      s.add(answer, flush: true);
+    }
+    notifyListeners();
+    unawaited(_save());
   }
 
   /// Mensagem da assistente sem passar pelo modelo (ex.: resumo do dia).
@@ -178,6 +453,12 @@ class ChatSession extends ChangeNotifier {
             Conversation.fromJson(c as Map<String, dynamic>),
         ]);
       saved.sort((a, b) => b.updated.compareTo(a.updated));
+      projects
+        ..clear()
+        ..addAll([
+          for (final p in (j['projects'] as List? ?? const []))
+            Project.fromJson(p as Map<String, dynamic>),
+        ]);
       notifyListeners();
     } catch (e) {
       debugPrint('Stephanie: não foi possível ler as conversas: $e');
@@ -194,16 +475,21 @@ class ChatSession extends ChangeNotifier {
     try {
       await f.parent.create(recursive: true);
       await f.writeAsString(jsonEncode({
-        'conversations': [for (final c in saved.take(200)) c.toJson()],
+        'projects': [for (final p in projects) p.toJson()],
+        'conversations': [for (final c in saved.take(300)) c.toJson()],
       }));
     } catch (e) {
       debugPrint('Stephanie: não foi possível salvar as conversas: $e');
     }
   }
 
-  void newConversation() {
+  /// Conversa nova. Sem [projectId], continua no projeto da conversa aberta.
+  void newConversation({String? projectId, bool keepProject = true}) {
     if (thinking.value) return;
-    current = Conversation(id: _newId(), created: DateTime.now());
+    current = Conversation(
+        id: _newId(),
+        created: DateTime.now(),
+        projectId: projectId ?? (keepProject ? current.projectId : null));
     notifyListeners();
   }
 
@@ -218,7 +504,8 @@ class ChatSession extends ChangeNotifier {
   void deleteConversation(String id) {
     saved.removeWhere((c) => c.id == id);
     if (current.id == id) {
-      current = Conversation(id: _newId(), created: DateTime.now());
+      current = Conversation(
+          id: _newId(), created: DateTime.now(), projectId: current.projectId);
     }
     notifyListeners();
     _save();
@@ -252,6 +539,10 @@ class ChatSession extends ChangeNotifier {
     }
     thinking.value = true;
     notifyListeners();
+    final started = DateTime.now();
+    trace.add(TraceKind.question, t,
+        detail: 'Modelo: ${model.name} (${model.model})'
+            '${currentProject == null ? '' : '\nProjeto: ${currentProject!.name}'}');
     final speech =
         voice == null ? null : _SpeechQueue(voice, speaking, voiceError);
     _activeSpeech = speech;
@@ -261,11 +552,17 @@ class ChatSession extends ChangeNotifier {
           ? await _simple(model, assistantName, conv)
           : await _agent(model, assistantName, conv, t, speech);
       final answer = cleanReply(reply.text);
+      final secs = DateTime.now().difference(started).inMilliseconds / 1000;
+      trace.add(TraceKind.answer,
+          'resposta em ${secs.toStringAsFixed(1)} s · ${answer.length} caracteres'
+          '${reply.tools.isEmpty ? '' : ' · ${reply.tools.length} ferramenta(s)'}',
+          detail: answer);
       conv.messages.add(ChatMessage(
           'assistant', answer.isEmpty ? '(resposta vazia)' : answer,
           model: reply.model ?? model.model, tools: reply.tools));
       if (speech != null && _sender != null) speech.add(answer, flush: true);
     } catch (e) {
+      trace.add(TraceKind.error, 'falhou: ${e is HttpFailure ? e.message : e}');
       conv.messages.add(ChatMessage('assistant',
           'Não consegui responder: ${e is HttpFailure ? e.message : e}',
           error: true));
@@ -302,18 +599,53 @@ class ChatSession extends ChangeNotifier {
           m.fromUser ? AgentMsg.user(m.text) : AgentMsg.assistant(m.text),
     ];
     var system = systemPrompt(name);
+    final project = currentProject;
+    if (project != null) {
+      system = '$system\n\nVocê está no projeto "${project.name}". Pasta do projeto: $workFolder.'
+          '${project.notes.isEmpty ? '' : '\nInstruções do projeto: ${project.notes}'}';
+    }
     final extra = await extraContext?.call(question);
-    if (extra != null && extra.trim().isNotEmpty) system = '$system\n\n$extra';
+    if (extra != null && extra.trim().isNotEmpty) {
+      system = '$system\n\n$extra';
+      trace.add(TraceKind.context,
+          'contexto: ${_contextSummary(extra)}',
+          detail: extra);
+    }
+    trace.add(TraceKind.info,
+        '${specs.length} ferramentas disponíveis',
+        detail: specs.map((s) => s.name).join(', '));
     final used = <String>[];
     String? servedBy;
     final shown = StringBuffer();
 
     for (var step = 0; step < 8; step++) {
+      final stepStart = DateTime.now();
+      trace.add(TraceKind.model,
+          'chamando ${model.model}${step == 0 ? '' : ' (passo ${step + 1})'}',
+          detail: '${msgs.length} mensagens no histórico enviado');
+      var thinkOpen = false;
       final result = await client.turn(
         msgs,
         system: system,
         tools: specs,
+        onThinking: trace.thinking,
         onText: (d) {
+          // Modelos como o DeepSeek-R1 pensam dentro de <think>…</think>.
+          var rest = d;
+          while (rest.isNotEmpty) {
+            if (thinkOpen) {
+              final end = rest.indexOf('</think>');
+              trace.thinking(end < 0 ? rest : rest.substring(0, end));
+              if (end < 0) break;
+              thinkOpen = false;
+              rest = rest.substring(end + 8);
+            } else {
+              final start = rest.indexOf('<think>');
+              if (start < 0) break;
+              thinkOpen = true;
+              rest = rest.substring(start + 7);
+            }
+          }
           shown.write(d);
           final visible = liveText(shown.toString());
           if (visible.isNotEmpty) {
@@ -324,18 +656,33 @@ class ChatSession extends ChangeNotifier {
         },
       );
       servedBy = result.servedBy ?? servedBy;
+      trace.endThinking();
+      final ms = DateTime.now().difference(stepStart).inMilliseconds;
+      trace.add(TraceKind.info,
+          'modelo respondeu em ${(ms / 1000).toStringAsFixed(1)} s'
+          '${result.calls.isEmpty ? '' : ' pedindo ${result.calls.map((c) => c.name).join(', ')}'}');
       if (result.calls.isEmpty) {
         speech?.add('', flush: true);
         return _Reply(shown.toString(), servedBy, used);
       }
       msgs.add(AgentMsg.assistant(result.text,
           calls: result.calls, raw: result.raw));
-      for (final call in result.calls) {
+      // As que pedem aprovação vão uma de cada vez (uma janela por vez); as
+      // outras rodam ao mesmo tempo — assim vários projetos trabalham juntos.
+      final outputs = List<AgentMsg?>.filled(result.calls.length, null);
+      final running = <Future<void>>[];
+      for (var i = 0; i < result.calls.length; i++) {
+        final call = result.calls[i];
         final spec = specs.where((s) => s.name == call.name).firstOrNull;
         used.add(call.name);
+        final argsText = call.args.isEmpty ? '' : jsonEncode(call.args);
+        trace.add(TraceKind.tool,
+            '${call.name}${argsText.isEmpty ? '' : ' ${argsText.length > 90 ? '${argsText.substring(0, 90)}…' : argsText}'}',
+            detail: argsText);
         if (spec == null) {
-          msgs.add(AgentMsg.tool(call.id, call.name, 'Ferramenta desconhecida.',
-              isError: true));
+          trace.add(TraceKind.error, 'ferramenta desconhecida: ${call.name}');
+          outputs[i] = AgentMsg.tool(call.id, call.name, 'Ferramenta desconhecida.',
+              isError: true);
           continue;
         }
         activity.value = toolActivity(call.name);
@@ -343,24 +690,18 @@ class ChatSession extends ChangeNotifier {
           final ok = await (confirm?.call(
                   'Permitir esta ação?', spec.confirm!(call.args)) ??
               Future.value(false));
+          trace.add(TraceKind.info, ok ? 'aprovado pela pessoa' : 'NÃO aprovado pela pessoa');
           if (!ok) {
-            msgs.add(AgentMsg.tool(
+            outputs[i] = AgentMsg.tool(
                 call.id, call.name, 'A pessoa não autorizou esta ação.',
-                isError: true));
+                isError: true);
             continue;
           }
         }
-        try {
-          final out =
-              await spec.run(call.args).timeout(const Duration(minutes: 2));
-          msgs.add(AgentMsg.tool(call.id, call.name,
-              out.length > 12000 ? '${out.substring(0, 12000)}…' : out));
-        } catch (e) {
-          msgs.add(AgentMsg.tool(
-              call.id, call.name, 'Erro: ${e is HttpFailure ? e.message : e}',
-              isError: true));
-        }
+        running.add(_runTool(spec, call).then((m) => outputs[i] = m));
       }
+      await Future.wait(running);
+      msgs.addAll(outputs.whereType<AgentMsg>());
       // Imagens pedidas por ferramentas (ex.: ver_tela) vão para o modelo.
       if (_pendingImages.isNotEmpty) {
         msgs.add(AgentMsg.user(
@@ -372,6 +713,36 @@ class ChatSession extends ChangeNotifier {
       if (shown.isNotEmpty) shown.write('\n\n');
     }
     return _Reply(shown.toString(), servedBy, used);
+  }
+
+  Future<AgentMsg> _runTool(ToolSpec spec, ToolCall call) async {
+    try {
+      final t0 = DateTime.now();
+      final out = await spec.run(call.args).timeout(spec.timeout);
+      final firstLine = out.trim().split('\n').first;
+      trace.add(TraceKind.result,
+          '${call.name} · ${DateTime.now().difference(t0).inMilliseconds} ms · '
+          '${firstLine.length > 100 ? '${firstLine.substring(0, 100)}…' : firstLine}',
+          detail: out);
+      return AgentMsg.tool(call.id, call.name,
+          out.length > 12000 ? '${out.substring(0, 12000)}…' : out);
+    } catch (e) {
+      trace.add(TraceKind.error, '${call.name} falhou: ${e is HttpFailure ? e.message : e}');
+      return AgentMsg.tool(
+          call.id, call.name, 'Erro: ${e is HttpFailure ? e.message : e}',
+          isError: true);
+    }
+  }
+
+  static String _contextSummary(String extra) {
+    final parts = <String>[];
+    if (extra.contains('memória de conversas')) parts.add('memória');
+    final files = RegExp(r'^\[([^\]]+)\]', multiLine: true)
+        .allMatches(extra)
+        .map((m) => m[1]!)
+        .toSet();
+    if (files.isNotEmpty) parts.add('documentos: ${files.join(', ')}');
+    return parts.isEmpty ? '${extra.length} caracteres' : parts.join(' · ');
   }
 
   /// Frase curta mostrada enquanto uma ferramenta roda.
@@ -392,6 +763,10 @@ class ChatSession extends ChangeNotifier {
         'criar_compromisso' || 'apagar_compromisso' => 'Mexendo na agenda…',
         'lembrar' || 'esquecer' || 'listar_memorias' => 'Consultando a memória…',
         'resumo_do_dia' => 'Montando o resumo do dia…',
+        'listar_arquivos_projeto' || 'ler_arquivo_projeto' => 'Abrindo os arquivos do projeto…',
+        'salvar_arquivo_projeto' => 'Salvando o arquivo…',
+        'delegar_ao_projeto' => 'Os projetos estão trabalhando…',
+        'listar_projetos' => 'Vendo os projetos…',
         'emitir_recibo' || 'criar_orcamento' => 'Gerando o PDF…',
         _ => 'Trabalhando…',
       };
@@ -431,6 +806,7 @@ class ChatSession extends ChangeNotifier {
 
   @override
   void dispose() {
+    working.dispose();
     thinking.dispose();
     streaming.dispose();
     activity.dispose();
@@ -450,6 +826,9 @@ class _Reply {
 
 /// Marca das mensagens que a assistente escreve sem o modelo (resumo do dia).
 const kNoteModel = 'resumo do dia';
+
+/// Resposta de uma ordem resolvida direto no software (sem modelo de IA).
+const kDirectModel = '⚡';
 
 /// Fala a resposta frase a frase, na ordem, enquanto ela ainda está chegando.
 class _SpeechQueue {

@@ -11,14 +11,15 @@ import '../system/system_monitor.dart';
 import '../theme.dart';
 import '../widgets/panels.dart';
 import 'feature_cards.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 /// Conteúdo de cada card (o cabeçalho e a moldura ficam no DashboardCard).
 Widget buildCardBody(CardKind kind) => switch (kind) {
-      CardKind.status => const StatusCard(),
-      CardKind.pc => const PcCard(),
-      CardKind.server => const ServerCard(),
-      CardKind.agenda => const AgendaCard(),
-      CardKind.tasks => const TasksCard(),
+      CardKind.status => StatusCard(),
+      CardKind.pc => PcCard(),
+      CardKind.server => ServerCard(),
+      CardKind.agenda => AgendaCard(),
+      CardKind.tasks => TasksCard(),
       CardKind.actions => const ActionsCard(),
       CardKind.sites => const SitesCard(),
       CardKind.clients => const ClientsCard(),
@@ -57,11 +58,11 @@ class _StatusCardState extends State<StatusCard> {
     final p = app.palette;
     final model = app.activeModel, voice = app.activeVoice;
     final (pillText, pillTone) = model == null
-        ? ('IA não conectada', PillTone.warn)
+        ? (tr('IA não conectada'), PillTone.warn)
         : switch (model.lastOk) {
-            true => ('IA conectada', PillTone.ok),
-            false => ('IA com erro', PillTone.bad),
-            null => ('IA não testada', PillTone.neutral),
+            true => (tr('IA conectada'), PillTone.ok),
+            false => (tr('IA com erro'), PillTone.bad),
+            null => (tr('IA não testada'), PillTone.neutral),
           };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -71,38 +72,77 @@ class _StatusCardState extends State<StatusCard> {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            Text('Pronta',
+            Text(tr('Pronta'),
                 style: TextStyle(
                     color: p.text, fontSize: 22, fontWeight: FontWeight.w600)),
             StatusPill(pillText, tone: pillTone, palette: p),
           ],
         ),
         const SizedBox(height: 8),
-        KeyValue('Modelo', model?.model ?? 'nenhum', palette: p),
+        // O modelo principal (o que comanda os projetos) se escolhe aqui.
+        PopupMenuButton<String>(
+          tooltip: tr('Escolher o modelo principal da {0}', [app.assistantName]),
+          enabled: app.models.isNotEmpty,
+          onSelected: app.setActiveModel,
+          itemBuilder: (_) => [
+            for (final m in app.models)
+              CheckedPopupMenuItem(
+                  value: m.id, checked: m.id == app.activeModelId, child: Text(m.name)),
+          ],
+          child: KeyValue(tr('Modelo'), '',
+              palette: p,
+              trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                Flexible(
+                  child: Text(model?.model ?? 'nenhum',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: p.text, fontSize: 13)),
+                ),
+                Icon(Icons.arrow_drop_down_rounded, size: 18, color: p.mutedText),
+              ])),
+        ),
+        KeyValue(tr('Papel'), app.features.coordinatorMode ? tr('coordena e delega') : tr('faz tudo'), palette: p),
+        ListenableBuilder(
+          listenable: Listenable.merge([app.chat, app.chat.working]),
+          builder: (context, _) {
+            final busy = app.chat.working.value;
+            if (app.chat.projects.isEmpty) return const SizedBox.shrink();
+            return Tooltip(
+              message: busy.isEmpty
+                  ? tr('Nenhum projeto trabalhando agora')
+                  : busy.entries.map((e) => '${e.key} · ${e.value}').join('\n'),
+              child: KeyValue(tr('Projetos'), '',
+                  palette: p,
+                  trailing: busy.isEmpty
+                      ? StatusPill('${app.chat.projects.length} parados', tone: PillTone.neutral, palette: p)
+                      : StatusPill('${busy.length} trabalhando', tone: PillTone.ok, palette: p)),
+            );
+          },
+        ),
         KeyValue(
-            'Voz',
+            tr('Voz'),
             voice == null
                 ? 'nenhuma'
                 : (voice.summary.isEmpty ? voice.name : voice.summary),
             palette: p),
         ListenableBuilder(
           listenable: app.voice,
-          builder: (context, _) => KeyValue('Microfone', '',
+          builder: (context, _) => KeyValue(tr('Microfone'), '',
               palette: p,
               trailing: app.voice.listening
-                  ? StatusPill('ligado', tone: PillTone.ok, palette: p)
-                  : StatusPill('desligado',
+                  ? StatusPill(tr('ligado'), tone: PillTone.ok, palette: p)
+                  : StatusPill(tr('desligado'),
                       tone: PillTone.neutral, palette: p)),
         ),
-        KeyValue('Resposta falada', '',
+        KeyValue(tr('Resposta falada'), '',
             palette: p,
             trailing: app.voiceConversation
-                ? StatusPill('ligada', tone: PillTone.ok, palette: p)
-                : StatusPill('desligada', tone: PillTone.neutral, palette: p)),
+                ? StatusPill(tr('ligada'), tone: PillTone.ok, palette: p)
+                : StatusPill(tr('desligada'), tone: PillTone.neutral, palette: p)),
         KeyValue(
-            'Sessão', formatDuration(DateTime.now().difference(app.startedAt)),
+            tr('Sessão'), formatDuration(DateTime.now().difference(app.startedAt)),
             palette: p),
-        KeyValue('Versão', 'v$kAppVersion', palette: p),
+        KeyValue(tr('Versão'), 'v$kAppVersion', palette: p),
         const SizedBox(height: 8),
         _Wave(color: p.accent),
       ],
@@ -204,7 +244,7 @@ class _PcCardState extends State<PcCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(sub.isEmpty ? 'Lendo sensores…' : sub,
+        Text(sub.isEmpty ? tr('Lendo sensores…') : sub,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -216,13 +256,13 @@ class _PcCardState extends State<PcCard> {
               style: TextStyle(color: p.mutedText, fontSize: 11)),
         const SizedBox(height: 8),
         MetricBar(
-          label: 'CPU',
+          label: tr('CPU'),
           value: s?.cpu == null ? '—' : '${s!.cpu!.round()}%',
           fraction: s?.cpu == null ? null : s!.cpu! / 100,
           palette: p,
         ),
         MetricBar(
-          label: 'Memória',
+          label: tr('Memória'),
           value: s?.memTotal == null
               ? '—'
               : '${formatBytes(s!.memUsed)} / ${formatBytes(s.memTotal)}',
@@ -230,7 +270,7 @@ class _PcCardState extends State<PcCard> {
           palette: p,
         ),
         MetricBar(
-          label: 'Disco ${s?.diskLabel ?? ''}'.trim(),
+          label: tr('Disco {0}', [s?.diskLabel ?? '']).trim(),
           value: s?.diskTotal == null
               ? '—'
               : '${formatBytes(s!.diskUsed)} / ${formatBytes(s.diskTotal)}',
@@ -238,16 +278,16 @@ class _PcCardState extends State<PcCard> {
           palette: p,
         ),
         KeyValue(
-            'Temperatura',
+            tr('Temperatura'),
             s?.tempC == null
-                ? 'indisponível'
+                ? tr('indisponível')
                 : '${s!.tempC!.toStringAsFixed(0)} °C',
             palette: p),
         if (s?.battery != null)
-          KeyValue('Bateria',
+          KeyValue(tr('Bateria'),
               '${s!.battery}%${s.charging == true ? ' · carregando' : ''}',
               palette: p),
-        KeyValue('Ligado há', formatDuration(s?.uptime), palette: p),
+        KeyValue(tr('Ligado há'), formatDuration(s?.uptime), palette: p),
       ],
     );
   }
@@ -282,8 +322,8 @@ class _ServerCardState extends State<ServerCard> {
     final selected = app.selectedServer;
     if (selected == null) {
       return EmptyHint(
-        'Acompanhe os seus servidores: Raspberry, VPS ou NAS, por SSH.',
-        action: 'Adicionar servidor',
+        tr('Acompanhe os seus servidores: Raspberry, VPS ou NAS, por SSH.'),
+        action: tr('Adicionar servidor'),
         onAction: () => showSettings(context, tab: SettingsTab.servidores),
         palette: p,
       );
@@ -306,7 +346,7 @@ class _ServerCardState extends State<ServerCard> {
                 Expanded(
                   child: Text(
                     [
-                      if (selected.isSsh) 'SSH',
+                      if (selected.isSsh) tr('SSH'),
                       if (st?.latencyMs != null) '${st!.latencyMs} ms',
                     ].join(' · '),
                     style: TextStyle(color: p.mutedText, fontSize: 11),
@@ -322,7 +362,7 @@ class _ServerCardState extends State<ServerCard> {
                               strokeWidth: 2, color: p.accent),
                         )
                       : IconButton(
-                          tooltip: 'Reconectar agora',
+                          tooltip: tr('Reconectar agora'),
                           padding: EdgeInsets.zero,
                           iconSize: 18,
                           onPressed: () => mon.check(selected),
@@ -334,8 +374,7 @@ class _ServerCardState extends State<ServerCard> {
             if (st?.hostKeyChanged == true) ...[
               const SizedBox(height: 6),
               Text(
-                'A chave deste servidor mudou desde a primeira conexão. Se você reinstalou o '
-                'servidor, remova e adicione de novo em Configurações; senão, não confie nele.',
+                tr('A chave deste servidor mudou desde a primeira conexão. Se você reinstalou o servidor, remova e adicione de novo em Configurações; senão, não confie nele.'),
                 style: const TextStyle(
                     color: StephaniePalette.bad, fontSize: 11, height: 1.35),
               ),
@@ -344,7 +383,7 @@ class _ServerCardState extends State<ServerCard> {
             if (app.servers.length > 1) ...[
               const SizedBox(height: 8),
               Text(
-                '${app.servers.length} servidores salvos · ${mon.onlineCount} no ar',
+                tr('{0} servidores salvos · {1} no ar', [app.servers.length, mon.onlineCount]),
                 style: TextStyle(color: p.mutedText, fontSize: 11),
               ),
             ],
@@ -374,7 +413,7 @@ class _ServerCardState extends State<ServerCard> {
     if (app.servers.length < 2) return title;
     final mon = app.serverMonitor;
     return PopupMenuButton<String>(
-      tooltip: 'Escolher servidor',
+      tooltip: tr('Escolher servidor'),
       onSelected: app.selectServer,
       position: PopupMenuPosition.under,
       itemBuilder: (_) => [
@@ -419,12 +458,12 @@ class _ServerCardState extends State<ServerCard> {
 
   Widget _pill(ServerStatus? st, bool testing, StephaniePalette p) {
     if (st == null) {
-      return StatusPill(testing ? 'conectando…' : 'aguardando',
+      return StatusPill(testing ? tr('conectando…') : 'aguardando',
           tone: PillTone.neutral, palette: p);
     }
     return st.online
         ? StatusPill('no ar', tone: PillTone.ok, palette: p)
-        : StatusPill(st.error ?? 'fora do ar', tone: PillTone.bad, palette: p);
+        : StatusPill(st.error ?? tr('fora do ar'), tone: PillTone.bad, palette: p);
   }
 
   List<Widget> _metrics(ServerStatus st, StephaniePalette p) {
@@ -444,28 +483,28 @@ class _ServerCardState extends State<ServerCard> {
           ),
         ),
       MetricBar(
-          label: 'CPU',
+          label: tr('CPU'),
           value: st.cpu == null ? '—' : '${st.cpu!.round()}%',
           fraction: st.cpu == null ? null : st.cpu! / 100,
           palette: p),
       MetricBar(
-          label: 'Memória',
+          label: tr('Memória'),
           value: st.memFraction == null
               ? '—'
               : '${formatBytes(m['mem_used'] as num?)} / ${formatBytes(m['mem_total'] as num?)}',
           fraction: st.memFraction,
           palette: p),
       MetricBar(
-          label: 'Disco',
+          label: tr('Disco'),
           value: st.diskFraction == null
               ? '—'
               : '${formatBytes(m['disk_used'] as num?)} / ${formatBytes(m['disk_total'] as num?)}',
           fraction: st.diskFraction,
           palette: p),
       if (st.temp != null)
-        KeyValue('Temperatura', '${st.temp!.round()} °C', palette: p),
+        KeyValue(tr('Temperatura'), '${st.temp!.round()} °C', palette: p),
       if (up != null)
-        KeyValue('Ligado há', formatDuration(Duration(seconds: up)),
+        KeyValue(tr('Ligado há'), formatDuration(Duration(seconds: up)),
             palette: p),
     ];
   }
@@ -538,21 +577,8 @@ class _AgendaCardState extends State<AgendaCard> {
     super.dispose();
   }
 
-  static const _dias = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
-  static const _meses = [
-    'jan',
-    'fev',
-    'mar',
-    'abr',
-    'mai',
-    'jun',
-    'jul',
-    'ago',
-    'set',
-    'out',
-    'nov',
-    'dez'
-  ];
+  static List<String> get _dias => shortWeekdays();
+  static List<String> get _meses => shortMonths();
 
   @override
   Widget build(BuildContext context) {
@@ -563,8 +589,8 @@ class _AgendaCardState extends State<AgendaCard> {
         '${_dias[now.weekday - 1]}, ${now.day} ${_meses[now.month - 1]}';
     if (app.calendars.isEmpty) {
       return EmptyHint(
-        'Conecte Google Agenda, Outlook, iCloud ou qualquer agenda com link .ics.',
-        action: 'Conectar agenda',
+        tr('Conecte Google Agenda, Outlook, iCloud ou qualquer agenda com link .ics.'),
+        action: tr('Conectar agenda'),
         onAction: () => showSettings(context, tab: SettingsTab.agendas),
         palette: p,
       );
@@ -576,10 +602,10 @@ class _AgendaCardState extends State<AgendaCard> {
         Text(today, style: TextStyle(color: p.mutedText, fontSize: 12)),
         const SizedBox(height: 6),
         if (_loading && _events.isEmpty)
-          Text('Carregando…',
+          Text(tr('Carregando…'),
               style: TextStyle(color: p.mutedText, fontSize: 13))
         else if (_events.isEmpty)
-          Text('Nenhum compromisso hoje.',
+          Text(tr('Nenhum compromisso hoje.'),
               style: TextStyle(color: p.mutedText, fontSize: 13)),
         for (final e in _events)
           Padding(
@@ -616,7 +642,7 @@ class _AgendaCardState extends State<AgendaCard> {
         if (_errors.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: Text('Não consegui ler: ${_errors.join(', ')}',
+            child: Text(tr('Não consegui ler: {0}', [_errors.join(', ')]),
                 style:
                     const TextStyle(color: StephaniePalette.bad, fontSize: 11)),
           ),
@@ -661,7 +687,7 @@ class _TasksCardState extends State<TasksCard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (app.tasks.isNotEmpty)
-          Text('$done de ${app.tasks.length} feitas',
+          Text(tr('{0} de {1} feitas', [done, app.tasks.length]),
               style: TextStyle(color: p.mutedText, fontSize: 12)),
         for (final t in app.tasks) _TaskRow(task: t, palette: p),
         const SizedBox(height: 6),
@@ -678,7 +704,7 @@ class _TasksCardState extends State<TasksCard> {
                 decoration: InputDecoration(
                   isDense: true,
                   border: InputBorder.none,
-                  hintText: 'Nova tarefa',
+                  hintText: tr('Nova tarefa'),
                   hintStyle: TextStyle(color: p.mutedText, fontSize: 13),
                 ),
               ),
@@ -752,12 +778,12 @@ class _TaskRowState extends State<_TaskRow> {
             ),
             AnimatedOpacity(
               opacity: _hover ? 1 : 0,
-              duration: const Duration(milliseconds: 120),
+              duration: Duration(milliseconds: 120),
               child: InkWell(
                 onTap: () => app.removeTask(t.id),
                 borderRadius: BorderRadius.circular(6),
                 child: Padding(
-                  padding: const EdgeInsets.all(2),
+                  padding: EdgeInsets.all(2),
                   child:
                       Icon(Icons.close_rounded, size: 14, color: p.mutedText),
                 ),
@@ -776,11 +802,11 @@ class _TaskRowState extends State<_TaskRow> {
 class ActionsCard extends StatelessWidget {
   const ActionsCard({super.key});
 
-  static const _actions = [
-    (Icons.request_quote_outlined, 'Novo orçamento'),
-    (Icons.play_arrow_rounded, 'Gerar vídeo'),
-    (Icons.publish_rounded, 'Publicar site'),
-    (Icons.backup_outlined, 'Fazer backup'),
+  static List<(IconData, String)> get _actions => [
+    (Icons.request_quote_outlined, tr('Novo orçamento')),
+    (Icons.play_arrow_rounded, tr('Gerar vídeo')),
+    (Icons.publish_rounded, tr('Publicar site')),
+    (Icons.backup_outlined, tr('Fazer backup')),
   ];
 
   /// Altura fixa dos botões: todos ficam iguais, em qualquer tamanho de janela.
@@ -848,12 +874,8 @@ class _ActionTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         onTap: () => runQuickAction(
             context,
-            switch (label) {
-              'Novo orçamento' => QuickAction.budget,
-              'Gerar vídeo' => QuickAction.video,
-              'Publicar site' => QuickAction.publish,
-              _ => QuickAction.backup,
-            }),
+            QuickAction.values[
+                allLabels.indexOf(label).clamp(0, QuickAction.values.length - 1)]),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Column(

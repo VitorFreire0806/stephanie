@@ -62,29 +62,29 @@ class _DesktopBoxState extends State<_DesktopBox> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _switchRow(p, 'Ícone na bandeja', 'Fica perto do relógio do Windows. Clique para abrir; clique direito para o menu.',
+          _switchRow(p, tr('Ícone na bandeja'), tr('Fica perto do relógio do Windows. Clique para abrir; clique direito para o menu.'),
               f.trayEnabled, (v) {
             f.update((x) => x.trayEnabled = v);
             applyDesktopSettings(app);
           }),
-          _switchRow(p, 'Fechar para a bandeja', 'O X esconde a janela em vez de fechar; a assistente continua ouvindo e avisando.',
+          _switchRow(p, tr('Fechar para a bandeja'), tr('O X esconde a janela em vez de fechar; a assistente continua ouvindo e avisando.'),
               f.closeToTray, (v) {
             f.update((x) => x.closeToTray = v);
             applyDesktopSettings(app);
           }),
-          _switchRow(p, 'Iniciar com o Windows', 'Abre escondida na bandeja quando o computador liga.',
+          _switchRow(p, tr('Iniciar com o Windows'), tr('Abre escondida na bandeja quando o computador liga.'),
               _autostart ?? false, (v) async {
             final ok = await Autostart.set(v);
             final now = await Autostart.isEnabled();
             if (mounted) {
               setState(() {
                 _autostart = now;
-                _msg = ok ? null : 'O Windows não deixou mudar essa opção.';
+                _msg = ok ? null : tr('O Windows não deixou mudar essa opção.');
               });
             }
           }),
           const SizedBox(height: 8),
-          Text('Atalho para chamar de qualquer programa', style: TextStyle(color: p.text, fontSize: 14)),
+          Text(tr('Atalho para chamar de qualquer programa'), style: TextStyle(color: p.text, fontSize: 14)),
           const SizedBox(height: 8),
           _providerChips<HotkeyChoice>(
             p: p,
@@ -97,11 +97,11 @@ class _DesktopBoxState extends State<_DesktopBox> {
               if (mounted) {
                 setState(() => _msg = h.key == 0 || ok
                     ? null
-                    : '${h.label} já é usado por outro programa. Escolha outro atalho.');
+                    : tr('{0} já é usado por outro programa. Escolha outro atalho.', [h.label]));
               }
             },
           ),
-          _switchRow(p, 'O atalho já começa a ouvir', 'Apertou, falou: o microfone liga junto.', f.hotkeyListens,
+          _switchRow(p, tr('O atalho já começa a ouvir'), tr('Apertou, falou: o microfone liga junto.'), f.hotkeyListens,
               (v) => f.update((x) => x.hotkeyListens = v)),
           _errorLine(_msg),
         ],
@@ -168,9 +168,9 @@ class _BriefingBoxState extends State<_BriefingBox> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _switchRow(p, 'Resumo do dia', 'De manhã, ao abrir o app ou no horário escolhido: agenda, tarefas, servidores, sites e e-mails.',
+          _switchRow(p, tr('Resumo do dia'), tr('De manhã, ao abrir o app ou no horário escolhido: agenda, tarefas, servidores, sites e e-mails.'),
               f.briefingEnabled, (v) => f.update((x) => x.briefingEnabled = v)),
-          _switchRow(p, 'Falar o resumo', 'Além de mostrar na conversa.', f.briefingSpeak,
+          _switchRow(p, tr('Falar o resumo'), tr('Além de mostrar na conversa.'), f.briefingSpeak,
               (v) => f.update((x) => x.briefingSpeak = v)),
           const SizedBox(height: 8),
           Row(
@@ -180,7 +180,7 @@ class _BriefingBoxState extends State<_BriefingBox> {
                   controller: _user,
                   style: TextStyle(color: p.text),
                   onChanged: (v) => f.update((x) => x.userName = v.trim()),
-                  decoration: _input(p, 'Como ela chama você', hint: 'ex.: Vitor'),
+                  decoration: _input(p, tr('Como ela chama você'), hint: tr('ex.: Vitor')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -190,7 +190,7 @@ class _BriefingBoxState extends State<_BriefingBox> {
                   controller: _time,
                   style: TextStyle(color: p.text),
                   onChanged: (_) => _saveTime(f),
-                  decoration: _input(p, 'Horário', hint: '08:30'),
+                  decoration: _input(p, tr('Horário'), hint: '08:30'),
                 ),
               ),
               const SizedBox(width: 8),
@@ -208,7 +208,7 @@ class _BriefingBoxState extends State<_BriefingBox> {
                         }
                       },
                 icon: Icon(Icons.wb_sunny_outlined, size: 18, color: p.accent),
-                label: Text(_busy ? 'Montando…' : 'Ver agora', style: TextStyle(color: p.text)),
+                label: Text(_busy ? tr('Montando…') : tr('Ver agora'), style: TextStyle(color: p.text)),
                 style: OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
               ),
             ],
@@ -238,8 +238,7 @@ class _NeuralVoicesBox extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-                'Vozes neurais que rodam neste computador, sem internet e sem custo. A Dora é feminina e '
-                'fala português do Brasil; as do Piper são masculinas e bem rápidas.',
+                tr('Vozes neurais que rodam neste computador, sem internet e sem custo. A Dora é feminina e fala português do Brasil; as do Piper são masculinas e bem rápidas.'),
                 style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
             const SizedBox(height: 8),
             for (final v in kNeuralVoices)
@@ -256,7 +255,7 @@ class _NeuralVoicesBox extends StatelessWidget {
                                 x.provider == v.engine && (v.engine != VoiceProvider.kokoro || x.voice == '${v.speaker}'));
                             app.setActiveVoice(added.id);
                           },
-                          child: Text('Usar', style: TextStyle(color: p.accent)))
+                          child: Text(tr('Usar'), style: TextStyle(color: p.accent)))
                       : FilledButton(
                           style: _primary(p),
                           onPressed: inst.busy || !Platform.isWindows
@@ -271,7 +270,7 @@ class _NeuralVoicesBox extends StatelessWidget {
                                     app.setActiveVoice(added.id);
                                   } catch (_) {}
                                 },
-                          child: const Text('Instalar'))),
+                          child: Text(tr('Instalar')))),
             if (inst.busy || inst.status != null) _progress(p, inst.progress, inst.status),
             _errorLine(inst.error),
           ],
@@ -309,12 +308,12 @@ class _GpuWhisperRow extends StatelessWidget {
                   Expanded(
                     child: Text(
                         gpu
-                            ? 'Usando a placa de vídeo NVIDIA: a transcrição fica várias vezes mais rápida.'
-                            : 'Este computador tem placa NVIDIA: dá para transcrever bem mais rápido com ela (download de ~700 MB).',
+                            ? tr('Usando a placa de vídeo NVIDIA: a transcrição fica várias vezes mais rápida.')
+                            : tr('Este computador tem placa NVIDIA: dá para transcrever bem mais rápido com ela (download de ~700 MB).'),
                         style: TextStyle(color: p.text, fontSize: 12, height: 1.4)),
                   ),
                   if (gpu)
-                    StatusPill('placa de vídeo', tone: PillTone.ok, palette: p)
+                    StatusPill(tr('placa de vídeo'), tone: PillTone.ok, palette: p)
                   else
                     FilledButton(
                       style: _primary(p),
@@ -326,7 +325,7 @@ class _GpuWhisperRow extends StatelessWidget {
                                 app.setStt(app.stt.copyWith(provider: SttProvider.whisperLocal, whisperExe: exe));
                               } catch (_) {}
                             },
-                      child: Text(w.busy ? 'Instalando…' : 'Acelerar'),
+                      child: Text(w.busy ? tr('Instalando…') : tr('Acelerar')),
                     ),
                 ],
               ),
@@ -375,13 +374,13 @@ class _LocalAgendaBoxState extends State<_LocalAgendaBox> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Section('Compromissos marcados pela assistente'),
+        _Section(tr('Compromissos marcados pela assistente')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (upcoming.isEmpty)
-                Text('Nenhum. Peça: "marca reunião com o cliente quinta às 15h".',
+                Text(tr('Nenhum. Peça: "marca reunião com o cliente quinta às 15h".'),
                     style: TextStyle(color: p.mutedText, fontSize: 13)),
               for (final e in upcoming.take(20))
                 _listRow(p,
@@ -390,7 +389,7 @@ class _LocalAgendaBoxState extends State<_LocalAgendaBox> {
                     subtitle: '${e.allDay ? '${_date(e.start)} · dia todo' : _dateTime(e.start)}'
                         '${ag.caldav.configured ? (e.synced ? ' · na agenda online' : ' · ainda não enviado') : ''}',
                     trailing: IconButton(
-                        tooltip: 'Desmarcar',
+                        tooltip: tr('Desmarcar'),
                         onPressed: () => ag.remove(e.id),
                         icon: Icon(Icons.close_rounded, size: 20, color: p.mutedText))),
               const SizedBox(height: 10),
@@ -400,21 +399,21 @@ class _LocalAgendaBoxState extends State<_LocalAgendaBox> {
                     child: TextField(
                         controller: _title,
                         style: TextStyle(color: p.text),
-                        decoration: _input(p, 'Compromisso', hint: 'Reunião com a Padaria Sol'))),
+                        decoration: _input(p, tr('Compromisso'), hint: tr('Reunião com a Padaria Sol')))),
                 const SizedBox(width: 8),
                 Expanded(
                     flex: 2,
                     child: TextField(
                         controller: _when,
                         style: TextStyle(color: p.text),
-                        decoration: _input(p, 'Quando', hint: 'amanhã 15h'))),
+                        decoration: _input(p, tr('Quando'), hint: tr('amanhã 15h')))),
                 const SizedBox(width: 8),
                 FilledButton(
                   style: _primary(p),
                   onPressed: () async {
                     final w = parseWhen(_when.text);
                     if (_title.text.trim().isEmpty || w == null) {
-                      setState(() => _msg = 'Informe o compromisso e quando (ex.: 2026-12-03 15:00).');
+                      setState(() => _msg = tr('Informe o compromisso e quando (ex.: 2026-12-03 15:00).'));
                       return;
                     }
                     final warn = await ag.add(LocalEvent(
@@ -426,34 +425,33 @@ class _LocalAgendaBoxState extends State<_LocalAgendaBox> {
                     _when.clear();
                     if (mounted) setState(() => _msg = warn);
                   },
-                  child: const Text('Marcar'),
+                  child: Text(tr('Marcar')),
                 ),
               ]),
             ],
           ),
         ),
-        const _Section('Agenda online que aceita gravação (CalDAV)'),
+        _Section(tr('Agenda online que aceita gravação (CalDAV)')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                  'Para os compromissos irem também para o iCloud, Nextcloud, Fastmail ou Zoho. Use uma senha de app. '
-                  'O Google Agenda não aceita esse tipo de gravação: lá, os compromissos ficam só na Stephanie.',
+                  tr('Para os compromissos irem também para o iCloud, Nextcloud, Fastmail ou Zoho. Use uma senha de app. O Google Agenda não aceita esse tipo de gravação: lá, os compromissos ficam só na Stephanie.'),
                   style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
               const SizedBox(height: 10),
               TextField(
                   controller: _url,
                   style: TextStyle(color: p.text),
-                  decoration: _input(p, 'Endereço da agenda (CalDAV)',
+                  decoration: _input(p, tr('Endereço da agenda (CalDAV)'),
                       hint: 'https://cloud.exemplo.com/remote.php/dav/calendars/usuario/pessoal/')),
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: TextField(controller: _user, style: TextStyle(color: p.text), decoration: _input(p, 'Usuário'))),
+                Expanded(child: TextField(controller: _user, style: TextStyle(color: p.text), decoration: _input(p, tr('Usuário')))),
                 const SizedBox(width: 8),
                 Expanded(
                     child: TextField(
-                        controller: _pass, obscureText: true, style: TextStyle(color: p.text), decoration: _input(p, 'Senha de app'))),
+                        controller: _pass, obscureText: true, style: TextStyle(color: p.text), decoration: _input(p, tr('Senha de app')))),
                 const SizedBox(width: 8),
                 FilledButton(
                   style: _primary(p),
@@ -466,11 +464,11 @@ class _LocalAgendaBoxState extends State<_LocalAgendaBox> {
                           if (mounted) {
                             setState(() {
                               _busy = false;
-                              _msg = ag.caldav.configured ? 'Salvo. $n compromisso(s) enviado(s).' : 'Agenda online desligada.';
+                              _msg = ag.caldav.configured ? tr('Salvo. {0} compromisso(s) enviado(s).', [n]) : tr('Agenda online desligada.');
                             });
                           }
                         },
-                  child: Text(_busy ? 'Enviando…' : 'Salvar'),
+                  child: Text(_busy ? tr('Enviando…') : tr('Salvar')),
                 ),
               ]),
               if (_msg != null) _note(p, _msg!),
@@ -506,20 +504,20 @@ class _SemanticBoxState extends State<_SemanticBox> {
     // Precisa do modelo de vetores no Ollama: baixa se faltar.
     final installed = await app.ollama.isInstalled(f.embedModel);
     if (!installed) {
-      setState(() => _msg = 'Baixando o modelo ${f.embedModel} (≈620 MB) no Ollama…');
+      setState(() => _msg = tr('Baixando o modelo {0} (≈620 MB) no Ollama…', [f.embedModel]));
       try {
         await app.ollama.pullOrThrow(f.embedModel);
       } catch (e) {
-        if (mounted) setState(() => _msg = 'Não consegui baixar: $e');
+        if (mounted) setState(() => _msg = tr('Não consegui baixar: {0}', [e]));
         return;
       }
     }
     f.update((x) => x.semanticSearch = true);
     app.knowledge.embedder = OllamaEmbedder(model: f.embedModel);
-    if (mounted) setState(() => _msg = 'Ligada. Calculando os vetores dos documentos…');
+    if (mounted) setState(() => _msg = tr('Ligada. Calculando os vetores dos documentos…'));
     await app.knowledge.embedAll();
     if (mounted) {
-      setState(() => _msg = app.knowledge.embedError ?? 'Pronto: ${app.knowledge.embedded} trechos com busca por significado.');
+      setState(() => _msg = app.knowledge.embedError ?? tr('Pronto: {0} trechos com busca por significado.', [app.knowledge.embedded]));
     }
   }
 
@@ -534,15 +532,14 @@ class _SemanticBoxState extends State<_SemanticBox> {
         children: [
           _switchRow(
               p,
-              'Busca por significado',
-              'Entende "valor" quando o documento diz "preço". Usa o Ollama deste computador '
-                  '(modelo ${f.embedModel}); nada sai do PC.',
+              tr('Busca por significado'),
+              tr('Entende "valor" quando o documento diz "preço". Usa o Ollama deste computador (modelo {0}); nada sai do PC.', [f.embedModel]),
               f.semanticSearch,
               (v) => _enable(app, v)),
           ListenableBuilder(
             listenable: app.knowledge,
             builder: (context, _) => f.semanticSearch
-                ? _note(p, app.knowledge.embedError ?? '${app.knowledge.embedded} de ${app.knowledge.chunkCount} trechos com vetor.')
+                ? _note(p, app.knowledge.embedError ?? tr('{0} de {1} trechos com vetor.', [app.knowledge.embedded, app.knowledge.chunkCount]))
                 : const SizedBox.shrink(),
           ),
           if (_msg != null) _note(p, _msg!),
@@ -583,11 +580,10 @@ class _SitesTabState extends State<_SitesTab> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const _Title('Sites',
-              'Os sites que a Tech Lab mantém. A cada 5 minutos a assistente confere se estão no ar e o tempo '
-                  'de resposta; também avisa antes de vencer o certificado SSL (14 dias) e o domínio (30 dias).'),
+          _Title(tr('Sites'),
+              tr('Os sites que a Tech Lab mantém. A cada 5 minutos a assistente confere se estão no ar e o tempo de resposta; também avisa antes de vencer o certificado SSL (14 dias) e o domínio (30 dias).')),
           if (f.sites.isNotEmpty) ...[
-            const _Section('Acompanhados'),
+            _Section(tr('Acompanhados')),
             _Box(
               child: Column(
                 children: [
@@ -605,7 +601,7 @@ class _SitesTabState extends State<_SitesTab> {
                           title: s.name.isEmpty ? s.host : s.name,
                           subtitle: st == null ? s.url : st.describe(s),
                           trailing: IconButton(
-                              tooltip: 'Remover',
+                              tooltip: tr('Remover'),
                               onPressed: () => f.removeSite(s.id),
                               icon: Icon(Icons.delete_outline_rounded, size: 20, color: p.mutedText)));
                     }),
@@ -614,7 +610,7 @@ class _SitesTabState extends State<_SitesTab> {
                     child: TextButton.icon(
                       onPressed: f.siteMonitor.checking ? null : f.siteMonitor.checkAll,
                       icon: Icon(Icons.refresh_rounded, size: 16, color: p.accent),
-                      label: Text(f.siteMonitor.checking ? 'Verificando…' : 'Verificar agora',
+                      label: Text(f.siteMonitor.checking ? tr('Verificando…') : tr('Verificar agora'),
                           style: TextStyle(color: p.accent)),
                     ),
                   ),
@@ -622,20 +618,20 @@ class _SitesTabState extends State<_SitesTab> {
               ),
             ),
           ],
-          const _Section('Adicionar site'),
+          _Section(tr('Adicionar site')),
           _Box(
             child: Row(
               children: [
                 Expanded(
                     child: TextField(
-                        controller: _name, style: TextStyle(color: p.text), decoration: _input(p, 'Nome', hint: 'Ciontek'))),
+                        controller: _name, style: TextStyle(color: p.text), decoration: _input(p, tr('Nome'), hint: tr('Ciontek')))),
                 const SizedBox(width: 8),
                 Expanded(
                     flex: 2,
                     child: TextField(
                         controller: _url,
                         style: TextStyle(color: p.text),
-                        decoration: _input(p, 'Endereço', hint: 'https://www.exemplo.com'))),
+                        decoration: _input(p, tr('Endereço'), hint: 'https://www.exemplo.com'))),
                 const SizedBox(width: 8),
                 FilledButton(
                   style: _primary(p),
@@ -646,7 +642,7 @@ class _SitesTabState extends State<_SitesTab> {
                     _name.clear();
                     _url.clear();
                   },
-                  child: const Text('Adicionar'),
+                  child: Text(tr('Adicionar')),
                 ),
               ],
             ),
@@ -686,7 +682,7 @@ class _EmailTabState extends State<_EmailTab> {
   Future<void> _test(EmailAccount a, {bool save = false}) async {
     setState(() {
       _busy = true;
-      _msg = 'Conectando a ${a.host}…';
+      _msg = tr('Conectando a {0}…', [a.host]);
     });
     final features = AppScope.read(context).features;
     try {
@@ -695,7 +691,7 @@ class _EmailTabState extends State<_EmailTab> {
         features.saveEmailAccount(a);
         _pass.clear();
       }
-      if (mounted) setState(() => _msg = 'Conectado: $n e-mail(s) não lido(s) na caixa de entrada.${save ? ' Conta salva.' : ''}');
+      if (mounted) setState(() => _msg = tr('Conectado: {0} e-mail(s) não lido(s) na caixa de entrada.{1}', [n, save ? ' Conta salva.' : '']));
     } catch (e) {
       if (mounted) setState(() => _msg = '$e');
     } finally {
@@ -711,11 +707,10 @@ class _EmailTabState extends State<_EmailTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Title('E-mail',
-            'A ${app.assistantName} lê a caixa de entrada (sem marcar como lido) e grava rascunhos de resposta. '
-                'Ela nunca envia: você revisa o rascunho e envia pelo seu programa de e-mail.'),
+        _Title(tr('E-mail'),
+            tr('A {0} lê a caixa de entrada (sem marcar como lido) e grava rascunhos de resposta. Ela nunca envia: você revisa o rascunho e envia pelo seu programa de e-mail.', [app.assistantName])),
         if (f.emailAccounts.isNotEmpty) ...[
-          const _Section('Contas'),
+          _Section(tr('Contas')),
           _Box(
             child: Column(
               children: [
@@ -726,9 +721,9 @@ class _EmailTabState extends State<_EmailTab> {
                       subtitle: '${a.host}:${a.port}',
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         TextButton(
-                            onPressed: _busy ? null : () => _test(a), child: Text('Testar', style: TextStyle(color: p.accent))),
+                            onPressed: _busy ? null : () => _test(a), child: Text(tr('Testar'), style: TextStyle(color: p.accent))),
                         IconButton(
-                            tooltip: 'Remover',
+                            tooltip: tr('Remover'),
                             onPressed: () => f.removeEmailAccount(a.id),
                             icon: Icon(Icons.delete_outline_rounded, size: 20, color: p.mutedText)),
                       ])),
@@ -736,7 +731,7 @@ class _EmailTabState extends State<_EmailTab> {
             ),
           ),
         ],
-        const _Section('Conectar conta (IMAP)'),
+        _Section(tr('Conectar conta (IMAP)')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -751,7 +746,7 @@ class _EmailTabState extends State<_EmailTab> {
                         _host.text = EmailAccount.suggestHost(v);
                       }
                     },
-                    decoration: _input(p, 'E-mail', hint: 'voce@techlab.com'),
+                    decoration: _input(p, tr('E-mail'), hint: 'voce@techlab.com'),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -760,18 +755,18 @@ class _EmailTabState extends State<_EmailTab> {
                         controller: _pass,
                         obscureText: true,
                         style: TextStyle(color: p.text),
-                        decoration: _input(p, 'Senha de app'))),
+                        decoration: _input(p, tr('Senha de app')))),
               ]),
               const SizedBox(height: 8),
               Row(children: [
                 Expanded(
                     flex: 3,
                     child: TextField(
-                        controller: _host, style: TextStyle(color: p.text), decoration: _input(p, 'Servidor IMAP', hint: 'imap.gmail.com'))),
+                        controller: _host, style: TextStyle(color: p.text), decoration: _input(p, tr('Servidor IMAP'), hint: 'imap.gmail.com'))),
                 const SizedBox(width: 8),
                 SizedBox(
                     width: 90,
-                    child: TextField(controller: _port, style: TextStyle(color: p.text), decoration: _input(p, 'Porta'))),
+                    child: TextField(controller: _port, style: TextStyle(color: p.text), decoration: _input(p, tr('Porta')))),
                 const SizedBox(width: 8),
                 FilledButton(
                   style: _primary(p),
@@ -779,7 +774,7 @@ class _EmailTabState extends State<_EmailTab> {
                       ? null
                       : () {
                           if (_user.text.trim().isEmpty || _pass.text.isEmpty || _host.text.trim().isEmpty) {
-                            setState(() => _msg = 'Preencha e-mail, senha e servidor.');
+                            setState(() => _msg = tr('Preencha e-mail, senha e servidor.'));
                             return;
                           }
                           _test(
@@ -792,14 +787,12 @@ class _EmailTabState extends State<_EmailTab> {
                                   password: _pass.text),
                               save: true);
                         },
-                  child: Text(_busy ? 'Testando…' : 'Testar e salvar'),
+                  child: Text(_busy ? tr('Testando…') : tr('Testar e salvar')),
                 ),
               ]),
               _note(
                   p,
-                  'Gmail e iCloud: crie uma "senha de app" (Conta Google > Segurança > Senhas de app) e use-a aqui. '
-                  'Outlook.com e Microsoft 365 aceitam só login pela Microsoft (OAuth), que esta versão ainda não tem. '
-                  'A senha fica guardada protegida pelo Windows.'),
+                  tr('Gmail e iCloud: crie uma "senha de app" (Conta Google > Segurança > Senhas de app) e use-a aqui. Outlook.com e Microsoft 365 aceitam só login pela Microsoft (OAuth), que esta versão ainda não tem. A senha fica guardada protegida pelo Windows.')),
               if (_msg != null) _note(p, _msg!),
             ],
           ),
@@ -853,11 +846,10 @@ class _ClientsTabState extends State<_ClientsTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Clientes',
-            'Cadastro de clientes e histórico de orçamentos e recibos. O orçamento puxa os dados do cliente '
-                'salvo (contato, NIF, morada); quando o cliente paga, o recibo sai com um clique.'),
+        _Title(tr('Clientes'),
+            tr('Cadastro de clientes e histórico de orçamentos e recibos. O orçamento puxa os dados do cliente salvo (contato, NIF, morada); quando o cliente paga, o recibo sai com um clique.')),
         if (book.clients.isNotEmpty) ...[
-          const _Section('Clientes'),
+          _Section(tr('Clientes')),
           _Box(
             child: Column(
               children: [
@@ -865,16 +857,16 @@ class _ClientsTabState extends State<_ClientsTab> {
                   _listRow(p,
                       leading: Icon(Icons.person_outline_rounded, size: 20, color: p.accent),
                       title: c.name,
-                      subtitle: [c.contact, c.taxId, '${book.docsOf(c.name).length} documento(s)']
+                      subtitle: [c.contact, c.taxId, tr('{0} documento(s)', [book.docsOf(c.name).length])]
                           .where((s) => s.isNotEmpty)
                           .join(' · '),
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(
-                            tooltip: 'Editar',
+                            tooltip: tr('Editar'),
                             onPressed: () => _edit(c),
                             icon: Icon(Icons.edit_outlined, size: 18, color: p.mutedText)),
                         IconButton(
-                            tooltip: 'Remover',
+                            tooltip: tr('Remover'),
                             onPressed: () => book.remove(c.id),
                             icon: Icon(Icons.delete_outline_rounded, size: 20, color: p.mutedText)),
                       ])),
@@ -882,25 +874,25 @@ class _ClientsTabState extends State<_ClientsTab> {
             ),
           ),
         ],
-        _Section(_editing == null ? 'Novo cliente' : 'Editar cliente'),
+        _Section(_editing == null ? tr('Novo cliente') : tr('Editar cliente')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(children: [
-                Expanded(child: TextField(controller: _name, style: TextStyle(color: p.text), decoration: _input(p, 'Nome'))),
+                Expanded(child: TextField(controller: _name, style: TextStyle(color: p.text), decoration: _input(p, tr('Nome')))),
                 const SizedBox(width: 8),
-                Expanded(child: TextField(controller: _email, style: TextStyle(color: p.text), decoration: _input(p, 'E-mail'))),
+                Expanded(child: TextField(controller: _email, style: TextStyle(color: p.text), decoration: _input(p, tr('E-mail')))),
                 const SizedBox(width: 8),
-                Expanded(child: TextField(controller: _phone, style: TextStyle(color: p.text), decoration: _input(p, 'Telefone'))),
+                Expanded(child: TextField(controller: _phone, style: TextStyle(color: p.text), decoration: _input(p, tr('Telefone')))),
               ]),
               const SizedBox(height: 8),
               Row(children: [
-                Expanded(child: TextField(controller: _tax, style: TextStyle(color: p.text), decoration: _input(p, 'NIF / CPF / CNPJ'))),
+                Expanded(child: TextField(controller: _tax, style: TextStyle(color: p.text), decoration: _input(p, tr('NIF / CPF / CNPJ')))),
                 const SizedBox(width: 8),
                 Expanded(
                     flex: 2,
-                    child: TextField(controller: _address, style: TextStyle(color: p.text), decoration: _input(p, 'Morada / endereço'))),
+                    child: TextField(controller: _address, style: TextStyle(color: p.text), decoration: _input(p, tr('Morada / endereço')))),
                 const SizedBox(width: 8),
                 FilledButton(
                   style: _primary(p),
@@ -919,14 +911,14 @@ class _ClientsTabState extends State<_ClientsTab> {
                     }
                     setState(() => _editing = null);
                   },
-                  child: Text(_editing == null ? 'Salvar' : 'Atualizar'),
+                  child: Text(_editing == null ? tr('Salvar') : tr('Atualizar')),
                 ),
               ]),
             ],
           ),
         ),
         if (book.docs.isNotEmpty) ...[
-          const _Section('Orçamentos e recibos'),
+          _Section(tr('Orçamentos e recibos')),
           _Box(
             child: Column(
               children: [
@@ -939,19 +931,19 @@ class _ClientsTabState extends State<_ClientsTab> {
                           '${d.reference.isEmpty ? '' : ' · ref. ${d.reference}'}',
                       trailing: Row(mainAxisSize: MainAxisSize.min, children: [
                         IconButton(
-                            tooltip: 'Abrir o PDF',
+                            tooltip: tr('Abrir o PDF'),
                             onPressed: () => openUrl(d.path),
                             icon: Icon(Icons.open_in_new_rounded, size: 18, color: p.mutedText)),
                         if (d.kind == DocKind.budget)
                           PopupMenuButton<String>(
-                            tooltip: 'Situação',
+                            tooltip: tr('Situação'),
                             icon: Icon(Icons.more_vert_rounded, size: 18, color: p.mutedText),
                             onSelected: (v) async {
                               if (v == 'recibo') {
                                 try {
                                   final f = await receiptFromBudget(app, d.code);
                                   await openUrl(f.path);
-                                  if (mounted) setState(() => _msg = 'Recibo salvo em ${f.path}');
+                                  if (mounted) setState(() => _msg = tr('Recibo salvo em {0}', [f.path]));
                                 } catch (e) {
                                   if (mounted) setState(() => _msg = '$e');
                                 }
@@ -961,8 +953,8 @@ class _ClientsTabState extends State<_ClientsTab> {
                             },
                             itemBuilder: (_) => [
                               for (final s in DocStatus.values)
-                                PopupMenuItem(value: s.name, child: Text('Marcar: ${s.label.toLowerCase()}')),
-                              const PopupMenuItem(value: 'recibo', child: Text('Emitir recibo (pago)')),
+                                PopupMenuItem(value: s.name, child: Text(tr('Marcar: {0}', [s.label.toLowerCase()]))),
+                              PopupMenuItem(value: 'recibo', child: Text(tr('Emitir recibo (pago)'))),
                             ],
                           ),
                       ])),
@@ -1003,25 +995,24 @@ class _MemoryTabState extends State<_MemoryTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Title('Memória',
-            'O que a ${app.assistantName} lembra entre conversas. Ela guarda sozinha quando você conta algo '
-                'importante ("o Raspberry fica na loja"), ou você escreve aqui. Fica só neste computador.'),
+        _Title(tr('Memória'),
+            tr('O que a {0} lembra entre conversas. Ela guarda sozinha quando você conta algo importante ("o Raspberry fica na loja"), ou você escreve aqui. Fica só neste computador.', [app.assistantName])),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _switchRow(p, 'Memória ligada', 'Desligada, ela não lembra nem guarda nada novo (o que já está guardado fica).',
+              _switchRow(p, tr('Memória ligada'), tr('Desligada, ela não lembra nem guarda nada novo (o que já está guardado fica).'),
                   mem.enabled, mem.setEnabled),
               const SizedBox(height: 8),
               if (mem.facts.isEmpty)
-                Text('Nada guardado ainda.', style: TextStyle(color: p.mutedText, fontSize: 13)),
+                Text(tr('Nada guardado ainda.'), style: TextStyle(color: p.mutedText, fontSize: 13)),
               for (final f in mem.facts.reversed)
                 _listRow(p,
                     leading: Icon(Icons.bookmark_outline_rounded, size: 18, color: p.accent),
                     title: f.text,
                     subtitle: _date(f.created),
                     trailing: IconButton(
-                        tooltip: 'Esquecer',
+                        tooltip: tr('Esquecer'),
                         onPressed: () => mem.remove(f.id),
                         icon: Icon(Icons.close_rounded, size: 20, color: p.mutedText))),
               const SizedBox(height: 10),
@@ -1034,7 +1025,7 @@ class _MemoryTabState extends State<_MemoryTab> {
                           mem.remember(v);
                           _fact.clear();
                         },
-                        decoration: _input(p, 'Algo para lembrar', hint: 'O cliente Padaria Sol prefere WhatsApp.'))),
+                        decoration: _input(p, tr('Algo para lembrar'), hint: tr('O cliente Padaria Sol prefere WhatsApp.')))),
                 const SizedBox(width: 8),
                 FilledButton(
                     style: _primary(p),
@@ -1042,11 +1033,12 @@ class _MemoryTabState extends State<_MemoryTab> {
                       mem.remember(_fact.text);
                       _fact.clear();
                     },
-                    child: const Text('Guardar')),
+                    child: Text(tr('Guardar'))),
               ]),
             ],
           ),
         ),
+        const _MemorySettingsBox(),
       ],
     );
   }
@@ -1085,16 +1077,15 @@ class _RoutinesTabState extends State<_RoutinesTab> {
     final app = AppScope.of(context);
     final p = app.palette;
     final f = app.features;
-    const dayNames = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
+    final dayNames = shortWeekdays();
     _serverId ??= app.servers.isEmpty ? null : app.servers.first.id;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title('Rotinas',
-            'Tarefas que rodam sozinhas no horário (com o app aberto ou na bandeja): backup toda noite, publicar o '
-                'site, verificar os sites, o resumo do dia. Cada execução fica no Registro, e uma falha vira alerta.'),
+        _Title(tr('Rotinas'),
+            tr('Tarefas que rodam sozinhas no horário (com o app aberto ou na bandeja): backup toda noite, publicar o site, verificar os sites, o resumo do dia. Cada execução fica no Registro, e uma falha vira alerta.')),
         if (f.routines.isNotEmpty) ...[
-          const _Section('Agendadas'),
+          _Section(tr('Agendadas')),
           _Box(
             child: Column(
               children: [
@@ -1127,11 +1118,11 @@ class _RoutinesTabState extends State<_RoutinesTab> {
                                     });
                                   }
                                 },
-                          child: Text(_running.contains(r.id) ? 'Rodando…' : 'Rodar agora',
+                          child: Text(_running.contains(r.id) ? tr('Rodando…') : tr('Rodar agora'),
                               style: TextStyle(color: p.accent)),
                         ),
                         IconButton(
-                            tooltip: 'Remover',
+                            tooltip: tr('Remover'),
                             onPressed: () => f.removeRoutine(r.id),
                             icon: Icon(Icons.delete_outline_rounded, size: 20, color: p.mutedText)),
                       ])),
@@ -1140,7 +1131,7 @@ class _RoutinesTabState extends State<_RoutinesTab> {
           ),
           if (_msg != null) _note(p, _msg!),
         ],
-        const _Section('Nova rotina'),
+        _Section(tr('Nova rotina')),
         _Box(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1158,22 +1149,22 @@ class _RoutinesTabState extends State<_RoutinesTab> {
                     child: TextField(
                         controller: _name,
                         style: TextStyle(color: p.text),
-                        decoration: _input(p, 'Nome', hint: 'Backup da noite'))),
+                        decoration: _input(p, tr('Nome'), hint: tr('Backup da noite')))),
                 const SizedBox(width: 8),
                 SizedBox(
                     width: 100,
-                    child: TextField(controller: _time, style: TextStyle(color: p.text), decoration: _input(p, 'Horário'))),
+                    child: TextField(controller: _time, style: TextStyle(color: p.text), decoration: _input(p, tr('Horário')))),
                 if (_action.needsServer) ...[
                   const SizedBox(width: 8),
                   Expanded(
                     flex: 2,
                     child: app.servers.isEmpty
-                        ? Text('Cadastre um servidor primeiro.', style: TextStyle(color: p.mutedText, fontSize: 12))
+                        ? Text(tr('Cadastre um servidor primeiro.'), style: TextStyle(color: p.mutedText, fontSize: 12))
                         : DropdownButtonFormField<String>(
                             initialValue: _serverId,
                             dropdownColor: p.surface,
                             style: TextStyle(color: p.text),
-                            decoration: _input(p, 'Servidor'),
+                            decoration: _input(p, tr('Servidor')),
                             items: [
                               for (final s in app.servers) DropdownMenuItem(value: s.id, child: Text(s.name)),
                             ],
@@ -1187,7 +1178,7 @@ class _RoutinesTabState extends State<_RoutinesTab> {
                 TextField(
                     controller: _command,
                     style: TextStyle(color: p.text, fontFamily: 'Consolas'),
-                    decoration: _input(p, 'Comando', hint: 'sudo apt update && sudo apt -y upgrade')),
+                    decoration: _input(p, tr('Comando'), hint: tr('sudo apt update && sudo apt -y upgrade'))),
               ],
               const SizedBox(height: 10),
               Wrap(spacing: 6, children: [
@@ -1206,7 +1197,7 @@ class _RoutinesTabState extends State<_RoutinesTab> {
                   onPressed: () {
                     final m = RegExp(r'^(\d{1,2})[:h]?(\d{2})?$').firstMatch(_time.text.trim());
                     if (m == null || _days.isEmpty) {
-                      setState(() => _msg = 'Horário (HH:MM) e pelo menos um dia.');
+                      setState(() => _msg = tr('Horário (HH:MM) e pelo menos um dia.'));
                       return;
                     }
                     if (_action.needsServer && _serverId == null) return;
@@ -1225,7 +1216,7 @@ class _RoutinesTabState extends State<_RoutinesTab> {
                     _command.clear();
                     setState(() => _msg = null);
                   },
-                  child: const Text('Agendar'),
+                  child: Text(tr('Agendar')),
                 ),
               ),
             ],
@@ -1259,15 +1250,14 @@ class _LogTabState extends State<_LogTab> {
       builder: (context, _) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _Title('Registro de ações',
-              'Tudo o que a ${app.assistantName} executou nos servidores: quando, qual comando, quem pediu e o resultado. '
-                  'Clique numa linha para ver a saída.'),
+          _Title(tr('Registro de ações'),
+              tr('Tudo o que a {0} executou nos servidores: quando, qual comando, quem pediu e o resultado. Clique numa linha para ver a saída.', [app.assistantName])),
           _Box(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (log.entries.isEmpty)
-                  Text('Nenhuma ação ainda.', style: TextStyle(color: p.mutedText, fontSize: 13)),
+                  Text(tr('Nenhuma ação ainda.'), style: TextStyle(color: p.mutedText, fontSize: 13)),
                 for (var i = 0; i < log.entries.length && i < 100; i++)
                   InkWell(
                     onTap: () => setState(() => _open = _open == i ? null : i),
@@ -1298,7 +1288,7 @@ class _LogTabState extends State<_LogTab> {
                               decoration: BoxDecoration(
                                   color: Colors.black.withValues(alpha: 0.25), borderRadius: BorderRadius.circular(8)),
                               child: SelectableText(
-                                  'Código de saída: ${log.entries[i].exitCode ?? '—'}\n${log.entries[i].output.trim().isEmpty ? '(sem saída)' : log.entries[i].output.trim()}',
+                                  tr('Código de saída: {0}\n{1}', [log.entries[i].exitCode ?? '—', log.entries[i].output.trim().isEmpty ? '(sem saída)' : log.entries[i].output.trim()]),
                                   style: TextStyle(color: p.text, fontSize: 12, fontFamily: 'Consolas')),
                             ),
                         ],
@@ -1309,13 +1299,608 @@ class _LogTabState extends State<_LogTab> {
                   Align(
                     alignment: Alignment.centerRight,
                     child: TextButton(
-                        onPressed: log.clear, child: Text('Limpar o registro', style: TextStyle(color: p.mutedText))),
+                        onPressed: log.clear, child: Text(tr('Limpar o registro'), style: TextStyle(color: p.mutedText))),
                   ),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// Papel da assistente e modelo de trabalho pesado
+
+class _RoleBox extends StatelessWidget {
+  const _RoleBox();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final f = app.features;
+    final name = app.assistantName;
+    const roles = ['auto', 'coordinator', 'full'];
+    String label(String r) => switch (r) {
+          'coordinator' => tr('Coordenadora'),
+          'full' => tr('Faz tudo sozinha'),
+          _ => tr('Automático'),
+        };
+    final heavy = f.heavyModel;
+    return _Box(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+              tr('Coordenadora: a {0} roda num modelo leve (local), conversa com você e manda o trabalho pesado para modelos fortes (normalmente na nuvem). Faz tudo: o próprio modelo dela faz todo o trabalho. No automático, ela coordena quando o modelo dela é local e existe um modelo mais forte para delegar.', [name]),
+              style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
+          const SizedBox(height: 10),
+          _providerChips<String>(
+            p: p,
+            values: roles,
+            selected: f.assistantRole,
+            label: label,
+            onSelected: (r) => f.update((x) => x.assistantRole = r),
+          ),
+          const SizedBox(height: 6),
+          Text(
+              f.coordinatorMode
+                  ? tr('Agora: coordenadora (conversa e delega).')
+                  : tr('Agora: faz tudo com o próprio modelo.'),
+              style: TextStyle(color: p.accent, fontSize: 12)),
+          const SizedBox(height: 14),
+          DropdownButtonFormField<String?>(
+            initialValue: heavy?.id,
+            isExpanded: true,
+            dropdownColor: p.surface,
+            style: TextStyle(color: p.text),
+            decoration: _input(p, tr('Modelo para o trabalho pesado')),
+            items: [
+              DropdownMenuItem<String?>(value: null, child: Text(tr('Nenhum (usa o modelo da assistente)'))),
+              for (final m in app.models)
+                DropdownMenuItem<String?>(value: m.id, child: Text(m.name, overflow: TextOverflow.ellipsis)),
+            ],
+            onChanged: (v) => f.update((x) => x.heavyModelId = v),
+          ),
+          _note(
+              p,
+              tr('É o padrão dos projetos sem modelo próprio e do projeto embutido "Geral", para a {0} delegar mesmo sem você criar projetos. O ideal é um modelo forte na nuvem (Claude, GPT, Gemini).', [name])),
+        ],
+      ),
+    );
+  }
+}
+
+class _HardwareBox extends StatefulWidget {
+  const _HardwareBox();
+
+  @override
+  State<_HardwareBox> createState() => _HardwareBoxState();
+}
+
+class _HardwareBoxState extends State<_HardwareBox> {
+  HardwareProfile? _hw;
+  String? _msg;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!AppScope.read(context).live) return;
+    detectHardware().then((h) {
+      if (mounted) setState(() => _hw = h);
+    });
+  }
+
+  Future<void> _use(AppController app, String model) async {
+    setState(() {
+      _busy = true;
+      _msg = tr('Baixando {0} no Ollama…', [model]);
+    });
+    try {
+      if (!await app.ollama.isInstalled(model)) await app.ollama.pullOrThrow(model);
+      app.useOllamaModel(model);
+      if (mounted) setState(() => _msg = tr('Pronto: a {0} agora usa {1}.', [app.assistantName, model]));
+    } catch (e) {
+      if (mounted) {
+        setState(() => _msg = app.ollama.state == OllamaState.running
+            ? tr('Não consegui baixar: {0}', [e])
+            : tr('O Ollama não está rodando. Instale ou abra em "Baixar modelos".'));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final hw = _hw;
+    if (hw == null) {
+      return _Box(child: Text(tr('Analisando este computador…'), style: TextStyle(color: p.mutedText, fontSize: 13)));
+    }
+    final advice = adviseLocalModel(hw);
+    final using = app.activeModel?.model == advice.model;
+    return _Box(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(hw.summary, style: TextStyle(color: p.text, fontSize: 14)),
+          const SizedBox(height: 6),
+          Text(
+              advice.model == null
+                  ? advice.reason
+                  : tr('Recomendado para a {0} neste computador: {1} ({2}). {3}', [app.assistantName, advice.model, advice.sizeLabel, advice.reason]),
+              style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
+          if (advice.model != null) ...[
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: using
+                  ? StatusPill(tr('em uso'), tone: PillTone.ok, palette: p)
+                  : FilledButton(
+                      style: _primary(p),
+                      onPressed: _busy ? null : () => _use(app, advice.model!),
+                      child: Text(_busy ? tr('Baixando…') : tr('Baixar e usar {0}', [advice.model])),
+                    ),
+            ),
+          ],
+          if (_msg != null) _note(p, _msg!),
+        ],
+      ),
+    );
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// Levar para outro computador
+
+class _MoveBox extends StatefulWidget {
+  const _MoveBox();
+
+  @override
+  State<_MoveBox> createState() => _MoveBoxState();
+}
+
+class _MoveBoxState extends State<_MoveBox> {
+  String? _msg;
+  bool _busy = false;
+
+  Future<void> _export(AppController app) async {
+    setState(() => _busy = true);
+    try {
+      final f = await Migration.export(app);
+      if (mounted) setState(() => _msg = tr('Arquivo salvo: {0}', [f.path]));
+      await openUrl(f.parent.path);
+    } catch (e) {
+      if (mounted) setState(() => _msg = tr('Não consegui exportar: {0}', [e]));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _import(AppController app) async {
+    final path = await pickJsonFile(tr('Arquivo da Stephanie vindo de outro computador'));
+    if (path == null || !mounted) return;
+    Map<String, dynamic> info;
+    try {
+      info = await Migration.inspect(File(path));
+    } catch (e) {
+      setState(() => _msg = e is FormatException ? e.message : tr('Arquivo inválido: {0}', [e]));
+      return;
+    }
+    final p = app.palette;
+    if (!mounted) return;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: p.surface,
+        title: Text(tr('Importar e substituir?'), style: TextStyle(color: p.text)),
+        content: Text(
+            tr('Vem do computador "{0}" (versão {1}). As configurações, projetos, conversas, memória, clientes e rotinas deste computador serão trocados pelos do arquivo (fica uma cópia do que havia, com final .antes-da-importacao). Depois a {2} reabre. As chaves de API e senhas precisam ser digitadas de novo.', [info['computer'] ?? '?', info['version'] ?? '?', app.assistantName]),
+            style: TextStyle(color: p.mutedText, height: 1.4)),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancelar'), style: TextStyle(color: p.mutedText))),
+          FilledButton(style: _primary(p), onPressed: () => Navigator.pop(ctx, true), child: Text(tr('Importar'))),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    app.persist = false; // não deixa o app regravar por cima enquanto fecha
+    await Migration.import(File(path));
+    await Migration.restartApp();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    return _Box(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+              tr('Para usar a {0} em outro computador (por exemplo, um só para ela): exporte aqui, copie o arquivo e importe lá. Vão junto os projetos, conversas, memória, clientes, rotinas, sites, agendas, servidores e as escolhas de modelo e voz. As chaves de API e senhas não vão (são protegidas por computador): digite de novo no outro. Modelos locais e vozes baixadas também se baixam de novo lá.', [app.assistantName]),
+              style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
+          const SizedBox(height: 10),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            FilledButton.icon(
+              style: _primary(p),
+              onPressed: _busy ? null : () => _export(app),
+              icon: const Icon(Icons.upload_file_rounded, size: 18),
+              label: Text(tr('Exportar')),
+            ),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(side: BorderSide(color: p.border)),
+              onPressed: _busy ? null : () => _import(app),
+              icon: Icon(Icons.download_rounded, size: 18, color: p.accent),
+              label: Text(tr('Importar…'), style: TextStyle(color: p.text)),
+            ),
+          ]),
+          if (_msg != null) _note(p, _msg!),
+        ],
+      ),
+    );
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// Idioma
+
+class _LanguageBox extends StatelessWidget {
+  const _LanguageBox();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    return _Box(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(tr('A interface, as respostas da {0}, a transcrição da fala e a voz passam para o idioma escolhido.', [app.assistantName]),
+              style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final l in AppLanguage.values)
+                Material(
+                  color: l == app.language ? p.accent.withValues(alpha: 0.14) : p.text.withValues(alpha: 0.03),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: l == app.language ? p.accent : p.border),
+                  ),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => app.setLanguage(l),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        FlagIcon(l),
+                        const SizedBox(width: 10),
+                        Text(l.nativeName,
+                            style: TextStyle(color: p.text, fontSize: 13, fontWeight: FontWeight.w600)),
+                        if (l == app.language) ...[
+                          const SizedBox(width: 8),
+                          Icon(Icons.check_rounded, size: 16, color: p.accent),
+                        ],
+                      ]),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Tema
+
+class _ThemeBox extends StatelessWidget {
+  const _ThemeBox();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    String name(StephanieTheme t) => switch (t) {
+          StephanieTheme.claro => tr('Claro'),
+          StephanieTheme.limao => tr('Limão'),
+          StephanieTheme.vermelho => tr('Vermelho'),
+          StephanieTheme.azul => tr('Azul royal'),
+          StephanieTheme.personalizado => tr('Personalizável'),
+        };
+    return _Box(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _providerChips<StephanieTheme>(
+            p: p,
+            values: StephanieTheme.values,
+            selected: app.theme,
+            label: name,
+            onSelected: app.setTheme,
+          ),
+          const SizedBox(height: 14),
+          Text(tr('Cor do tema personalizável'), style: TextStyle(color: p.text, fontSize: 14)),
+          const SizedBox(height: 4),
+          Text(tr('Escolha um hexágono: a interface inteira e a rede passam a usar essa cor.'),
+              style: TextStyle(color: p.mutedText, fontSize: 12)),
+          const SizedBox(height: 12),
+          Center(
+            child: HexPalette(
+              selected: app.customColor,
+              onPick: (c) => app.setCustomColor(c),
+            ),
+          ),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () async {
+                final c = await showHexColorPicker(context, app.customColor, surface: p.surface, text: p.text);
+                if (c != null) app.setCustomColor(c);
+              },
+              child: Text(tr('Outra cor (#RRGGBB)…'), style: TextStyle(color: p.accent)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Memória: parâmetros, instruções permanentes e conectores
+
+class _MemorySettingsBox extends StatefulWidget {
+  const _MemorySettingsBox();
+
+  @override
+  State<_MemorySettingsBox> createState() => _MemorySettingsBoxState();
+}
+
+class _MemorySettingsBoxState extends State<_MemorySettingsBox> {
+  late final _instructions =
+      TextEditingController(text: AppScope.read(context).features.memory.instructions);
+
+  @override
+  void dispose() {
+    _instructions.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final m = app.features.memory;
+    Widget slider(String label, int value, int min, int max, int step, ValueChanged<int> onChanged) => Row(
+          children: [
+            SizedBox(width: 230, child: Text(label, style: TextStyle(color: p.text, fontSize: 13))),
+            Expanded(
+              child: Slider(
+                value: value.clamp(min, max).toDouble(),
+                min: min.toDouble(),
+                max: max.toDouble(),
+                divisions: (max - min) ~/ step,
+                activeColor: p.accent,
+                label: '$value',
+                onChanged: (v) => onChanged(v.round()),
+              ),
+            ),
+            SizedBox(width: 48, child: Text('$value', textAlign: TextAlign.right, style: TextStyle(color: p.mutedText))),
+          ],
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Section(tr('Configurar a memória')),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _switchRow(p, tr('Guardar sozinha'), tr('A {0} guarda o que você contar de importante, sem precisar pedir.', [app.assistantName]),
+                  m.autoSave, (v) => m.configure(autoSave: v)),
+              slider(tr('Fatos guardados no máximo'), m.maxFacts, 50, 5000, 50, (v) => m.configure(maxFacts: v)),
+              slider(tr('Fatos usados em cada conversa'), m.contextFacts, 0, 300, 10, (v) => m.configure(contextFacts: v)),
+              _note(p, tr('Mais fatos por conversa = respostas mais pessoais, mas cada pergunta fica maior (e mais cara na nuvem).')),
+            ],
+          ),
+        ),
+        _Section(tr('Instruções permanentes')),
+        _Box(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _instructions,
+                minLines: 3,
+                maxLines: 8,
+                style: TextStyle(color: p.text),
+                decoration: _input(p, tr('Valem em toda conversa'),
+                    hint: tr('Ex.: responda curto; chame os clientes pelo nome; orçamentos sempre em euros.')),
+                onChanged: (v) => m.configure(instructions: v),
+              ),
+            ],
+          ),
+        ),
+        _Section(tr('Conectores de memória')),
+        const _ConnectorsBox(),
+      ],
+    );
+  }
+}
+
+class _ConnectorsBox extends StatefulWidget {
+  const _ConnectorsBox();
+
+  @override
+  State<_ConnectorsBox> createState() => _ConnectorsBoxState();
+}
+
+class _ConnectorsBoxState extends State<_ConnectorsBox> {
+  late final _c = AppScope.read(context).features.connectors;
+  late final _url = TextEditingController(text: _c.graphiti.url);
+  late final _group = TextEditingController(text: _c.graphiti.group);
+  String? _graphMsg, _codeMsg;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _url.dispose();
+    _group.dispose();
+    super.dispose();
+  }
+
+  Widget _header(StephaniePalette p, Widget icon, String title, bool on) => Row(children: [
+        SizedBox(width: 22, child: icon),
+        const SizedBox(width: 10),
+        Expanded(child: Text(title, style: TextStyle(color: p.text, fontSize: 14, fontWeight: FontWeight.w600))),
+        StatusPill(on ? tr('conectado') : tr('desligado'), tone: on ? PillTone.ok : PillTone.neutral, palette: p),
+      ]);
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    final c = _c;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Obsidian
+        _Box(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _header(p, const Icon(Icons.diamond_outlined, size: 18, color: Color(0xFF8B6CEF)), 'Obsidian', c.obsidian.configured),
+            _note(p, tr('Aponte o cofre (a pasta das suas notas). A {0} busca nas notas, cria notas na pasta Stephanie (com sua aprovação) e mantém a memória numa nota Memória.md.', [app.assistantName])),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                  child: Text(c.obsidian.vault.isEmpty ? tr('Nenhum cofre escolhido.') : c.obsidian.vault,
+                      style: TextStyle(color: p.mutedText, fontSize: 12))),
+              if (c.obsidian.vault.isNotEmpty)
+                TextButton(
+                    onPressed: () => setState(() {
+                          c.obsidian.vault = '';
+                          c.changed();
+                        }),
+                    child: Text(tr('Desconectar'), style: TextStyle(color: p.mutedText))),
+              FilledButton(
+                style: _primary(p),
+                onPressed: () async {
+                  final f = await pickFolder(tr('Escolha o cofre do Obsidian'));
+                  if (f == null) return;
+                  setState(() => c.obsidian.vault = f);
+                  c.changed();
+                  final m = app.features.memory;
+                  await c.obsidian.mirrorMemory([for (final x in m.facts) x.text], m.instructions);
+                },
+                child: Text(tr('Escolher cofre…')),
+              ),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        // Graphiti
+        _Box(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _header(p, const Icon(Icons.hub_rounded, size: 18, color: Color(0xFFE85D75)), 'Graphiti (Zep)', c.graphiti.configured),
+            _note(p, tr('Grafo de conhecimento que guarda fatos com data e relações (quem, o quê, quando). Rode o servidor do Graphiti (Docker) e informe o endereço.')),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                  flex: 3,
+                  child: TextField(
+                      controller: _url,
+                      style: TextStyle(color: p.text),
+                      decoration: _input(p, tr('Endereço do servidor'), hint: 'http://localhost:8000'))),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: TextField(
+                      controller: _group, style: TextStyle(color: p.text), decoration: _input(p, tr('Grupo'), hint: 'stephanie'))),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: _primary(p),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        setState(() => _busy = true);
+                        c.graphiti
+                          ..url = _url.text.trim()
+                          ..group = _group.text.trim();
+                        c.changed();
+                        final err = c.graphiti.configured ? await c.graphiti.test() : null;
+                        if (mounted) {
+                          setState(() {
+                            _busy = false;
+                            _graphMsg = !c.graphiti.configured
+                                ? tr('Graphiti desligado.')
+                                : (err ?? tr('Conectado ao Graphiti.'));
+                          });
+                        }
+                      },
+                child: Text(tr('Salvar e testar')),
+              ),
+            ]),
+            if (_graphMsg != null) _note(p, _graphMsg!),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        // Code Graph
+        _Box(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _header(p, const Icon(Icons.account_tree_rounded, size: 18, color: Color(0xFF36C5A0)), 'Code Graph', c.codeGraph.configured),
+            _note(p, tr('Mapa do código dos seus projetos: a {0} sabe onde cada função e classe está e em quais arquivos aparece. Tudo fica neste computador.', [app.assistantName])),
+            for (final f in c.codeGraph.folders)
+              _listRow(p,
+                  leading: Icon(Icons.folder_outlined, size: 18, color: p.accent),
+                  title: f.split(RegExp(r'[\\/]')).last,
+                  subtitle: f,
+                  trailing: IconButton(
+                      onPressed: () => setState(() {
+                            c.codeGraph.folders = c.codeGraph.folders.where((x) => x != f).toList();
+                            c.changed();
+                          }),
+                      icon: Icon(Icons.close_rounded, size: 18, color: p.mutedText))),
+            const SizedBox(height: 6),
+            Row(children: [
+              Expanded(child: Text(_codeMsg ?? '', style: TextStyle(color: p.mutedText, fontSize: 12))),
+              if (c.codeGraph.folders.isNotEmpty)
+                TextButton(
+                  onPressed: () async {
+                    setState(() => _codeMsg = tr('Indexando…'));
+                    await c.codeGraph.rebuild();
+                    if (mounted) {
+                      setState(() => _codeMsg = tr('{0} arquivos · {1} símbolos', [c.codeGraph.files, c.codeGraph.symbols.length]));
+                    }
+                  },
+                  child: Text(tr('Indexar agora'), style: TextStyle(color: p.accent)),
+                ),
+              FilledButton(
+                style: _primary(p),
+                onPressed: () async {
+                  final f = await pickFolder(tr('Escolha uma pasta de código'));
+                  if (f == null) return;
+                  setState(() => c.codeGraph.folders = [...c.codeGraph.folders, f]);
+                  c.changed();
+                },
+                child: Text(tr('Adicionar pasta…')),
+              ),
+            ]),
+          ]),
+        ),
+        _note(p, tr('Também dá para ligar, numa próxima versão: Mem0 (memória em servidor), Logseq (notas locais, como o Obsidian) e Notion.')),
+      ],
     );
   }
 }

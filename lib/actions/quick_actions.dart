@@ -9,6 +9,7 @@ import '../settings/settings_dialog.dart';
 import '../theme.dart';
 import 'budget.dart';
 import 'video.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 enum QuickAction { budget, video, publish, backup }
 
@@ -47,13 +48,13 @@ void _toast(BuildContext context, String m) =>
 
 Future<void> _serverAction(BuildContext context, AppController app,
     {required bool publish}) async {
-  final label = publish ? 'Publicar site' : 'Fazer backup';
+  final label = publish ? tr('Publicar site') : tr('Fazer backup');
   String cmdOf(ServerConfig s) => publish ? s.publishCommand : s.backupCommand;
   final candidates =
       app.servers.where((s) => s.isSsh && cmdOf(s).trim().isNotEmpty).toList();
   if (candidates.isEmpty) {
     _toast(context,
-        'Para "$label", informe o comando no servidor: Configurações > Servidores > Editar > Ações rápidas.');
+        tr('Para "{0}", informe o comando no servidor: Configurações > Servidores > Editar > Ações rápidas.', [label]));
     showSettings(context, tab: SettingsTab.servidores);
     return;
   }
@@ -88,10 +89,10 @@ Future<void> _serverAction(BuildContext context, AppController app,
                       () => server = candidates.firstWhere((s) => s.id == id)),
                 )
               else
-                Text('Servidor: ${server.name}',
+                Text(tr('Servidor: {0}', [server.name]),
                     style: TextStyle(color: p.text)),
               const SizedBox(height: 10),
-              Text('Comando que será executado:',
+              Text(tr('Comando que será executado:'),
                   style: TextStyle(color: p.mutedText, fontSize: 12)),
               const SizedBox(height: 6),
               Container(
@@ -109,12 +110,12 @@ Future<void> _serverAction(BuildContext context, AppController app,
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: Text('Cancelar', style: TextStyle(color: p.mutedText))),
+              child: Text(tr('Cancelar'), style: TextStyle(color: p.mutedText))),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: p.accent, foregroundColor: Colors.black),
             onPressed: () => Navigator.pop(ctx, server),
-            child: const Text('Executar'),
+            child: Text(tr('Executar')),
           ),
         ],
       ),
@@ -127,11 +128,11 @@ Future<void> _serverAction(BuildContext context, AppController app,
   try {
     final (code, out) = await app.features.runOnServer(go, cmdOf(go),
         kind: label.toLowerCase().contains('backup') ? 'backup' : 'publicar',
-        origin: 'botão',
+        origin: tr('botão'),
         timeout: const Duration(minutes: 10));
     ok = code == 0;
     result =
-        'Código de saída: $code\n\n${out.trim().isEmpty ? '(sem saída)' : out.trim()}';
+        tr('Código de saída: {0}\n\n{1}', [code, out.trim().isEmpty ? '(sem saída)' : out.trim()]);
   } catch (e) {
     ok = false;
     result = e is StateError ? e.message : '$e';
@@ -145,7 +146,7 @@ Future<void> _serverAction(BuildContext context, AppController app,
         Icon(ok ? Icons.check_circle_outline : Icons.error_outline,
             color: ok ? StephaniePalette.ok : StephaniePalette.bad),
         const SizedBox(width: 8),
-        Text(ok ? '$label: concluído' : '$label: falhou',
+        Text(ok ? tr('{0}: concluído', [label]) : tr('{0}: falhou', [label]),
             style: TextStyle(color: p.text)),
       ]),
       content: ConstrainedBox(
@@ -162,7 +163,7 @@ Future<void> _serverAction(BuildContext context, AppController app,
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx), child: const Text('Fechar'))
+            onPressed: () => Navigator.pop(ctx), child: Text(tr('Fechar')))
       ],
     ),
   );
@@ -228,7 +229,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
           BudgetItem(i.desc.text.trim(), _num(i.qty.text), _num(i.price.text)),
     ];
     if (_client.text.trim().isEmpty || items.isEmpty) {
-      setState(() => _error = 'Informe o cliente e pelo menos um item.');
+      setState(() => _error = tr('Informe o cliente e pelo menos um item.'));
       return;
     }
     setState(() {
@@ -248,12 +249,12 @@ class _BudgetDialogState extends State<_BudgetDialog> {
       await openUrl(file.path);
       if (mounted) {
         Navigator.pop(context);
-        _toast(context, 'Orçamento salvo em ${file.path}');
+        _toast(context, tr('Orçamento salvo em {0}', [file.path]));
       }
     } catch (e) {
       setState(() {
         _busy = false;
-        _error = 'Não consegui gerar o PDF: $e';
+        _error = tr('Não consegui gerar o PDF: {0}', [e]);
       });
     }
   }
@@ -264,7 +265,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
     final st = TextStyle(color: p.text);
     return AlertDialog(
       backgroundColor: p.surface,
-      title: Text('Novo orçamento', style: TextStyle(color: p.text)),
+      title: Text(tr('Novo orçamento'), style: TextStyle(color: p.text)),
       content: SizedBox(
         width: 680,
         child: SingleChildScrollView(
@@ -277,17 +278,17 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                     child: TextField(
                         controller: _client,
                         style: st,
-                        decoration: _field(p, 'Cliente'))),
+                        decoration: _field(p, tr('Cliente')))),
                 const SizedBox(width: 10),
                 Expanded(
                     flex: 3,
                     child: TextField(
                         controller: _contact,
                         style: st,
-                        decoration: _field(p, 'Contato (opcional)'))),
+                        decoration: _field(p, tr('Contato (opcional)')))),
               ]),
               const SizedBox(height: 14),
-              Text('Itens', style: TextStyle(color: p.mutedText, fontSize: 12)),
+              Text(tr('Itens'), style: TextStyle(color: p.mutedText, fontSize: 12)),
               const SizedBox(height: 6),
               for (final (n, it) in _items.indexed)
                 Padding(
@@ -299,7 +300,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                             controller: it.desc,
                             style: st,
                             onChanged: (_) => setState(() {}),
-                            decoration: _field(p, 'Descrição'))),
+                            decoration: _field(p, tr('Descrição')))),
                     const SizedBox(width: 8),
                     Expanded(
                         flex: 2,
@@ -307,7 +308,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                             controller: it.qty,
                             style: st,
                             onChanged: (_) => setState(() {}),
-                            decoration: _field(p, 'Qtd.'))),
+                            decoration: _field(p, tr('Qtd.')))),
                     const SizedBox(width: 8),
                     Expanded(
                         flex: 3,
@@ -315,9 +316,9 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                             controller: it.price,
                             style: st,
                             onChanged: (_) => setState(() {}),
-                            decoration: _field(p, 'Valor unit.'))),
+                            decoration: _field(p, tr('Valor unit.')))),
                     IconButton(
-                      tooltip: 'Remover item',
+                      tooltip: tr('Remover item'),
                       onPressed: _items.length == 1
                           ? null
                           : () => setState(() => _items.removeAt(n).dispose()),
@@ -332,7 +333,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                   onPressed: () => setState(() => _items.add(_ItemRow())),
                   icon: Icon(Icons.add, color: p.accent, size: 18),
                   label:
-                      Text('Adicionar item', style: TextStyle(color: p.accent)),
+                      Text(tr('Adicionar item'), style: TextStyle(color: p.accent)),
                 ),
               ),
               const SizedBox(height: 6),
@@ -352,9 +353,9 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                     child: TextField(
                         controller: _validity,
                         style: st,
-                        decoration: _field(p, 'Validade (dias)'))),
+                        decoration: _field(p, tr('Validade (dias)')))),
                 const Spacer(),
-                Text('Total: ${money(_total, _currency)}',
+                Text(tr('Total: {0}', [money(_total, _currency)]),
                     style: TextStyle(
                         color: p.text,
                         fontSize: 16,
@@ -366,7 +367,7 @@ class _BudgetDialogState extends State<_BudgetDialog> {
                   style: st,
                   maxLines: 3,
                   decoration:
-                      _field(p, 'Observações (prazo, forma de pagamento…)')),
+                      _field(p, tr('Observações (prazo, forma de pagamento…)'))),
               if (_error != null) ...[
                 const SizedBox(height: 10),
                 Text(_error!,
@@ -380,13 +381,13 @@ class _BudgetDialogState extends State<_BudgetDialog> {
       actions: [
         TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: Text('Cancelar', style: TextStyle(color: p.mutedText))),
+            child: Text(tr('Cancelar'), style: TextStyle(color: p.mutedText))),
         FilledButton.icon(
           style: FilledButton.styleFrom(
               backgroundColor: p.accent, foregroundColor: Colors.black),
           onPressed: _busy ? null : _generate,
           icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-          label: Text(_busy ? 'Gerando…' : 'Gerar PDF'),
+          label: Text(_busy ? tr('Gerando…') : tr('Gerar PDF')),
         ),
       ],
     );
@@ -428,29 +429,26 @@ class _VideoDialogState extends State<_VideoDialog> {
   Future<void> _writeWithAi() async {
     final model = widget.app.activeModel;
     if (model == null) {
-      return _show('Conecte um modelo de IA primeiro.', error: true);
+      return _show(tr('Conecte um modelo de IA primeiro.'), error: true);
     }
     if (_title.text.trim().isEmpty) {
-      return _show('Escreva o tema no título.', error: true);
+      return _show(tr('Escreva o tema no título.'), error: true);
     }
     setState(() => _busy = true);
-    _show('Escrevendo o roteiro…');
+    _show(tr('Escrevendo o roteiro…'));
     try {
       final r = await AiClient(model).chat([
         ChatTurn(
             'user',
-            'Escreva o texto de narração de um vídeo curto (60 a 90 segundos) da Tech Lab Development '
-                'sobre: "${_title.text.trim()}". Português do Brasil, tom simpático e profissional, frases '
-                'curtas para serem faladas. Não inclua a apresentação inicial (ela é feita à parte), nem '
-                'títulos, marcações ou indicações de cena: só o texto falado.'),
+            tr('Escreva o texto de narração de um vídeo curto (60 a 90 segundos) da Tech Lab Development sobre: "{0}". Português do Brasil, tom simpático e profissional, frases curtas para serem faladas. Não inclua a apresentação inicial (ela é feita à parte), nem títulos, marcações ou indicações de cena: só o texto falado.', [_title.text.trim()])),
       ],
-          system: 'Você escreve roteiros de narração para vídeos de marketing.',
+          system: tr('Você escreve roteiros de narração para vídeos de marketing.'),
           maxTokens: 4000);
       _script.text =
           r.text.replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '').trim();
       _show(null);
     } catch (e) {
-      _show('Não consegui escrever o roteiro: $e', error: true);
+      _show(tr('Não consegui escrever o roteiro: {0}', [e]), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -458,23 +456,23 @@ class _VideoDialogState extends State<_VideoDialog> {
 
   Future<void> _install() async {
     setState(() => _busy = true);
-    _show('Instalando o ffmpeg… o Windows pode pedir permissão.');
+    _show(tr('Instalando o ffmpeg… o Windows pode pedir permissão.'));
     final err = await installFfmpeg();
     if (!mounted) return;
     setState(() {
       _busy = false;
       _hasFfmpeg = findFfmpeg() != null;
     });
-    _show(err ?? 'ffmpeg instalado.', error: err != null);
+    _show(err ?? tr('ffmpeg instalado.'), error: err != null);
   }
 
   Future<void> _make() async {
     final voice = widget.app.conversationVoice;
     if (voice == null) {
-      return _show('Escolha uma voz em Configurações > Vozes.', error: true);
+      return _show(tr('Escolha uma voz em Configurações > Vozes.'), error: true);
     }
     if (_script.text.trim().isEmpty) {
-      return _show('Escreva o roteiro (ou peça à IA).', error: true);
+      return _show(tr('Escreva o roteiro (ou peça à IA).'), error: true);
     }
     setState(() => _busy = true);
     try {
@@ -486,7 +484,7 @@ class _VideoDialogState extends State<_VideoDialog> {
         onStatus: (s) => _show(s),
       );
       await openUrl(file.path);
-      _show('Pronto: ${file.path}');
+      _show(tr('Pronto: {0}', [file.path]));
     } catch (e) {
       _show(e is StateError ? e.message : '$e', error: true);
     } finally {
@@ -502,7 +500,7 @@ class _VideoDialogState extends State<_VideoDialog> {
     final voice = app.conversationVoice;
     return AlertDialog(
       backgroundColor: p.surface,
-      title: Text('Gerar vídeo', style: TextStyle(color: p.text)),
+      title: Text(tr('Gerar vídeo'), style: TextStyle(color: p.text)),
       content: SizedBox(
         width: 640,
         child: Column(
@@ -510,41 +508,40 @@ class _VideoDialogState extends State<_VideoDialog> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'A ${app.assistantName} abre o vídeo se apresentando e narra o roteiro com a voz '
-              '${voice?.summary.isNotEmpty == true ? voice!.summary : voice?.name ?? '(nenhuma)'}.',
+              tr('A {0} abre o vídeo se apresentando e narra o roteiro com a voz {1}.', [app.assistantName, voice?.summary.isNotEmpty == true ? voice!.summary : voice?.name ?? '(nenhuma)']),
               style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4),
             ),
             const SizedBox(height: 12),
             TextField(
                 controller: _title,
                 style: st,
-                decoration: _field(p, 'Título / tema')),
+                decoration: _field(p, tr('Título / tema'))),
             const SizedBox(height: 10),
             TextField(
               controller: _script,
               style: st,
               minLines: 6,
               maxLines: 12,
-              decoration: _field(p, 'Roteiro (texto falado)'),
+              decoration: _field(p, tr('Roteiro (texto falado)')),
             ),
             const SizedBox(height: 8),
             Row(children: [
               TextButton.icon(
                 onPressed: _busy ? null : _writeWithAi,
                 icon: Icon(Icons.auto_awesome, color: p.accent, size: 18),
-                label: Text('Escrever com a IA',
+                label: Text(tr('Escrever com a IA'),
                     style: TextStyle(color: p.accent)),
               ),
               const Spacer(),
               if (!_hasFfmpeg)
                 TextButton(
                   onPressed: _busy ? null : _install,
-                  child: Text('Instalar ffmpeg (para MP4)',
+                  child: Text(tr('Instalar ffmpeg (para MP4)'),
                       style: TextStyle(color: p.mutedText)),
                 ),
             ]),
             if (!_hasFfmpeg)
-              Text('Sem o ffmpeg, sai só a narração em áudio (WAV).',
+              Text(tr('Sem o ffmpeg, sai só a narração em áudio (WAV).'),
                   style: TextStyle(color: p.mutedText, fontSize: 11)),
             if (_status != null) ...[
               const SizedBox(height: 8),
@@ -564,13 +561,13 @@ class _VideoDialogState extends State<_VideoDialog> {
       actions: [
         TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: Text('Fechar', style: TextStyle(color: p.mutedText))),
+            child: Text(tr('Fechar'), style: TextStyle(color: p.mutedText))),
         FilledButton.icon(
           style: FilledButton.styleFrom(
               backgroundColor: p.accent, foregroundColor: Colors.black),
           onPressed: _busy ? null : _make,
           icon: const Icon(Icons.movie_creation_outlined, size: 18),
-          label: Text(_hasFfmpeg ? 'Gerar vídeo' : 'Gerar narração'),
+          label: Text(_hasFfmpeg ? tr('Gerar vídeo') : tr('Gerar narração')),
         ),
       ],
     );
@@ -591,7 +588,7 @@ Future<String> createBudgetFromArgs(
         v is num ? v.toDouble() : _num('${v ?? 0}')));
   }
   if (items.isEmpty) {
-    return 'Faltam os itens do orçamento (descrição, quantidade e valor).';
+    return tr('Faltam os itens do orçamento (descrição, quantidade e valor).');
   }
   final file = await issueDocument(app, Budget(
     number: app.nextBudgetNumber(),
@@ -603,6 +600,6 @@ Future<String> createBudgetFromArgs(
     notes: '${a['observacoes'] ?? ''}',
   ));
   await openUrl(file.path);
-  if (!File(file.path).existsSync()) return 'Falhou ao salvar o PDF.';
-  return 'Orçamento gerado e aberto: ${file.path}';
+  if (!File(file.path).existsSync()) return tr('Falhou ao salvar o PDF.');
+  return tr('Orçamento gerado e aberto: {0}', [file.path]);
 }

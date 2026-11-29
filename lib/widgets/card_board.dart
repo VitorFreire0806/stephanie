@@ -6,6 +6,9 @@ import '../theme.dart';
 import 'chat_history.dart';
 import 'chat_overlay.dart';
 import 'particle_network.dart';
+import 'projects_panel.dart';
+import 'activity_panel.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 /// Colunas de cards nas laterais e a rede no centro.
 /// Os cards são arrastados pelo cabeçalho e podem ser excluídos pelo ×.
@@ -22,6 +25,9 @@ class _CardBoardState extends State<CardBoard> {
   /// O histórico continua montado enquanto a animação de fechar acontece.
   bool _historyMounted = false;
 
+  /// O painel da esquerda (o último aberto) fica montado enquanto fecha.
+  LeftPanel _leftShown = LeftPanel.none;
+
   void _setDragging(CardKind? k) => setState(() => _dragging = k);
 
   @override
@@ -29,6 +35,11 @@ class _CardBoardState extends State<CardBoard> {
     final app = AppScope.of(context);
     final p = app.palette;
     if (app.showHistory) _historyMounted = true;
+    if (app.leftPanel != LeftPanel.none) _leftShown = app.leftPanel;
+    final leftOpen = app.leftPanel != LeftPanel.none;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 280);
     return LayoutBuilder(builder: (context, c) {
       final side = (c.maxWidth * 0.2).clamp(200.0, 320.0);
       final historyWidth = (c.maxWidth * 0.2).clamp(240.0, 360.0);
@@ -37,17 +48,63 @@ class _CardBoardState extends State<CardBoard> {
         children: [
           SizedBox(width: side, child: _column(app, p, isLeft: true)),
           const SizedBox(width: 20),
+          // Bastidores ou projetos: abre à esquerda da rede, como o histórico à direita.
+          AnimatedContainer(
+            duration: duration,
+            curve: Curves.easeOutCubic,
+            width: leftOpen ? historyWidth + 20 : 0,
+            onEnd: () {
+              if (!leftOpen && _leftShown != LeftPanel.none) {
+                setState(() => _leftShown = LeftPanel.none);
+              }
+            },
+            child: ClipRect(
+              child: OverflowBox(
+                alignment: Alignment.centerRight,
+                minWidth: historyWidth + 20,
+                maxWidth: historyWidth + 20,
+                child: Padding(
+                  padding: const EdgeInsets.only(right: 20),
+                  child: switch (leftOpen ? app.leftPanel : _leftShown) {
+                    LeftPanel.activity => const ActivityPanel(),
+                    LeftPanel.projects => const ProjectsPanel(),
+                    LeftPanel.none => null,
+                  },
+                ),
+              ),
+            ),
+          ),
           Expanded(
             child: ParticleNetwork(
               palette: p,
               excited: app.chat.thinking,
               overlay: const ChatOverlay(),
+              leftActions: [
+                NetworkButton(
+                  icon: Icons.insights_rounded,
+                  label: app.leftPanel == LeftPanel.activity
+                      ? tr('Esconder os bastidores')
+                      : tr('Bastidores: o que a assistente está fazendo'),
+                  palette: p,
+                  active: app.leftPanel == LeftPanel.activity,
+                  onPressed: () => app.toggleLeftPanel(LeftPanel.activity),
+                ),
+                NetworkButton(
+                  icon: Icons.folder_copy_outlined,
+                  label: app.leftPanel == LeftPanel.projects
+                      ? tr('Esconder projetos')
+                      : tr('Projetos e chats'),
+                  palette: p,
+                  active: app.leftPanel == LeftPanel.projects,
+                  onPressed: () => app.toggleLeftPanel(LeftPanel.projects),
+                ),
+              ],
               actions: [
                 NetworkButton(
                   icon: Icons.history_rounded,
                   label: app.showHistory
-                      ? 'Esconder histórico'
-                      : 'Mostrar histórico',
+                      ? tr('Esconder histórico')
+                      : tr('Mostrar histórico'),
                   palette: p,
                   active: app.showHistory,
                   onPressed: app.toggleHistory,
@@ -57,9 +114,7 @@ class _CardBoardState extends State<CardBoard> {
           ),
           // Histórico: abre e fecha ajustando a largura; a rede se redimensiona junto.
           AnimatedContainer(
-            duration: MediaQuery.disableAnimationsOf(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 280),
+            duration: duration,
             curve: Curves.easeOutCubic,
             width: app.showHistory ? historyWidth + 20 : 0,
             onEnd: () {
@@ -164,8 +219,8 @@ class _EmptyColumn extends StatelessWidget {
       padding: const EdgeInsets.all(20),
       child: Text(
         dragging
-            ? 'Solte o card aqui'
-            : 'Sem cards.\nArraste um card para cá ou\nrestaure em Configurações.',
+            ? tr('Solte o card aqui')
+            : tr('Sem cards.\nArraste um card para cá ou\nrestaure em Configurações.'),
         textAlign: TextAlign.center,
         style: TextStyle(color: palette.mutedText, fontSize: 12, height: 1.4),
       ),
@@ -236,7 +291,7 @@ class _DashboardCardState extends State<DashboardCard> {
             duration: const Duration(milliseconds: 120),
             child: Semantics(
               button: true,
-              label: 'Excluir card ${widget.title}',
+              label: tr('Excluir card {0}', [widget.title]),
               child: InkWell(
                 onTap: widget.onClose,
                 borderRadius: BorderRadius.circular(8),

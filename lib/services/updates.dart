@@ -7,6 +7,14 @@ import '../system/desktop_shell.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '1.2.0',
+    '11 idiomas com bandeiras (interface, respostas, transcrição e voz). A Stephanie muda o próprio '
+        'software conversando (idioma, tema, cor, modelos, voz, avisos…) e cria projetos com agentes '
+        'que trabalham ao mesmo tempo. Tema personalizável (rosa por padrão) com paleta de hexágonos. '
+        'Memória configurável com instruções permanentes e conectores para Obsidian, Graphiti e Code '
+        'Graph. Painel Bastidores, modo coordenadora, levar para outro computador e modo claro corrigido.'
+  ),
+  (
     '1.1.1',
     'Atualização automática corrigida: a troca de versão não abre mais janelas pretas na tela '
         '(o script antigo chamava programas de console que abriam uma janela cada). Agora a troca '

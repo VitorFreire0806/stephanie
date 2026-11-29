@@ -9,6 +9,7 @@ import '../features/features.dart';
 import '../settings/settings_dialog.dart';
 import '../theme.dart';
 import '../widgets/panels.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 // ---------------------------------------------------------------------------
 // Sites
@@ -23,8 +24,8 @@ class SitesCard extends StatelessWidget {
     final f = app.features;
     if (f.sites.isEmpty) {
       return EmptyHint(
-        'Acompanhe os sites da Tech Lab: se estão no ar, o certificado e o domínio.',
-        action: 'Adicionar site',
+        tr('Acompanhe os sites da Tech Lab: se estão no ar, o certificado e o domínio.'),
+        action: tr('Adicionar site'),
         onAction: () => showSettings(context, tab: SettingsTab.sites),
         palette: p,
       );
@@ -41,7 +42,7 @@ class SitesCard extends StatelessWidget {
             child: TextButton.icon(
               onPressed: f.siteMonitor.checking ? null : f.siteMonitor.checkAll,
               icon: Icon(Icons.refresh_rounded, size: 16, color: p.accent),
-              label: Text(f.siteMonitor.checking ? 'Verificando…' : 'Verificar agora',
+              label: Text(f.siteMonitor.checking ? tr('Verificando…') : tr('Verificar agora'),
                   style: TextStyle(color: p.accent, fontSize: 12)),
             ),
           ),
@@ -69,13 +70,13 @@ class _SiteRow extends StatelessWidget {
                 ? StephaniePalette.warn
                 : StephaniePalette.ok;
     final detail = st == null
-        ? 'aguardando…'
+        ? tr('aguardando…')
         : !st.online
-            ? (st.error ?? 'fora do ar')
+            ? (st.error ?? tr('fora do ar'))
             : [
                 '${st.latencyMs} ms',
-                if (st.sslDays != null) 'SSL ${st.sslDays} d',
-                if (st.domainDays != null) 'domínio ${st.domainDays} d',
+                if (st.sslDays != null) tr('SSL {0} d', [st.sslDays]),
+                if (st.domainDays != null) tr('domínio {0} d', [st.domainDays]),
               ].join(' · ');
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -120,8 +121,8 @@ class ClientsCard extends StatelessWidget {
     final book = app.features.clients;
     if (book.clients.isEmpty && book.docs.isEmpty) {
       return EmptyHint(
-        'Os clientes aparecem aqui ao criar orçamentos, ou cadastre em Configurações.',
-        action: 'Novo orçamento',
+        tr('Os clientes aparecem aqui ao criar orçamentos, ou cadastre em Configurações.'),
+        action: tr('Novo orçamento'),
         onAction: () => runQuickAction(context, QuickAction.budget),
         palette: p,
       );
@@ -132,8 +133,7 @@ class ClientsCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-            '${book.clients.length} cliente(s) · $open orçamento(s) em aberto'
-            '${accepted > 0 ? ' · $accepted aceito(s) a receber' : ''}',
+            tr('{0} cliente(s) · {1} orçamento(s) em aberto{2}', [book.clients.length, open, accepted > 0 ? ' · $accepted aceito(s) a receber' : '']),
             style: TextStyle(color: p.mutedText, fontSize: 12)),
         const SizedBox(height: 6),
         for (final d in book.docs.take(4))
@@ -161,7 +161,7 @@ class ClientsCard extends StatelessWidget {
           alignment: Alignment.centerLeft,
           child: TextButton(
             onPressed: () => showSettings(context, tab: SettingsTab.clientes),
-            child: Text('Ver clientes e documentos', style: TextStyle(color: p.accent, fontSize: 12)),
+            child: Text(tr('Ver clientes e documentos'), style: TextStyle(color: p.accent, fontSize: 12)),
           ),
         ),
       ],
@@ -223,8 +223,8 @@ class _EmailCardState extends State<EmailCard> {
     final p = app.palette;
     if (app.features.emailAccounts.isEmpty) {
       return EmptyHint(
-        'Conecte o e-mail (IMAP): a assistente lê os não lidos e escreve rascunhos. Ela nunca envia.',
-        action: 'Conectar e-mail',
+        tr('Conecte o e-mail (IMAP): a assistente lê os não lidos e escreve rascunhos. Ela nunca envia.'),
+        action: tr('Conectar e-mail'),
         onAction: () => showSettings(context, tab: SettingsTab.email),
         palette: p,
       );
@@ -236,10 +236,10 @@ class _EmailCardState extends State<EmailCard> {
       children: [
         Text(
             _mail == null
-                ? (_loading ? 'Lendo a caixa de entrada…' : '—')
+                ? (_loading ? tr('Lendo a caixa de entrada…') : '—')
                 : all.isEmpty
-                    ? 'Nenhum e-mail não lido.'
-                    : '${all.length}${all.length >= 6 ? '+' : ''} não lido(s)',
+                    ? tr('Nenhum e-mail não lido.')
+                    : tr('{0}{1} não lido(s)', [all.length, all.length >= 6 ? '+' : '']),
             style: TextStyle(color: p.mutedText, fontSize: 12)),
         const SizedBox(height: 6),
         for (final m in all.take(4))

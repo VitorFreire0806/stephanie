@@ -228,7 +228,10 @@ class VoiceLoop extends ChangeNotifier {
     _updatePause();
     status.value = 'Transcrevendo…';
     try {
+      final t0 = DateTime.now();
       final text = cleanTranscript(await engine.transcribe(wav));
+      chat.trace.add(TraceKind.voice,
+          'transcrito em ${DateTime.now().difference(t0).inMilliseconds} ms (${engine.description}): "$text"');
       if (text.isNotEmpty && listening) {
         status.value = null;
         _onceTimeout?.cancel();

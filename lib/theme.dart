@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Os três temas da Stephanie.
-enum StephanieTheme { claro, limao, vermelho, azul }
+/// Os temas da Stephanie. O personalizado usa a cor que a pessoa escolher
+/// (rosa por padrão).
+enum StephanieTheme { claro, limao, vermelho, azul, personalizado }
 
 /// Cores da interface e da rede de partículas para cada tema.
 class StephaniePalette {
@@ -49,7 +50,23 @@ class StephaniePalette {
   static const warn = Color(0xFFFFB547);
   static const bad = Color(0xFFFF5A5F);
 
-  static StephaniePalette of(StephanieTheme theme) => switch (theme) {
+  static StephaniePalette of(StephanieTheme theme,
+          {Color custom = const Color(0xFFFF4FA3)}) =>
+      switch (theme) {
+        // Igual aos escuros, com a cor escolhida nos destaques e na rede.
+        StephanieTheme.personalizado => StephaniePalette(
+            brightness: Brightness.dark,
+            background: const Color(0xFF0B0C0F),
+            surface: const Color(0xFF121419),
+            border: const Color(0x14FFFFFF),
+            text: const Color(0xFFF2F4F0),
+            mutedText: const Color(0xFF7D828C),
+            accent: custom,
+            networkBackground: _quasePreto,
+            point: custom,
+            line: custom,
+            glow: custom,
+          ),
         StephanieTheme.claro => const StephaniePalette(
             brightness: Brightness.light,
             background: Color(0xFFF2F4F7),

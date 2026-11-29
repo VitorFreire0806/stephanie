@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../ai/chat_session.dart';
 import '../app_state.dart';
 import 'chat_overlay.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 /// Card com a conversa inteira, ao lado da rede. Abre e fecha pelo botão
 /// de histórico no canto da rede.
@@ -72,7 +73,7 @@ class _ChatHistoryPanelState extends State<ChatHistoryPanel> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'HISTÓRICO',
+                        tr('HISTÓRICO'),
                         style: TextStyle(
                           color: p.mutedText,
                           fontSize: 11,
@@ -82,14 +83,14 @@ class _ChatHistoryPanelState extends State<ChatHistoryPanel> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Nova conversa',
+                      tooltip: tr('Nova conversa'),
                       visualDensity: VisualDensity.compact,
                       onPressed: thinking ? null : chat.newConversation,
                       icon: Icon(Icons.add_comment_outlined,
                           size: 18, color: p.mutedText),
                     ),
                     PopupMenuButton<String>(
-                      tooltip: 'Conversas salvas',
+                      tooltip: tr('Conversas salvas'),
                       enabled: !thinking && chat.saved.isNotEmpty,
                       icon: Icon(Icons.forum_outlined,
                           size: 18, color: p.mutedText),
@@ -114,15 +115,13 @@ class _ChatHistoryPanelState extends State<ChatHistoryPanel> {
                                                       ? FontWeight.w700
                                                       : null)),
                                       Text(
-                                          '${c.updated.day.toString().padLeft(2, '0')}/'
-                                          '${c.updated.month.toString().padLeft(2, '0')} · '
-                                          '${c.messages.length} mensagens',
+                                          tr('{0}/{1} · {2} mensagens', [c.updated.day.toString().padLeft(2, '0'), c.updated.month.toString().padLeft(2, '0'), c.messages.length]),
                                           style: const TextStyle(fontSize: 11)),
                                     ],
                                   ),
                                 ),
                                 IconButton(
-                                  tooltip: 'Apagar conversa',
+                                  tooltip: tr('Apagar conversa'),
                                   icon: const Icon(Icons.delete_outline_rounded,
                                       size: 18),
                                   onPressed: () {
@@ -137,14 +136,14 @@ class _ChatHistoryPanelState extends State<ChatHistoryPanel> {
                     ),
                     if (chat.messages.isNotEmpty && !thinking)
                       IconButton(
-                        tooltip: 'Limpar conversa',
+                        tooltip: tr('Limpar conversa'),
                         visualDensity: VisualDensity.compact,
                         onPressed: chat.clear,
                         icon: Icon(Icons.delete_sweep_outlined,
                             size: 18, color: p.mutedText),
                       ),
                     IconButton(
-                      tooltip: 'Fechar histórico',
+                      tooltip: tr('Fechar histórico'),
                       visualDensity: VisualDensity.compact,
                       onPressed: app.toggleHistory,
                       icon: Icon(Icons.close_rounded,
@@ -159,7 +158,7 @@ class _ChatHistoryPanelState extends State<ChatHistoryPanel> {
                     ? Padding(
                         padding: const EdgeInsets.all(18),
                         child: Text(
-                          'As conversas com a ${app.assistantName} aparecem aqui.',
+                          tr('As conversas com a {0} aparecem aqui.', [app.assistantName]),
                           style: TextStyle(
                               color: p.mutedText, fontSize: 13, height: 1.4),
                         ),

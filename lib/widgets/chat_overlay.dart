@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../ai/chat_session.dart';
 import '../app_state.dart';
 import '../theme.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 /// Por cima da parte de baixo da rede: só a pergunta atual e a resposta dela.
 /// A conversa completa fica no painel de histórico.
@@ -197,7 +198,7 @@ class _ThinkingBubbleState extends State<ThinkingBubble>
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
-              child: Text(widget.activity ?? '${widget.name} está pensando',
+              child: Text(widget.activity ?? tr('{0} está pensando', [widget.name]),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: p.mutedText, fontSize: 13)),

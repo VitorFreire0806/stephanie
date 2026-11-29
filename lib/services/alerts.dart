@@ -6,6 +6,7 @@ import '../app_state.dart';
 import '../system/system_monitor.dart';
 import '../features/features.dart';
 import 'calendar_ics.dart';
+import 'package:stephanie/i18n/i18n.dart';
 
 enum AlertLevel { info, warning, critical }
 
@@ -100,12 +101,12 @@ class AlertCenter extends ChangeNotifier {
         fire(
             'server-down:${s.id}',
             '${s.name} caiu',
-            'O servidor ${s.name} parou de responder (${st.error ?? 'sem resposta'}).',
+            tr('O servidor {0} parou de responder ({1}).', [s.name, st.error ?? 'sem resposta']),
             AlertLevel.critical,
             cooldown: const Duration(minutes: 10));
       } else if (was == false && st.online) {
         fire('server-up:${s.id}', '${s.name} voltou',
-            'O servidor ${s.name} está no ar de novo.', AlertLevel.info,
+            tr('O servidor {0} está no ar de novo.', [s.name]), AlertLevel.info,
             cooldown: const Duration(minutes: 10));
       }
       if (!st.online) continue;
@@ -113,22 +114,22 @@ class AlertCenter extends ChangeNotifier {
       if (disk != null && disk >= diskLimit) {
         fire(
             'server-disk:${s.id}',
-            'Disco quase cheio em ${s.name}',
-            'O disco de ${s.name} está em ${(disk * 100).round()}%.',
+            tr('Disco quase cheio em {0}', [s.name]),
+            tr('O disco de {0} está em {1}%.', [s.name, (disk * 100).round()]),
             AlertLevel.warning);
       }
       if (mem != null && mem >= memLimit) {
         fire(
             'server-mem:${s.id}',
-            'Memória quase cheia em ${s.name}',
-            'A memória de ${s.name} está em ${(mem * 100).round()}%.',
+            tr('Memória quase cheia em {0}', [s.name]),
+            tr('A memória de {0} está em {1}%.', [s.name, (mem * 100).round()]),
             AlertLevel.warning);
       }
       if (temp != null && temp >= tempLimit) {
         fire(
             'server-temp:${s.id}',
-            '${s.name} está quente',
-            'A temperatura de ${s.name} chegou a ${temp.round()} °C.',
+            tr('{0} está quente', [s.name]),
+            tr('A temperatura de {0} chegou a {1} °C.', [s.name, temp.round()]),
             AlertLevel.warning);
       }
     }
@@ -146,30 +147,30 @@ class AlertCenter extends ChangeNotifier {
       final was = _siteOnline[s.id];
       _siteOnline[s.id] = st.online;
       if (was != false && !st.online) {
-        fire('site-down:${s.id}', '$name fora do ar',
-            'O site ${s.host} não abriu: ${st.error ?? 'sem resposta'}.',
+        fire('site-down:${s.id}', tr('{0} fora do ar', [name]),
+            tr('O site {0} não abriu: {1}.', [s.host, st.error ?? 'sem resposta']),
             AlertLevel.critical,
             cooldown: const Duration(minutes: 30));
       } else if (was == false && st.online) {
-        fire('site-up:${s.id}', '$name voltou', 'O site ${s.host} está no ar de novo.',
+        fire('site-up:${s.id}', '$name voltou', tr('O site {0} está no ar de novo.', [s.host]),
             AlertLevel.info,
             cooldown: const Duration(minutes: 10));
       }
       final ssl = st.sslDays;
       if (st.sslProblem != null) {
-        fire('site-ssl-bad:${s.id}', 'Certificado com problema em $name',
-            'O certificado de ${s.host} está ${st.sslProblem}.', AlertLevel.critical,
+        fire('site-ssl-bad:${s.id}', tr('Certificado com problema em {0}', [name]),
+            tr('O certificado de {0} está {1}.', [s.host, st.sslProblem]), AlertLevel.critical,
             cooldown: const Duration(hours: 12));
       } else if (ssl != null && ssl <= 14) {
-        fire('site-ssl:${s.id}', 'Certificado de $name vence em $ssl dias',
-            'Renove o certificado SSL de ${s.host}.',
+        fire('site-ssl:${s.id}', tr('Certificado de {0} vence em {1} dias', [name, ssl]),
+            tr('Renove o certificado SSL de {0}.', [s.host]),
             ssl <= 3 ? AlertLevel.critical : AlertLevel.warning,
             cooldown: const Duration(hours: 24));
       }
       final dom = st.domainDays;
       if (dom != null && dom <= 30) {
-        fire('site-domain:${s.id}', 'Domínio de $name vence em $dom dias',
-            'Renove o domínio de ${s.host} no registrador.',
+        fire('site-domain:${s.id}', tr('Domínio de {0} vence em {1} dias', [name, dom]),
+            tr('Renove o domínio de {0} no registrador.', [s.host]),
             dom <= 7 ? AlertLevel.critical : AlertLevel.warning,
             cooldown: const Duration(hours: 24));
       }
@@ -187,24 +188,24 @@ class AlertCenter extends ChangeNotifier {
           s.diskUsed! / s.diskTotal! >= diskLimit) {
         fire(
             'pc-disk',
-            'Disco do computador quase cheio',
-            'O disco ${s.diskLabel ?? ''} está em ${(s.diskUsed! / s.diskTotal! * 100).round()}%.',
+            tr('Disco do computador quase cheio'),
+            tr('O disco {0} está em {1}%.', [s.diskLabel ?? '', (s.diskUsed! / s.diskTotal! * 100).round()]),
             AlertLevel.warning,
             cooldown: const Duration(hours: 6));
       }
       if (s.battery != null && s.battery! <= 15 && s.charging == false) {
         fire(
             'pc-battery',
-            'Bateria baixa',
-            'A bateria está em ${s.battery}%. Ligue o carregador.',
+            tr('Bateria baixa'),
+            tr('A bateria está em {0}%. Ligue o carregador.', [s.battery]),
             AlertLevel.warning,
             cooldown: const Duration(minutes: 30));
       }
       if (s.tempC != null && s.tempC! >= 90) {
         fire(
             'pc-temp',
-            'Computador muito quente',
-            'A temperatura chegou a ${s.tempC!.round()} °C.',
+            tr('Computador muito quente'),
+            tr('A temperatura chegou a {0} °C.', [s.tempC!.round()]),
             AlertLevel.warning);
       }
     } catch (_) {}
@@ -230,8 +231,8 @@ class AlertCenter extends ChangeNotifier {
         fire(
             'event:$id',
             mins <= 1
-                ? 'Começando agora: ${e.title}'
-                : 'Em $mins minutos: ${e.title}',
+                ? tr('Começando agora: {0}', [e.title])
+                : tr('Em {0} minutos: {1}', [mins, e.title]),
             '${e.title} às ${two(e.start.hour)}:${two(e.start.minute)} (${e.calendar.name}).',
             AlertLevel.info,
             cooldown: const Duration(days: 1));

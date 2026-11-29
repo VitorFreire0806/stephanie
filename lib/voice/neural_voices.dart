@@ -191,11 +191,12 @@ class KokoroTts {
       required int speaker,
       required String text,
       required File out,
+      String lang = 'pt-br',
       double speed = 1.0}) async {
     final w = _worker;
-    if (w == null || w.dll != dll || w.modelDir != modelDir) {
+    if (w == null || w.dll != dll || w.modelDir != modelDir || w.lang != lang) {
       w?.close();
-      _worker = await _KokoroWorker.start(dll, modelDir);
+      _worker = await _KokoroWorker.start(dll, modelDir, lang);
     }
     final err = await _worker!.run(text, speaker, out.path, speed);
     if (err != null) throw StateError(err);
@@ -208,18 +209,18 @@ class KokoroTts {
 }
 
 class _KokoroWorker {
-  _KokoroWorker(this.dll, this.modelDir, this._isolate, this._send,
+  _KokoroWorker(this.dll, this.modelDir, this.lang, this._isolate, this._send,
       this._replies);
 
-  final String dll, modelDir;
+  final String dll, modelDir, lang;
   final Isolate _isolate;
   final SendPort _send;
   final StreamIterator<dynamic> _replies;
   Future<void> _queue = Future.value();
 
-  static Future<_KokoroWorker> start(String dll, String modelDir) async {
+  static Future<_KokoroWorker> start(String dll, String modelDir, String lang) async {
     final port = ReceivePort();
-    final iso = await Isolate.spawn(_kokoroMain, [port.sendPort, dll, modelDir]);
+    final iso = await Isolate.spawn(_kokoroMain, [port.sendPort, dll, modelDir, lang]);
     final it = StreamIterator<dynamic>(port);
     await it.moveNext();
     final first = it.current;
@@ -228,7 +229,7 @@ class _KokoroWorker {
       iso.kill();
       throw StateError(first);
     }
-    return _KokoroWorker(dll, modelDir, iso, first as SendPort, it);
+    return _KokoroWorker(dll, modelDir, lang, iso, first as SendPort, it);
   }
 
   /// Uma frase por vez. Devolve a mensagem de erro, ou null.
@@ -253,7 +254,7 @@ const _kModelConfigSize = 416, _kTtsConfigSize = 448;
 
 void _kokoroMain(List<Object> args) {
   final reply = args[0] as SendPort;
-  final dll = args[1] as String, dir = args[2] as String;
+  final dll = args[1] as String, dir = args[2] as String, lang = args[3] as String;
   final sep = Platform.pathSeparator;
   try {
     // Carrega antes o onnxruntime que está ao lado, para o Windows achá-lo.
@@ -298,7 +299,7 @@ void _kokoroMain(List<Object> args) {
     ptr(152, s('$dir${sep}espeak-ng-data'));
     f32(160, 1.0); // length_scale
     ptr(176, s('$dir${sep}lexicon-us-en.txt'));
-    ptr(184, s('pt-br'));
+    ptr(184, s(lang));
     assert(_kModelConfigSize == 416);
     i32(_kModelConfigSize + 8, 1); // max_num_sentences
     f32(_kModelConfigSize + 24, 0.2); // silence_scale

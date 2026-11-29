@@ -31,7 +31,9 @@ Write-Host "Versão: $tag"
 # Notas: o texto da versão no histórico do app.
 $updates = Get-Content lib\services\updates.dart -Raw -Encoding UTF8
 $m = [regex]::Match($updates, "'" + [regex]::Escape($version) + "',\s*((?:'(?:[^'\\]|\\.)*'\s*)+)\)")
-$notes = if ($m.Success) { ([regex]::Matches($m.Groups[1].Value, "'((?:[^'\\]|\\.)*)'") | ForEach-Object { $_.Groups[1].Value }) -join '' } else { "Stephanie $tag" }
+# Notas completas (em inglês, português e espanhol) em docs\releases\<tag>.md, se houver.
+$notesDoc = Join-Path 'docs\releases' "$tag.md"
+$notes = if (Test-Path $notesDoc) { [IO.File]::ReadAllText((Resolve-Path $notesDoc)) } elseif ($m.Success) { ([regex]::Matches($m.Groups[1].Value, "'((?:[^'\\]|\\.)*)'") | ForEach-Object { $_.Groups[1].Value }) -join '' } else { "Stephanie $tag" }
 
 $gh = 'C:\Program Files\GitHub CLI\gh.exe'
 if (-not (Test-Path $gh)) { $gh = 'gh' }
@@ -101,15 +103,27 @@ if ($DryRun) {
 }
 
 $install = if ($assets -contains $setup) {
-  "**Como instalar:** baixe ``Stephanie-Setup-x64.exe`` e abra. Não precisa de administrador."
+  @"
+- 🇬🇧 **Install:** download ``Stephanie-Setup-x64.exe`` and open it. No administrator needed.
+- 🇧🇷 **Como instalar:** baixe ``Stephanie-Setup-x64.exe`` e abra. Não precisa de administrador.
+- 🇪🇸 **Cómo instalar:** descarga ``Stephanie-Setup-x64.exe`` y ábrelo. No necesita administrador.
+"@
 } else {
-  "**Como instalar:** baixe ``Stephanie-windows-x64.zip``, extraia numa pasta e abra ``stephanie.exe``."
+  @"
+- 🇬🇧 **Install:** download ``Stephanie-windows-x64.zip``, extract it and open ``stephanie.exe``.
+- 🇧🇷 **Como instalar:** baixe ``Stephanie-windows-x64.zip``, extraia numa pasta e abra ``stephanie.exe``.
+- 🇪🇸 **Cómo instalar:** descarga ``Stephanie-windows-x64.zip``, extráelo y abre ``stephanie.exe``.
+"@
 }
 $body = @"
 $notes
 
+---
+
 $install
-Quem já usa a Stephanie pode atualizar em Configurações > Versão > Verificar atualizações.
+- 🇬🇧 Already using Stephanie? Update in Settings > Version > Check for updates.
+- 🇧🇷 Já usa a Stephanie? Atualize em Configurações > Versão > Verificar atualizações.
+- 🇪🇸 ¿Ya usas Stephanie? Actualiza en Configuración > Versión > Buscar actualizaciones.
 "@
 # Notas por arquivo: o PowerShell 5.1 quebra aspas em argumentos de programas.
 $notesFile = Join-Path $env:TEMP "stephanie-release-notes.md"

@@ -25,7 +25,7 @@ class ActivityTrace extends ChangeNotifier {
   /// Bastidores principais: o rastro de um projeto aparece lá também.
   ActivityTrace? parent;
 
-  /// Ex.: "[Site da Ciontek] ".
+  /// Ex.: "[Site da loja] ".
   String prefix;
 
   /// Passa a escrever nos Bastidores [to], com [prefix] em cada linha.

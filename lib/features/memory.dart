@@ -127,7 +127,7 @@ class MemoryStore {
     ];
     if (enabled && facts.isNotEmpty && contextFacts > 0) {
       final recent = facts.length > contextFacts ? facts.sublist(facts.length - contextFacts) : facts;
-      parts.add('O que você já sabe sobre a pessoa e a Tech Lab (memória de conversas '
+      parts.add('O que você já sabe sobre a pessoa e o trabalho dela (memória de conversas '
           'anteriores; use quando ajudar, sem repetir tudo):\n'
           '${recent.map((f) => '- ${f.text}').join('\n')}');
     }

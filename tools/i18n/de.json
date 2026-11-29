@@ -833,5 +833,20 @@
  "832": "Schalte das Mikrofon ein und sag etwas: Der Balken sollte sich bewegen. Wenn nicht, prüfe das Standardmikrofon von Windows.",
  "833": "Was du sagst, landet im Gespräch. Danach einfach sprechen oder unten ins Feld schreiben.",
  "834": "Sieh dir an, was in dieser Datei steht.",
- "835": "Dateien anhängen (oder ins Fenster ziehen)"
+ "835": "Dateien anhängen (oder ins Fenster ziehen)",
+ "836": "Schreibe den Sprechertext für ein kurzes Video (60 bis 90 Sekunden) über: \"{0}\". Auf Deutsch, freundlicher und professioneller Ton, kurze Sätze zum Sprechen. Ohne die einleitende Vorstellung (die kommt separat), ohne Titel, Markierungen oder Regieanweisungen: nur der gesprochene Text.",
+ "837": "Hallo, ich bin {0}.",
+ "838": "Suche in den Dokumenten…",
+ "839": "Behalte deine Websites im Blick: ob sie online sind, das Zertifikat und die Domain.",
+ "840": "z. B.: Anna",
+ "841": "Die Websites, die du betreust. Alle 5 Minuten prüft die Assistentin, ob sie online sind, und die Antwortzeit; sie warnt auch, bevor das SSL-Zertifikat (14 Tage) und die Domain (30 Tage) ablaufen.",
+ "842": "Mein Shop",
+ "843": "Sie stammt vom Computer \"{0}\" (Version {1}). Einstellungen, Projekte, Gespräche, Gedächtnis und Routinen dieses Computers werden durch die der Datei ersetzt (eine Kopie des Bisherigen bleibt mit der Endung .antes-da-importacao erhalten). Danach startet {2} neu. API-Schlüssel und Passwörter müssen neu eingegeben werden.",
+ "844": "Um {0} auf einem anderen Computer zu nutzen (z. B. einem nur für sie): Exportiere hier, kopiere die Datei und importiere sie dort. Mit übertragen werden Projekte, Gespräche, Gedächtnis, Routinen, Websites, Kalender, Server sowie Modell- und Stimmauswahl. API-Schlüssel und Passwörter nicht (sie sind pro Computer geschützt): Gib sie auf dem anderen neu ein. Lokale Modelle und heruntergeladene Stimmen werden dort ebenfalls neu heruntergeladen.",
+ "845": "Z. B.: antworte kurz; sprich mich mit Namen an; Beträge immer in Euro.",
+ "846": "Wähle einen Ordner mit Dokumenten",
+ "847": "Ordner mit deinen Dokumenten (Angebote, Preislisten, Handbücher, Abläufe). {0} sucht darin, um zu antworten. Der Index bleibt auf diesem Computer; nur die relevanten Abschnitte gehen bei der Frage an das Modell.",
+ "848": "Shop-Website",
+ "849": "Z. B.: Website in 3 Sprachen; Abgabe bis Freitag.",
+ "850": "Entwickelt von Tech Lab Development"
 }

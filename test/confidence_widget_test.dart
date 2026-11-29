@@ -1,0 +1,45 @@
+// Testes de confiança da tela: a logo da Tech Lab no lugar certo e a tela
+// principal em todos os idiomas sem nada estourando.
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:stephanie/app_state.dart';
+import 'package:stephanie/i18n/i18n.dart';
+import 'package:stephanie/main.dart';
+import 'package:stephanie/widgets/memory_strip.dart';
+import 'package:stephanie/widgets/techlab_logo.dart';
+
+AppController _offline() => AppController()
+  ..persist = false
+  ..live = false;
+
+void main() {
+  tearDown(() => I18n.set(AppLanguage.ptBR));
+
+  // -------------------------------------------------------------------------
+  group('Tela principal', () {
+    testWidgets('logo da Tech Lab vem antes da faixa de memória', (tester) async {
+      tester.view.physicalSize = const Size(1440, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(StephanieApp(controller: _offline()));
+      await tester.pump(const Duration(milliseconds: 100));
+      final logo = tester.getRect(find.byType(TechLabLogo));
+      final strip = tester.getRect(find.byType(MemoryStrip));
+      expect(logo.right + 12, lessThanOrEqualTo(strip.left), reason: 'espaço entre a logo e a memória');
+      expect((logo.center.dy - strip.center.dy).abs(), lessThan(2), reason: 'alinhados na mesma linha');
+      expect(logo.width, 36);
+    });
+
+    for (final lang in AppLanguage.values) {
+      testWidgets('tela principal em ${lang.name} sem nada estourando (1000x680)', (tester) async {
+        tester.view.physicalSize = const Size(1000, 680);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        final app = _offline()..setLanguage(lang);
+        await tester.pumpWidget(StephanieApp(controller: app));
+        await tester.pump(const Duration(milliseconds: 200));
+        expect(tester.takeException(), isNull);
+      });
+    }
+  });
+}

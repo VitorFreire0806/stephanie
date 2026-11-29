@@ -22,7 +22,6 @@ Widget buildCardBody(CardKind kind) => switch (kind) {
       CardKind.tasks => TasksCard(),
       CardKind.actions => const ActionsCard(),
       CardKind.sites => const SitesCard(),
-      CardKind.clients => const ClientsCard(),
       CardKind.email => const EmailCard(),
     };
 
@@ -81,13 +80,16 @@ class _StatusCardState extends State<StatusCard> {
         const SizedBox(height: 8),
         // O modelo principal (o que comanda os projetos) se escolhe aqui.
         PopupMenuButton<String>(
-          tooltip: tr('Escolher o modelo principal da {0}', [app.assistantName]),
+          tooltip:
+              tr('Escolher o modelo principal da {0}', [app.assistantName]),
           enabled: app.models.isNotEmpty,
           onSelected: app.setActiveModel,
           itemBuilder: (_) => [
             for (final m in app.models)
               CheckedPopupMenuItem(
-                  value: m.id, checked: m.id == app.activeModelId, child: Text(m.name)),
+                  value: m.id,
+                  checked: m.id == app.activeModelId,
+                  child: Text(m.name)),
           ],
           child: KeyValue(tr('Modelo'), '',
               palette: p,
@@ -98,10 +100,16 @@ class _StatusCardState extends State<StatusCard> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: p.text, fontSize: 13)),
                 ),
-                Icon(Icons.arrow_drop_down_rounded, size: 18, color: p.mutedText),
+                Icon(Icons.arrow_drop_down_rounded,
+                    size: 18, color: p.mutedText),
               ])),
         ),
-        KeyValue(tr('Papel'), app.features.coordinatorMode ? tr('coordena e delega') : tr('faz tudo'), palette: p),
+        KeyValue(
+            tr('Papel'),
+            app.features.coordinatorMode
+                ? tr('coordena e delega')
+                : tr('faz tudo'),
+            palette: p),
         ListenableBuilder(
           listenable: Listenable.merge([app.chat, app.chat.working]),
           builder: (context, _) {
@@ -114,8 +122,10 @@ class _StatusCardState extends State<StatusCard> {
               child: KeyValue(tr('Projetos'), '',
                   palette: p,
                   trailing: busy.isEmpty
-                      ? StatusPill('${app.chat.projects.length} parados', tone: PillTone.neutral, palette: p)
-                      : StatusPill('${busy.length} trabalhando', tone: PillTone.ok, palette: p)),
+                      ? StatusPill('${app.chat.projects.length} parados',
+                          tone: PillTone.neutral, palette: p)
+                      : StatusPill('${busy.length} trabalhando',
+                          tone: PillTone.ok, palette: p)),
             );
           },
         ),
@@ -138,9 +148,10 @@ class _StatusCardState extends State<StatusCard> {
             palette: p,
             trailing: app.voiceConversation
                 ? StatusPill(tr('ligada'), tone: PillTone.ok, palette: p)
-                : StatusPill(tr('desligada'), tone: PillTone.neutral, palette: p)),
-        KeyValue(
-            tr('Sessão'), formatDuration(DateTime.now().difference(app.startedAt)),
+                : StatusPill(tr('desligada'),
+                    tone: PillTone.neutral, palette: p)),
+        KeyValue(tr('Sessão'),
+            formatDuration(DateTime.now().difference(app.startedAt)),
             palette: p),
         KeyValue(tr('Versão'), 'v$kAppVersion', palette: p),
         const SizedBox(height: 8),
@@ -294,7 +305,7 @@ class _PcCardState extends State<PcCard> {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Servidores (Raspberry da Tech Lab ou o servidor pessoal de cada usuário)
+// 3. Servidores (Raspberry, VPS ou NAS de cada pessoa)
 
 class ServerCard extends StatefulWidget {
   const ServerCard({super.key});
@@ -383,7 +394,8 @@ class _ServerCardState extends State<ServerCard> {
             if (app.servers.length > 1) ...[
               const SizedBox(height: 8),
               Text(
-                tr('{0} servidores salvos · {1} no ar', [app.servers.length, mon.onlineCount]),
+                tr('{0} servidores salvos · {1} no ar',
+                    [app.servers.length, mon.onlineCount]),
                 style: TextStyle(color: p.mutedText, fontSize: 11),
               ),
             ],
@@ -463,7 +475,8 @@ class _ServerCardState extends State<ServerCard> {
     }
     return st.online
         ? StatusPill('no ar', tone: PillTone.ok, palette: p)
-        : StatusPill(st.error ?? tr('fora do ar'), tone: PillTone.bad, palette: p);
+        : StatusPill(st.error ?? tr('fora do ar'),
+            tone: PillTone.bad, palette: p);
   }
 
   List<Widget> _metrics(ServerStatus st, StephaniePalette p) {
@@ -802,40 +815,33 @@ class _TaskRowState extends State<_TaskRow> {
 class ActionsCard extends StatelessWidget {
   const ActionsCard({super.key});
 
-  static List<(IconData, String)> get _actions => [
-    (Icons.request_quote_outlined, tr('Novo orçamento')),
-    (Icons.play_arrow_rounded, tr('Gerar vídeo')),
-    (Icons.publish_rounded, tr('Publicar site')),
-    (Icons.backup_outlined, tr('Fazer backup')),
-  ];
+  static List<(IconData, String, QuickAction)> get _actions => [
+        (Icons.play_arrow_rounded, tr('Gerar vídeo'), QuickAction.video),
+        (Icons.publish_rounded, tr('Publicar site'), QuickAction.publish),
+        (Icons.backup_outlined, tr('Fazer backup'), QuickAction.backup),
+      ];
 
-  /// Altura fixa dos botões: todos ficam iguais, em qualquer tamanho de janela.
-  static const _tileHeight = 64.0;
+  /// Altura fixa dos botões: todos ficam iguais, em qualquer tamanho de janela
+  /// (os três juntos ocupam o mesmo espaço das duas fileiras de antes).
+  static const _tileHeight = 40.0;
 
   @override
   Widget build(BuildContext context) {
     final p = AppScope.of(context).palette;
-    Widget tile((IconData, String) a) => Expanded(
-          child: _ActionTile(
-            icon: a.$1,
-            label: a.$2,
-            allLabels: [for (final x in _actions) x.$2],
-            palette: p,
-          ),
-        );
+    // Um embaixo do outro, na largura toda do card, todos do mesmo tamanho.
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var r = 0; r < _actions.length; r += 2) ...[
-          if (r > 0) const SizedBox(height: 8),
+        for (var i = 0; i < _actions.length; i++) ...[
+          if (i > 0) const SizedBox(height: 8),
           SizedBox(
             height: _tileHeight,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                tile(_actions[r]),
-                const SizedBox(width: 8),
-                tile(_actions[r + 1]),
-              ],
+            child: _ActionTile(
+              icon: _actions[i].$1,
+              label: _actions[i].$2,
+              action: _actions[i].$3,
+              allLabels: [for (final x in _actions) x.$2],
+              palette: p,
             ),
           ),
         ],
@@ -848,14 +854,16 @@ class _ActionTile extends StatelessWidget {
   const _ActionTile({
     required this.icon,
     required this.label,
+    required this.action,
     required this.allLabels,
     required this.palette,
   });
 
   final IconData icon;
   final String label;
+  final QuickAction action;
 
-  /// Todos os rótulos: cada botão reserva o espaço do maior, então os quatro
+  /// Todos os rótulos: cada botão reserva o espaço do maior, então todos
   /// encolhem na mesma proporção e o texto fica do mesmo tamanho em todos.
   final List<String> allLabels;
   final StephaniePalette palette;
@@ -863,7 +871,7 @@ class _ActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = palette;
-    final style = TextStyle(color: p.text, fontSize: 12);
+    final style = TextStyle(color: p.text, fontSize: 13);
     return Material(
       color: p.text.withValues(alpha: 0.04),
       shape: RoundedRectangleBorder(
@@ -872,33 +880,32 @@ class _ActionTile extends StatelessWidget {
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
-        onTap: () => runQuickAction(
-            context,
-            QuickAction.values[
-                allLabels.indexOf(label).clamp(0, QuickAction.values.length - 1)]),
+        onTap: () => runQuickAction(context, action),
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: Row(
             children: [
               Icon(icon, size: 18, color: p.accent),
-              const SizedBox(height: 6),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    for (final other in allLabels)
-                      if (other != label)
-                        Visibility(
-                          visible: false,
-                          maintainSize: true,
-                          maintainAnimation: true,
-                          maintainState: true,
-                          child: Text(other, maxLines: 1, style: style),
-                        ),
-                    Text(label, maxLines: 1, style: style),
-                  ],
+              const SizedBox(width: 12),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [
+                      for (final other in allLabels)
+                        if (other != label)
+                          Visibility(
+                            visible: false,
+                            maintainSize: true,
+                            maintainAnimation: true,
+                            maintainState: true,
+                            child: Text(other, maxLines: 1, style: style),
+                          ),
+                      Text(label, maxLines: 1, style: style),
+                    ],
+                  ),
                 ),
               ),
             ],

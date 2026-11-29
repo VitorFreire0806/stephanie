@@ -70,7 +70,7 @@ class Project {
   /// pequenos rendem mais sem elas: só escrevem a resposta.
   bool useTools = true;
 
-  /// Pasta do projeto. Vazia = a pasta central (Documentos\TechLab\Stephanie).
+  /// Pasta do projeto. Vazia = a pasta central (Documentos\Stephanie).
   String folder;
 
   /// Instruções do projeto, lembradas em toda conversa dele.
@@ -109,7 +109,10 @@ String centralFolder() {
       Platform.environment['HOME'] ??
       '.';
   final sep = Platform.pathSeparator;
-  return '$home${sep}Documents${sep}TechLab${sep}Stephanie';
+  // Instalações antigas já têm arquivos em Documentos\TechLab\Stephanie: continuam lá.
+  final old = '$home${sep}Documents${sep}TechLab${sep}Stephanie';
+  if (Directory(old).existsSync()) return old;
+  return '$home${sep}Documents${sep}Stephanie';
 }
 
 /// Arquivo arrastado para a conversa.
@@ -501,11 +504,11 @@ class ChatSession extends ChangeNotifier {
       DateTime.now().microsecondsSinceEpoch.toRadixString(36);
 
   static String systemPrompt(String name) =>
-      'Você é $name, a assistente de inteligência artificial da Tech Lab Development. '
+      'Você é $name, uma assistente de inteligência artificial. '
       'Responda em português do Brasil, de forma clara, simpática e direta. '
       'Prefira respostas curtas, a não ser que peçam detalhes. '
       'Quando a pergunta for sobre o computador, os servidores, a agenda, as tarefas ou os '
-      'documentos da Tech Lab, use as ferramentas disponíveis em vez de adivinhar. '
+      'documentos da pessoa, use as ferramentas disponíveis em vez de adivinhar. '
       'Antes de uma ação que muda algo (por exemplo, um comando no servidor), explique em uma '
       'frase o que vai fazer; a pessoa ainda vai aprovar.';
 
@@ -851,7 +854,7 @@ class ChatSession extends ChangeNotifier {
         'concluir_tarefa' =>
           'Mexendo nas tarefas…',
         'ler_agenda' => tr('Abrindo a agenda…'),
-        'buscar_documentos' => tr('Procurando nos documentos da Tech Lab…'),
+        'buscar_documentos' => tr('Procurando nos documentos…'),
         'ver_tela' => tr('Olhando a tela…'),
         'ver_sites' => tr('Verificando os sites…'),
         'ler_emails' || 'ler_email' => tr('Lendo os e-mails…'),
@@ -863,7 +866,6 @@ class ChatSession extends ChangeNotifier {
         'salvar_arquivo_projeto' => tr('Salvando o arquivo…'),
         'delegar_ao_projeto' => tr('Os projetos estão trabalhando…'),
         'listar_projetos' => tr('Vendo os projetos…'),
-        'emitir_recibo' || 'criar_orcamento' => tr('Gerando o PDF…'),
         _ => tr('Trabalhando…'),
       };
 

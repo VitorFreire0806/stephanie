@@ -4,7 +4,7 @@ import 'dart:io';
 import '../app_state.dart';
 
 /// Leva a Stephanie para outro computador: configurações, projetos,
-/// conversas, memória, clientes, rotinas e o registro de ações num arquivo só.
+/// conversas, memória, rotinas e o registro de ações num arquivo só.
 ///
 /// As chaves de API e senhas NÃO vão junto: aqui elas são protegidas pelo
 /// Windows (só este usuário, neste computador, consegue ler), então no outro

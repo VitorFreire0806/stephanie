@@ -113,7 +113,7 @@ class KnowledgeHit {
       (queryTerms > 0 && matched >= (queryTerms / 2).ceil() && matched >= 1);
 }
 
-/// Documentos da Tech Lab (propostas, preços, manuais) que a assistente
+/// Documentos da pessoa (propostas, preços, manuais) que a assistente
 /// consulta para responder. Tudo fica no computador: o índice é montado
 /// aqui e só os trechos relevantes vão para o modelo, na hora da pergunta.
 class KnowledgeBase extends ChangeNotifier {
@@ -380,7 +380,7 @@ class KnowledgeBase extends ChangeNotifier {
 
   /// Texto pronto para entregar ao modelo.
   String formatHits(List<KnowledgeHit> hits) {
-    if (hits.isEmpty) return 'Nada encontrado nos documentos da Tech Lab.';
+    if (hits.isEmpty) return 'Nada encontrado nos documentos.';
     return [
       for (final h in hits)
         '[${h.chunk.file.split(Platform.pathSeparator).last}]\n${h.chunk.text.trim()}',

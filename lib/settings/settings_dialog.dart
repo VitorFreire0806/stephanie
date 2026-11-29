@@ -5,7 +5,6 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../actions/budget.dart';
 import '../ai/ai_models.dart';
 import '../ai/discovery.dart';
 import '../ai/ollama_manager.dart';
@@ -52,7 +51,6 @@ enum SettingsTab {
   servidores,
   sites,
   email,
-  clientes,
   conhecimento,
   memoria,
   custo,
@@ -74,7 +72,6 @@ extension SettingsTabInfo on SettingsTab {
         SettingsTab.servidores => tr('Servidores'),
         SettingsTab.sites => tr('Sites'),
         SettingsTab.email => tr('E-mail'),
-        SettingsTab.clientes => tr('Clientes'),
         SettingsTab.conhecimento => tr('Conhecimento'),
         SettingsTab.memoria => tr('Memória'),
         SettingsTab.custo => tr('Custo'),
@@ -95,7 +92,6 @@ extension SettingsTabInfo on SettingsTab {
         SettingsTab.servidores => Icons.dns_rounded,
         SettingsTab.sites => Icons.language_rounded,
         SettingsTab.email => Icons.mail_outline_rounded,
-        SettingsTab.clientes => Icons.people_alt_outlined,
         SettingsTab.conhecimento => Icons.menu_book_outlined,
         SettingsTab.memoria => Icons.psychology_outlined,
         SettingsTab.custo => Icons.savings_outlined,
@@ -222,7 +218,6 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   SettingsTab.servidores => _ServersTab(),
                   SettingsTab.sites => _SitesTab(),
                   SettingsTab.email => _EmailTab(),
-                  SettingsTab.clientes => _ClientsTab(),
                   SettingsTab.conhecimento => _KnowledgeTab(),
                   SettingsTab.memoria => _MemoryTab(),
                   SettingsTab.custo => const _CostTab(),

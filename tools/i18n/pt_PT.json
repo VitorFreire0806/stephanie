@@ -296,5 +296,20 @@
  "831": "Ligar Claude, GPT ou Gemini",
  "833": "O que disser vai para a conversa. Depois é só falar ou escrever na caixa de baixo.",
  "834": "Veja o que tem neste ficheiro.",
- "835": "Anexar ficheiros (ou arraste para a janela)"
+ "835": "Anexar ficheiros (ou arraste para a janela)",
+ "836": "Escreva o texto de narração de um vídeo curto (60 a 90 segundos) sobre: \"{0}\". Português europeu, tom simpático e profissional, frases curtas para serem faladas. Não inclua a apresentação inicial (é feita à parte), nem títulos, marcações ou indicações de cena: só o texto falado.",
+ "837": "Olá, eu sou a {0}.",
+ "838": "A procurar nos documentos…",
+ "839": "Acompanhe os seus sites: se estão online, o certificado e o domínio.",
+ "840": "ex.: Ana",
+ "841": "Os sites que mantém. A cada 5 minutos a assistente verifica se estão online e o tempo de resposta; também avisa antes de o certificado SSL (14 dias) e o domínio (30 dias) expirarem.",
+ "842": "A minha loja",
+ "843": "Vem do computador \"{0}\" (versão {1}). As definições, projetos, conversas, memória e rotinas deste computador serão substituídos pelos do ficheiro (fica uma cópia do que havia, com final .antes-da-importacao). Depois a {2} reabre. As chaves de API e palavras-passe têm de ser introduzidas de novo.",
+ "844": "Para usar a {0} noutro computador (por exemplo, um só para ela): exporte aqui, copie o ficheiro e importe-o lá. Vão junto os projetos, conversas, memória, rotinas, sites, agendas, servidores e as escolhas de modelo e voz. As chaves de API e palavras-passe não vão (são protegidas por computador): introduza-as de novo no outro. Os modelos locais e as vozes descarregadas também se descarregam de novo lá.",
+ "845": "Ex.: responda de forma curta; trate-me pelo nome; valores sempre em euros.",
+ "846": "Escolha uma pasta com documentos",
+ "847": "Pastas com os seus documentos (propostas, tabela de preços, manuais, procedimentos). A {0} procura nelas para responder. O índice fica neste computador; só os trechos relevantes vão para o modelo, no momento da pergunta.",
+ "848": "Site da loja",
+ "849": "Ex.: site em 3 idiomas; entrega até sexta-feira.",
+ "850": "Desenvolvido pela Tech Lab Development"
 }

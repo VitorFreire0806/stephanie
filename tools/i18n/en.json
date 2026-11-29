@@ -833,5 +833,20 @@
  "832": "Turn on the microphone and say something: the bar should move. If it doesn't, check the default Windows microphone.",
  "833": "Whatever you say goes into the conversation. After that, just talk or type in the box below.",
  "834": "Take a look at this file.",
- "835": "Attach files (or drag them onto the window)"
+ "835": "Attach files (or drag them onto the window)",
+ "836": "Write the narration for a short video (60 to 90 seconds) about: \"{0}\". In English, friendly and professional tone, short sentences meant to be spoken. Don't include the opening introduction (it's done separately), titles, markup or scene directions: only the spoken text.",
+ "837": "Hi, I'm {0}.",
+ "838": "Searching the documents…",
+ "839": "Keep an eye on your websites: whether they're online, the certificate and the domain.",
+ "840": "e.g.: Anna",
+ "841": "The websites you maintain. Every 5 minutes the assistant checks whether they're online and the response time; it also warns before the SSL certificate (14 days) and the domain (30 days) expire.",
+ "842": "My shop",
+ "843": "It comes from the computer \"{0}\" (version {1}). The settings, projects, conversations, memory and routines on this computer will be replaced by the ones in the file (a copy of what was here is kept, ending in .antes-da-importacao). Then {2} reopens. API keys and passwords must be typed again.",
+ "844": "To use {0} on another computer (for example, one just for her): export here, copy the file and import it there. Projects, conversations, memory, routines, websites, calendars, servers and your model and voice choices go along. API keys and passwords don't (they're protected per computer): type them again on the other one. Local models and downloaded voices are also downloaded again there.",
+ "845": "E.g.: keep answers short; call me by my name; prices always in euros.",
+ "846": "Choose a folder with documents",
+ "847": "Folders with your documents (proposals, price lists, manuals, procedures). {0} searches them to answer. The index stays on this computer; only the relevant passages go to the model, at question time.",
+ "848": "Shop website",
+ "849": "E.g.: website in 3 languages; delivery by Friday.",
+ "850": "Developed by Tech Lab Development"
 }

@@ -36,7 +36,7 @@ const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
 
 /// Os cards disponíveis na tela.
-enum CardKind { status, pc, server, agenda, tasks, actions, sites, clients, email }
+enum CardKind { status, pc, server, agenda, tasks, actions, sites, email }
 
 extension CardKindInfo on CardKind {
   String get title => titleFor(kDefaultAssistantName);
@@ -49,7 +49,6 @@ extension CardKindInfo on CardKind {
         CardKind.tasks => tr('Tarefas'),
         CardKind.actions => tr('Ações rápidas'),
         CardKind.sites => tr('Sites'),
-        CardKind.clients => tr('Clientes'),
         CardKind.email => tr('E-mail'),
       };
 
@@ -61,7 +60,6 @@ extension CardKindInfo on CardKind {
         CardKind.tasks => Icons.checklist_rounded,
         CardKind.actions => Icons.bolt_rounded,
         CardKind.sites => Icons.language_rounded,
-        CardKind.clients => Icons.people_alt_outlined,
         CardKind.email => Icons.mail_outline_rounded,
       };
 }
@@ -305,15 +303,6 @@ class AppController extends ChangeNotifier {
     wake.sync();
   }
 
-  /// Número do próximo orçamento.
-  int budgetCounter = 1;
-
-  int nextBudgetNumber() {
-    final n = budgetCounter++;
-    _changed();
-    return n;
-  }
-
   /// Avisos sem perguntar (servidor caiu, disco cheio, compromisso chegando).
   bool alertsEnabled = true;
 
@@ -371,7 +360,7 @@ class AppController extends ChangeNotifier {
     this.chat.onUsage = (m, i, o) => usage.record(m.model, i, o, local: Features.isLocalModel(m));
   }
 
-  /// Memória, sites, e-mail, agenda própria, clientes, rotinas e afins (v1.1).
+  /// Memória, sites, e-mail, agenda própria, rotinas e afins (v1.1).
   late final Features features = Features(this);
 
   /// Salva e avisa a tela (usado pelos módulos de [features]).
@@ -384,7 +373,7 @@ class AppController extends ChangeNotifier {
     final role = features.coordinatorMode
         ? 'Você é a COORDENADORA: roda num modelo leve, então converse, entenda o pedido e organize '
             '(tarefas, agenda, memória). Todo o resto — escrever textos longos, analisar, calcular, código, '
-            'documentos, e-mails, servidores, sites, orçamentos — você DELEGA ao projeto certo (ou ao "Geral"). '
+            'documentos, e-mails, servidores, sites — você DELEGA ao projeto certo (ou ao "Geral"). '
             'Responda à pessoa de forma curta.\n'
         : '';
     return '${role}Você é a assistente principal e comanda estes projetos, cada um com a sua IA:\n'
@@ -395,7 +384,7 @@ class AppController extends ChangeNotifier {
         'estiver errado ou fora do assunto, corrija você mesma ou diga claramente que o projeto errou.';
   }
 
-  /// Memória de longo prazo + trechos dos documentos da Tech Lab.
+  /// Memória de longo prazo + trechos dos documentos da pessoa.
   Future<String?> conversationContext(String question) async {
     final parts = [
       // O idioma escolhido manda, venha a pergunta ou o documento em qualquer língua.
@@ -412,10 +401,10 @@ class AppController extends ChangeNotifier {
     return parts.isEmpty ? null : parts.join('\n\n');
   }
 
-  /// Documentos da Tech Lab que a assistente consulta.
+  /// Documentos da pessoa que a assistente consulta.
   final knowledge = KnowledgeBase();
 
-  /// Ferramentas a mais, de outros módulos (ex.: documentos da Tech Lab).
+  /// Ferramentas a mais, de outros módulos (ex.: documentos da pessoa).
   List<ToolSpec> extraTools({Project? project}) => [
         ...features.tools(project: project),
         ...knowledgeTools(),
@@ -427,7 +416,7 @@ class AppController extends ChangeNotifier {
           ToolSpec(
             name: 'buscar_documentos',
             description:
-                'Procura nos documentos da Tech Lab (propostas, preços, manuais, '
+                'Procura nos documentos da pessoa (propostas, preços, manuais, '
                 'procedimentos) e devolve os trechos mais relevantes, com o nome do arquivo.',
             parameters: {
               'type': 'object',
@@ -451,7 +440,7 @@ class AppController extends ChangeNotifier {
         .where((h) => h.relevant)
         .toList();
     if (hits.isEmpty) return null;
-    return 'Trechos dos documentos da Tech Lab que podem ajudar. Use-os se forem relevantes e '
+    return 'Trechos dos documentos da pessoa que podem ajudar. Use-os se forem relevantes e '
         'diga de qual arquivo veio a informação:\n\n${knowledge.formatHits(hits)}';
   }
 
@@ -666,7 +655,11 @@ class AppController extends ChangeNotifier {
       .where((k) => !left.contains(k) && !right.contains(k))
       .toList();
 
+  /// Só para testes: outro arquivo de configurações.
+  static File? settingsFileOverride;
+
   static File get settingsFile {
+    if (settingsFileOverride != null) return settingsFileOverride!;
     final env = Platform.environment;
     final String base;
     if (Platform.isWindows) {
@@ -736,7 +729,6 @@ class AppController extends ChangeNotifier {
           orElse: () => LeftPanel.none);
       saveConversations = j['saveConversations'] as bool? ?? true;
       alertsEnabled = j['alertsEnabled'] as bool? ?? true;
-      budgetCounter = j['budgetCounter'] as int? ?? 1;
       wakeWord = j['wakeWord'] as bool? ?? false;
       knowledge.folders = [
         for (final f in (j['knowledgeFolders'] as List? ?? const []))
@@ -803,7 +795,6 @@ class AppController extends ChangeNotifier {
         'leftPanel': leftPanel.name,
         'saveConversations': saveConversations,
         'alertsEnabled': alertsEnabled,
-        'budgetCounter': budgetCounter,
         'wakeWord': wakeWord,
         'knowledgeFolders': knowledge.folders,
         'wakeClaps': wakeClaps,
@@ -823,7 +814,7 @@ class AppController extends ChangeNotifier {
   /// O nome da assistente vira dica de vocabulário para a transcrição.
   void _syncVocabulary() {
     final ascii = assistantName.replaceAll(RegExp(r'[^\x20-\x7E]'), '').trim();
-    SttEngine.vocabulary = '${ascii.isEmpty ? kDefaultAssistantName : ascii}, Tech Lab.';
+    SttEngine.vocabulary = '${ascii.isEmpty ? kDefaultAssistantName : ascii}.';
   }
 
   /// Nomes salvos com "Â·" (texto convertido duas vezes numa versão antiga).

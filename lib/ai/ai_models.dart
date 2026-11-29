@@ -329,7 +329,7 @@ class AiClient {
               'user', 'Diga apenas "olá" e o seu nome, em uma frase curta.')
         ],
         system:
-            'Você é $assistantName, a assistente da Tech Lab Development. Responda em português.',
+            'Você é $assistantName, uma assistente de inteligência artificial. Responda em português.',
         maxTokens: 2000,
       );
 

@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import '../actions/quick_actions.dart';
 import '../app_state.dart';
 import '../features/features.dart';
 import '../features/self_config.dart';
@@ -225,36 +224,6 @@ List<ToolSpec> buildTools(AppController app, {Project? project}) {
             '${lines.isEmpty ? 'nenhum compromisso.' : '\n${lines.join('\n')}'}'
             '${failed.isEmpty ? '' : '\n(não consegui ler: ${failed.join(', ')})'}';
       },
-    ),
-    ToolSpec(
-      name: 'criar_orcamento',
-      description:
-          'Gera um orçamento em PDF da Tech Lab e abre o arquivo. Pergunte à pessoa o que '
-          'faltar (cliente, itens e valores) antes de chamar.',
-      parameters: obj({
-        'cliente': str('Nome do cliente.'),
-        'contato': str('E-mail ou telefone (opcional).'),
-        'itens': {
-          'type': 'array',
-          'description': 'Itens do orçamento.',
-          'items': obj({
-            'descricao': str('O que será entregue.'),
-            'quantidade': {'type': 'number'},
-            'valor': {'type': 'number', 'description': 'Valor unitário.'},
-          }, [
-            'descricao',
-            'quantidade',
-            'valor'
-          ]),
-        },
-        'moeda': str('€, R\$ ou US\$ (padrão €).'),
-        'validade_dias': {'type': 'integer'},
-        'observacoes': str('Prazo, forma de pagamento etc. (opcional).'),
-      }, [
-        'cliente',
-        'itens'
-      ]),
-      run: (a) => createBudgetFromArgs(app, a),
     ),
     ...app.extraTools(project: project),
     // Mexer no próprio software (idioma, tema, modelos…) e criar projetos e agentes.

@@ -836,7 +836,7 @@ class _VoicesTabState extends State<_VoicesTab> {
   }
 
   String _sample() =>
-      tr('Olá, eu sou a {0}, da Tech Lab.', [AppScope.read(context).assistantName]);
+      tr('Olá, eu sou a {0}.', [AppScope.read(context).assistantName]);
 
   Future<void> _listen(VoiceConfig cfg) async {
     setState(() {

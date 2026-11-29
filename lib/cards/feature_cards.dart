@@ -2,8 +2,6 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../actions/budget.dart';
-import '../actions/quick_actions.dart';
 import '../app_state.dart';
 import '../features/features.dart';
 import '../settings/settings_dialog.dart';
@@ -24,7 +22,7 @@ class SitesCard extends StatelessWidget {
     final f = app.features;
     if (f.sites.isEmpty) {
       return EmptyHint(
-        tr('Acompanhe os sites da Tech Lab: se estão no ar, o certificado e o domínio.'),
+        tr('Acompanhe os seus sites: se estão no ar, o certificado e o domínio.'),
         action: tr('Adicionar site'),
         onAction: () => showSettings(context, tab: SettingsTab.sites),
         palette: p,
@@ -104,67 +102,6 @@ class _SiteRow extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Clientes
-
-class ClientsCard extends StatelessWidget {
-  const ClientsCard({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final p = app.palette;
-    final book = app.features.clients;
-    if (book.clients.isEmpty && book.docs.isEmpty) {
-      return EmptyHint(
-        tr('Os clientes aparecem aqui ao criar orçamentos, ou cadastre em Configurações.'),
-        action: tr('Novo orçamento'),
-        onAction: () => runQuickAction(context, QuickAction.budget),
-        palette: p,
-      );
-    }
-    final open = book.docs.where((d) => d.kind == DocKind.budget && d.status == DocStatus.open).length;
-    final accepted = book.docs.where((d) => d.kind == DocKind.budget && d.status == DocStatus.accepted).length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-            tr('{0} cliente(s) · {1} orçamento(s) em aberto{2}', [book.clients.length, open, accepted > 0 ? ' · $accepted aceito(s) a receber' : '']),
-            style: TextStyle(color: p.mutedText, fontSize: 12)),
-        const SizedBox(height: 6),
-        for (final d in book.docs.take(4))
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: InkWell(
-              onTap: () => openUrl(d.path),
-              child: Row(
-                children: [
-                  Icon(d.kind == DocKind.budget ? Icons.request_quote_outlined : Icons.receipt_long_outlined,
-                      size: 15, color: p.accent),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text('${d.client} · ${money(d.total, d.currency)}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: p.text, fontSize: 13)),
-                  ),
-                  Text(d.status.label, style: TextStyle(color: p.mutedText, fontSize: 11)),
-                ],
-              ),
-            ),
-          ),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton(
-            onPressed: () => showSettings(context, tab: SettingsTab.clientes),
-            child: Text(tr('Ver clientes e documentos'), style: TextStyle(color: p.accent, fontSize: 12)),
-          ),
-        ),
-      ],
     );
   }
 }

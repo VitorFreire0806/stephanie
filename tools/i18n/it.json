@@ -833,5 +833,20 @@
  "832": "Accendi il microfono e di' qualcosa: la barra deve muoversi. Se non si muove, controlla il microfono predefinito di Windows.",
  "833": "Quello che dici va nella conversazione. Poi basta parlare o scrivere nella casella in basso.",
  "834": "Guarda cosa c'è in questo file.",
- "835": "Allega file (o trascinali sulla finestra)"
+ "835": "Allega file (o trascinali sulla finestra)",
+ "836": "Scrivi il testo di narrazione di un breve video (da 60 a 90 secondi) su: \"{0}\". In italiano, tono simpatico e professionale, frasi brevi da leggere ad alta voce. Non includere la presentazione iniziale (fatta a parte), né titoli, marcature o indicazioni di scena: solo il testo parlato.",
+ "837": "Ciao, sono {0}.",
+ "838": "Cerco nei documenti…",
+ "839": "Tieni d'occhio i tuoi siti: se sono online, il certificato e il dominio.",
+ "840": "es.: Anna",
+ "841": "I siti che gestisci. Ogni 5 minuti l'assistente verifica se sono online e il tempo di risposta; avvisa anche prima della scadenza del certificato SSL (14 giorni) e del dominio (30 giorni).",
+ "842": "Il mio negozio",
+ "843": "Proviene dal computer \"{0}\" (versione {1}). Impostazioni, progetti, conversazioni, memoria e routine di questo computer saranno sostituiti da quelli del file (resta una copia di ciò che c'era, con estensione .antes-da-importacao). Poi {2} si riapre. Le chiavi API e le password vanno digitate di nuovo.",
+ "844": "Per usare {0} su un altro computer (per esempio uno dedicato a lei): esporta qui, copia il file e importalo là. Vengono portati progetti, conversazioni, memoria, routine, siti, calendari, server e le scelte di modello e voce. Le chiavi API e le password no (sono protette per computer): digitale di nuovo sull'altro. Anche i modelli locali e le voci scaricate vanno riscaricati là.",
+ "845": "Es.: rispondi in breve; chiamami per nome; importi sempre in euro.",
+ "846": "Scegli una cartella con documenti",
+ "847": "Cartelle con i tuoi documenti (proposte, listino prezzi, manuali, procedure). {0} cerca lì per rispondere. L'indice resta su questo computer; solo i passaggi rilevanti vanno al modello, al momento della domanda.",
+ "848": "Sito del negozio",
+ "849": "Es.: sito in 3 lingue; consegna entro venerdì.",
+ "850": "Sviluppato da Tech Lab Development"
 }

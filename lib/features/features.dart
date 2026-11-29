@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import '../actions/budget.dart';
 import '../ai/agent.dart';
 import '../ai/ai_models.dart';
 import '../ai/chat_session.dart';
@@ -13,7 +12,6 @@ import '../system/secret_store.dart';
 import '../voice/neural_voices.dart';
 import 'action_log.dart';
 import 'agenda.dart';
-import 'clients.dart';
 import 'email.dart';
 import 'memory.dart';
 import 'memory_connectors.dart';
@@ -23,14 +21,13 @@ import 'sites.dart';
 
 export 'action_log.dart';
 export 'agenda.dart';
-export 'clients.dart';
 export 'email.dart';
 export 'memory.dart';
 export 'memory_connectors.dart';
 export 'routines.dart';
 export 'sites.dart';
 
-/// Recursos da versão 1.1: memória, sites, e-mail, agenda própria, clientes,
+/// Recursos da versão 1.1: memória, sites, e-mail, agenda própria,
 /// rotinas, registro de ações, resumo do dia e opções da área de trabalho.
 class Features {
   Features(this.app);
@@ -44,7 +41,6 @@ class Features {
   /// Obsidian, Graphiti e Code Graph.
   late final connectors = MemoryConnectors(_changed);
   late final agenda = LocalAgenda(_changed);
-  late final clients = ClientBook(_changed);
 
   final sites = <SiteConfig>[];
   late final siteMonitor = SiteMonitor(() => sites);
@@ -68,7 +64,7 @@ class Features {
   int briefingHour = 8;
   int briefingMinute = 30;
 
-  /// Como a assistente chama a pessoa no resumo ("Bom dia, Vitor").
+  /// Como a assistente chama a pessoa no resumo ("Bom dia, Ana").
   String userName = '';
   String lastBriefingDay = '';
 
@@ -130,8 +126,8 @@ class Features {
   late final generalProject = Project(
       id: kGeneralProjectId,
       name: 'Geral',
-      notes: 'Tarefas gerais da Tech Lab que pedem um modelo forte: escrever, analisar, calcular, '
-          'pesquisar nos documentos, cuidar de e-mails, servidores e orçamentos.');
+      notes: 'Tarefas gerais que pedem um modelo forte: escrever, analisar, calcular, '
+          'pesquisar nos documentos, cuidar de e-mails e servidores.');
 
   /// Projetos para onde dá para delegar (os criados e, com modelo pesado, o Geral).
   List<Project> get delegationTargets => [
@@ -148,7 +144,6 @@ class Features {
     memory.load(j['memory'] as Map<String, dynamic>?);
     connectors.load(j['memoryConnectors'] as Map<String, dynamic>?);
     agenda.load(j['agenda'] as Map<String, dynamic>?, SecretStore.reveal);
-    clients.load(j['clients'] as Map<String, dynamic>?);
     sites
       ..clear()
       ..addAll([
@@ -191,7 +186,6 @@ class Features {
         'memory': memory.toJson(),
         'memoryConnectors': connectors.toJson(),
         'agenda': agenda.toJson(SecretStore.protect),
-        'clients': clients.toJson(),
         'sites': [for (final s in sites) s.toJson()],
         'email': [for (final e in emailAccounts) e.toJson(SecretStore.protect)],
         'routines': [for (final r in routines) r.toJson()],
@@ -606,7 +600,7 @@ class Features {
       if (connectors.mem0.configured)
         ToolSpec(
           name: 'buscar_mem0',
-          description: 'Busca na memória de longo prazo guardada no Mem0 (fatos sobre a pessoa, clientes e decisões).',
+          description: 'Busca na memória de longo prazo guardada no Mem0 (fatos sobre a pessoa, o trabalho e decisões).',
           parameters: obj({'consulta': str('O que procurar.')}, ['consulta']),
           run: (a) => connectors.mem0.search('${a['consulta']}'),
         ),
@@ -814,92 +808,6 @@ class Features {
         },
       ),
 
-      // ---- Clientes e documentos
-      ToolSpec(
-        name: 'listar_clientes',
-        description: 'Lista os clientes salvos (ou procura um) com contatos e documentos emitidos.',
-        parameters: obj({'busca': str('Nome ou parte do nome (opcional).')}),
-        run: (a) async {
-          final q = '${a['busca'] ?? ''}'.toLowerCase().trim();
-          final list = clients.clients.where((c) => q.isEmpty || c.name.toLowerCase().contains(q)).toList();
-          if (list.isEmpty) return q.isEmpty ? 'Nenhum cliente salvo.' : 'Nenhum cliente com "$q".';
-          return [
-            for (final c in list.take(30))
-              '${c.describe()}. Documentos: ${clients.docsOf(c.name).map((d) => '${d.code} (${d.kind.label.toLowerCase()}, ${d.status.label.toLowerCase()})').join(', ').ifEmpty('nenhum')}'
-          ].join('\n');
-        },
-      ),
-      ToolSpec(
-        name: 'salvar_cliente',
-        description: 'Cadastra ou atualiza um cliente (o que não for informado continua como estava).',
-        parameters: obj({
-          'nome': str('Nome do cliente ou da empresa.'),
-          'email': str('E-mail.'),
-          'telefone': str('Telefone ou WhatsApp.'),
-          'nif': str('NIF, CPF ou CNPJ.'),
-          'morada': str('Endereço.'),
-          'notas': str('Observações.'),
-        }, ['nome']),
-        run: (a) async {
-          final c = clients.save(ClientInfo(
-            id: newId(),
-            name: '${a['nome']}'.trim(),
-            email: '${a['email'] ?? ''}'.trim(),
-            phone: '${a['telefone'] ?? ''}'.trim(),
-            taxId: '${a['nif'] ?? ''}'.trim(),
-            address: '${a['morada'] ?? ''}'.trim(),
-            notes: '${a['notas'] ?? ''}'.trim(),
-          ));
-          return 'Cliente salvo: ${c.describe()}.';
-        },
-      ),
-      ToolSpec(
-        name: 'listar_documentos',
-        description: 'Orçamentos e recibos emitidos, com código, cliente, total e situação.',
-        parameters: obj({'cliente': str('Filtrar por cliente (opcional).')}),
-        run: (a) async {
-          final q = '${a['cliente'] ?? ''}'.toLowerCase().trim();
-          final list = clients.docs.where((d) => q.isEmpty || d.client.toLowerCase().contains(q)).take(30).toList();
-          if (list.isEmpty) return 'Nenhum documento emitido.';
-          return [
-            for (final d in list)
-              '${d.code} · ${d.kind.label} · ${d.client} · ${d.currency} ${d.total.toStringAsFixed(2)} · ${d.status.label}'
-                  '${d.reference.isEmpty ? '' : ' · ref. ${d.reference}'} · ${two(d.date.day)}/${two(d.date.month)}/${d.date.year}'
-          ].join('\n');
-        },
-      ),
-      ToolSpec(
-        name: 'marcar_orcamento',
-        description: 'Muda a situação de um orçamento: em_aberto, aceito, pago ou recusado.',
-        parameters: obj({
-          'codigo': str('Código, ex.: ORC-2026-0003.'),
-          'situacao': {'type': 'string', 'enum': ['em_aberto', 'aceito', 'pago', 'recusado']},
-        }, ['codigo', 'situacao']),
-        run: (a) async {
-          final d = clients.doc('${a['codigo']}');
-          if (d == null) return 'Não achei o documento ${a['codigo']}.';
-          final s = switch ('${a['situacao']}') {
-            'aceito' => DocStatus.accepted,
-            'pago' => DocStatus.paid,
-            'recusado' => DocStatus.declined,
-            _ => DocStatus.open,
-          };
-          clients.setStatus(d.code, s);
-          return '${d.code} agora está: ${s.label}.';
-        },
-      ),
-      ToolSpec(
-        name: 'emitir_recibo',
-        description:
-            'Gera o recibo em PDF de um orçamento pago (marca o orçamento como pago) e abre o arquivo.',
-        parameters: obj({'codigo_orcamento': str('Ex.: ORC-2026-0003.')}, ['codigo_orcamento']),
-        run: (a) async {
-          final f = await receiptFromBudget(app, '${a['codigo_orcamento']}');
-          await openUrl(f.path);
-          return 'Recibo gerado e aberto: ${f.path}';
-        },
-      ),
-
       // ---- Rotinas e registro
       ToolSpec(
         name: 'listar_rotinas',
@@ -1096,10 +1004,6 @@ class Features {
     siteMonitor.dispose();
     scheduler.dispose();
   }
-}
-
-extension on String {
-  String ifEmpty(String other) => isEmpty ? other : this;
 }
 
 /// Arquivo do registro de ações (ao lado das configurações).

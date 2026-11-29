@@ -1,23 +1,17 @@
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_models.dart';
 import '../app_state.dart';
-import '../features/clients.dart';
 import '../settings/settings_dialog.dart';
 import '../theme.dart';
-import 'budget.dart';
 import 'video.dart';
 import 'package:stephanie/i18n/i18n.dart';
 
-enum QuickAction { budget, video, publish, backup }
+enum QuickAction { video, publish, backup }
 
 Future<void> runQuickAction(BuildContext context, QuickAction action) {
   final app = AppScope.read(context);
   return switch (action) {
-    QuickAction.budget => showDialog<void>(
-        context: context, builder: (_) => _BudgetDialog(app: app)),
     QuickAction.video => showDialog<void>(
         context: context, builder: (_) => _VideoDialog(app: app)),
     QuickAction.publish => _serverAction(context, app, publish: true),
@@ -170,231 +164,6 @@ Future<void> _serverAction(BuildContext context, AppController app,
 }
 
 // ---------------------------------------------------------------------------
-// Novo orçamento
-
-class _ItemRow {
-  final desc = TextEditingController();
-  final qty = TextEditingController(text: '1');
-  final price = TextEditingController();
-
-  void dispose() {
-    desc.dispose();
-    qty.dispose();
-    price.dispose();
-  }
-}
-
-double _num(String s) =>
-    double.tryParse(s.trim().replaceAll('.', '').replaceAll(',', '.')) ??
-    double.tryParse(s.trim()) ??
-    0;
-
-class _BudgetDialog extends StatefulWidget {
-  const _BudgetDialog({required this.app});
-
-  final AppController app;
-
-  @override
-  State<_BudgetDialog> createState() => _BudgetDialogState();
-}
-
-class _BudgetDialogState extends State<_BudgetDialog> {
-  final _client = TextEditingController();
-  final _contact = TextEditingController();
-  final _validity = TextEditingController(text: '15');
-  final _notes = TextEditingController();
-  final _items = [_ItemRow()];
-  String _currency = '€';
-  String? _error;
-  bool _busy = false;
-
-  @override
-  void dispose() {
-    for (final c in [_client, _contact, _validity, _notes]) {
-      c.dispose();
-    }
-    for (final i in _items) {
-      i.dispose();
-    }
-    super.dispose();
-  }
-
-  double get _total =>
-      _items.fold(0, (a, i) => a + _num(i.qty.text) * _num(i.price.text));
-
-  Future<void> _generate() async {
-    final items = [
-      for (final i in _items)
-        if (i.desc.text.trim().isNotEmpty)
-          BudgetItem(i.desc.text.trim(), _num(i.qty.text), _num(i.price.text)),
-    ];
-    if (_client.text.trim().isEmpty || items.isEmpty) {
-      setState(() => _error = tr('Informe o cliente e pelo menos um item.'));
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    try {
-      final file = await issueDocument(widget.app, Budget(
-        number: widget.app.nextBudgetNumber(),
-        client: _client.text.trim(),
-        contact: _contact.text.trim(),
-        items: items,
-        currency: _currency,
-        validityDays: int.tryParse(_validity.text.trim()) ?? 15,
-        notes: _notes.text.trim(),
-      ));
-      await openUrl(file.path);
-      if (mounted) {
-        Navigator.pop(context);
-        _toast(context, tr('Orçamento salvo em {0}', [file.path]));
-      }
-    } catch (e) {
-      setState(() {
-        _busy = false;
-        _error = tr('Não consegui gerar o PDF: {0}', [e]);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = widget.app.palette;
-    final st = TextStyle(color: p.text);
-    return AlertDialog(
-      backgroundColor: p.surface,
-      title: Text(tr('Novo orçamento'), style: TextStyle(color: p.text)),
-      content: SizedBox(
-        width: 680,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(children: [
-                Expanded(
-                    flex: 3,
-                    child: TextField(
-                        controller: _client,
-                        style: st,
-                        decoration: _field(p, tr('Cliente')))),
-                const SizedBox(width: 10),
-                Expanded(
-                    flex: 3,
-                    child: TextField(
-                        controller: _contact,
-                        style: st,
-                        decoration: _field(p, tr('Contato (opcional)')))),
-              ]),
-              const SizedBox(height: 14),
-              Text(tr('Itens'), style: TextStyle(color: p.mutedText, fontSize: 12)),
-              const SizedBox(height: 6),
-              for (final (n, it) in _items.indexed)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 8),
-                  child: Row(children: [
-                    Expanded(
-                        flex: 6,
-                        child: TextField(
-                            controller: it.desc,
-                            style: st,
-                            onChanged: (_) => setState(() {}),
-                            decoration: _field(p, tr('Descrição')))),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        flex: 2,
-                        child: TextField(
-                            controller: it.qty,
-                            style: st,
-                            onChanged: (_) => setState(() {}),
-                            decoration: _field(p, tr('Qtd.')))),
-                    const SizedBox(width: 8),
-                    Expanded(
-                        flex: 3,
-                        child: TextField(
-                            controller: it.price,
-                            style: st,
-                            onChanged: (_) => setState(() {}),
-                            decoration: _field(p, tr('Valor unit.')))),
-                    IconButton(
-                      tooltip: tr('Remover item'),
-                      onPressed: _items.length == 1
-                          ? null
-                          : () => setState(() => _items.removeAt(n).dispose()),
-                      icon: Icon(Icons.remove_circle_outline,
-                          color: p.mutedText, size: 20),
-                    ),
-                  ]),
-                ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  onPressed: () => setState(() => _items.add(_ItemRow())),
-                  icon: Icon(Icons.add, color: p.accent, size: 18),
-                  label:
-                      Text(tr('Adicionar item'), style: TextStyle(color: p.accent)),
-                ),
-              ),
-              const SizedBox(height: 6),
-              Row(children: [
-                DropdownButton<String>(
-                  value: _currency,
-                  dropdownColor: p.surface,
-                  items: [
-                    for (final c in const ['€', 'R\$', 'US\$'])
-                      DropdownMenuItem(value: c, child: Text(c, style: st)),
-                  ],
-                  onChanged: (v) => setState(() => _currency = v ?? '€'),
-                ),
-                const SizedBox(width: 12),
-                SizedBox(
-                    width: 140,
-                    child: TextField(
-                        controller: _validity,
-                        style: st,
-                        decoration: _field(p, tr('Validade (dias)')))),
-                const Spacer(),
-                Text(tr('Total: {0}', [money(_total, _currency)]),
-                    style: TextStyle(
-                        color: p.text,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600)),
-              ]),
-              const SizedBox(height: 12),
-              TextField(
-                  controller: _notes,
-                  style: st,
-                  maxLines: 3,
-                  decoration:
-                      _field(p, tr('Observações (prazo, forma de pagamento…)'))),
-              if (_error != null) ...[
-                const SizedBox(height: 10),
-                Text(_error!,
-                    style: const TextStyle(
-                        color: StephaniePalette.bad, fontSize: 12)),
-              ],
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-            onPressed: _busy ? null : () => Navigator.pop(context),
-            child: Text(tr('Cancelar'), style: TextStyle(color: p.mutedText))),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-              backgroundColor: p.accent, foregroundColor: Colors.black),
-          onPressed: _busy ? null : _generate,
-          icon: const Icon(Icons.picture_as_pdf_outlined, size: 18),
-          label: Text(_busy ? tr('Gerando…') : tr('Gerar PDF')),
-        ),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
 // Gerar vídeo
 
 class _VideoDialog extends StatefulWidget {
@@ -440,7 +209,7 @@ class _VideoDialogState extends State<_VideoDialog> {
       final r = await AiClient(model).chat([
         ChatTurn(
             'user',
-            tr('Escreva o texto de narração de um vídeo curto (60 a 90 segundos) da Tech Lab Development sobre: "{0}". Português do Brasil, tom simpático e profissional, frases curtas para serem faladas. Não inclua a apresentação inicial (ela é feita à parte), nem títulos, marcações ou indicações de cena: só o texto falado.', [_title.text.trim()])),
+            tr('Escreva o texto de narração de um vídeo curto (60 a 90 segundos) sobre: "{0}". Português do Brasil, tom simpático e profissional, frases curtas para serem faladas. Não inclua a apresentação inicial (ela é feita à parte), nem títulos, marcações ou indicações de cena: só o texto falado.', [_title.text.trim()])),
       ],
           system: tr('Você escreve roteiros de narração para vídeos de marketing.'),
           maxTokens: 4000);
@@ -480,7 +249,8 @@ class _VideoDialogState extends State<_VideoDialog> {
         title: _title.text.trim(),
         script: _script.text,
         voice: voice,
-        assistantName: widget.app.assistantName,
+        intro: tr('Olá, eu sou a {0}.', [widget.app.assistantName]),
+        accentHex: (widget.app.palette.accent.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0'),
         onStatus: (s) => _show(s),
       );
       await openUrl(file.path);
@@ -572,34 +342,4 @@ class _VideoDialogState extends State<_VideoDialog> {
       ],
     );
   }
-}
-
-/// Usado pela ferramenta de orçamento (a IA monta e o PDF abre).
-Future<String> createBudgetFromArgs(
-    AppController app, Map<String, dynamic> a) async {
-  final items = <BudgetItem>[];
-  for (final raw in (a['itens'] as List? ?? const [])) {
-    if (raw is! Map) continue;
-    final desc = '${raw['descricao'] ?? raw['description'] ?? ''}'.trim();
-    if (desc.isEmpty) continue;
-    final q = raw['quantidade'];
-    final v = raw['valor'] ?? raw['valor_unitario'];
-    items.add(BudgetItem(desc, q is num ? q.toDouble() : _num('${q ?? 1}'),
-        v is num ? v.toDouble() : _num('${v ?? 0}')));
-  }
-  if (items.isEmpty) {
-    return tr('Faltam os itens do orçamento (descrição, quantidade e valor).');
-  }
-  final file = await issueDocument(app, Budget(
-    number: app.nextBudgetNumber(),
-    client: '${a['cliente'] ?? 'Cliente'}',
-    contact: '${a['contato'] ?? ''}',
-    items: items,
-    currency: '${a['moeda'] ?? '€'}',
-    validityDays: (a['validade_dias'] as num?)?.toInt() ?? 15,
-    notes: '${a['observacoes'] ?? ''}',
-  ));
-  await openUrl(file.path);
-  if (!File(file.path).existsSync()) return tr('Falhou ao salvar o PDF.');
-  return tr('Orçamento gerado e aberto: {0}', [file.path]);
 }

@@ -833,5 +833,20 @@
  "832": "Enciende el micrófono y di algo: la barra debe moverse. Si no se mueve, revisa el micrófono predeterminado de Windows.",
  "833": "Lo que digas va a la conversación. Después solo tienes que hablar o escribir en el cuadro de abajo.",
  "834": "Mira lo que hay en este archivo.",
- "835": "Adjuntar archivos (o arrástralos a la ventana)"
+ "835": "Adjuntar archivos (o arrástralos a la ventana)",
+ "836": "Escribe el texto de narración de un vídeo corto (60 a 90 segundos) sobre: \"{0}\". En español, tono simpático y profesional, frases cortas para ser leídas en voz alta. No incluyas la presentación inicial (se hace aparte), ni títulos, marcas o indicaciones de escena: solo el texto hablado.",
+ "837": "Hola, soy {0}.",
+ "838": "Buscando en los documentos…",
+ "839": "Vigila tus webs: si están en línea, el certificado y el dominio.",
+ "840": "ej.: Ana",
+ "841": "Las webs que mantienes. Cada 5 minutos la asistente comprueba si están en línea y el tiempo de respuesta; también avisa antes de que venzan el certificado SSL (14 días) y el dominio (30 días).",
+ "842": "Mi tienda",
+ "843": "Viene del ordenador \"{0}\" (versión {1}). La configuración, proyectos, conversaciones, memoria y rutinas de este ordenador se sustituirán por los del archivo (queda una copia de lo que había, terminada en .antes-da-importacao). Después {2} se vuelve a abrir. Las claves de API y contraseñas hay que escribirlas de nuevo.",
+ "844": "Para usar a {0} en otro ordenador (por ejemplo, uno solo para ella): exporta aquí, copia el archivo e impórtalo allí. Se llevan los proyectos, conversaciones, memoria, rutinas, webs, calendarios, servidores y las elecciones de modelo y voz. Las claves de API y contraseñas no (están protegidas por ordenador): escríbelas de nuevo en el otro. Los modelos locales y las voces descargadas también se vuelven a descargar allí.",
+ "845": "Ej.: responde breve; llámame por mi nombre; importes siempre en euros.",
+ "846": "Elige una carpeta con documentos",
+ "847": "Carpetas con tus documentos (propuestas, lista de precios, manuales, procedimientos). {0} busca en ellas para responder. El índice queda en este ordenador; solo los fragmentos relevantes van al modelo, en el momento de la pregunta.",
+ "848": "Web de la tienda",
+ "849": "Ej.: web en 3 idiomas; entrega antes del viernes.",
+ "850": "Desarrollado por Tech Lab Development"
 }

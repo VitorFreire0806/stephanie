@@ -296,7 +296,7 @@ class SttEngine {
 
   /// Nomes que o whisper deve escrever certo (só ASCII: o programa lê os
   /// argumentos na página de código do Windows).
-  static String vocabulary = 'Stephanie, Tech Lab.';
+  static String vocabulary = 'Stephanie.';
 
   Future<String> _whisperCpp(Uint8List wav) async {
     if (!File(whisperExe).existsSync()) {

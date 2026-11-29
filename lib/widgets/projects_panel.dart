@@ -408,7 +408,7 @@ class _ProjectDialogState extends State<_ProjectDialog> {
                 controller: _name,
                 autofocus: true,
                 style: TextStyle(color: p.text),
-                decoration: _dec(p, tr('Nome do projeto'), hint: tr('Site da Ciontek'))),
+                decoration: _dec(p, tr('Nome do projeto'), hint: tr('Site da loja'))),
             const SizedBox(height: 14),
             DropdownButtonFormField<String?>(
               initialValue: app.models.any((m) => m.id == _modelId) ? _modelId : null,
@@ -470,7 +470,7 @@ class _ProjectDialogState extends State<_ProjectDialog> {
                 maxLines: 5,
                 style: TextStyle(color: p.text),
                 decoration: _dec(p, tr('Instruções do projeto (opcional)'),
-                    hint: tr('Ex.: cliente Ciontek, site em 11 idiomas; contato é o Vitor.'))),
+                    hint: tr('Ex.: site em 3 idiomas; entrega até sexta-feira.'))),
             const SizedBox(height: 6),
             Text(
                 tr('Cada projeto pode usar um modelo diferente. A {0} manda tarefas para os projetos (vários ao mesmo tempo), recebe as respostas e analisa. No projeto, a IA segue as instruções e pode listar, ler e (com sua aprovação) salvar arquivos na pasta dele.', [app.assistantName]),

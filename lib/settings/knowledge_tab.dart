@@ -1,7 +1,7 @@
 part of 'settings_dialog.dart';
 
 // ---------------------------------------------------------------------------
-// Conhecimento: pastas de documentos da Tech Lab
+// Conhecimento: pastas de documentos da pessoa
 
 /// Abre o seletor de pastas do sistema. Devolve null se cancelar.
 Future<String?> pickFolder(String title) async {
@@ -53,7 +53,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
 
   Future<void> _pick(AppController app) async {
     final folder =
-        await pickFolder(tr('Escolha uma pasta com documentos da Tech Lab'));
+        await pickFolder(tr('Escolha uma pasta com documentos'));
     if (folder != null) app.addKnowledgeFolder(folder);
   }
 
@@ -69,7 +69,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
         children: [
           _Title(
               tr('Conhecimento'),
-              tr('Pastas com documentos da Tech Lab (propostas, tabela de preços, manuais, procedimentos). A {0} procura nelas para responder. O índice fica neste computador; só os trechos relevantes vão para o modelo, na hora da pergunta.', [app.assistantName])),
+              tr('Pastas com os seus documentos (propostas, tabela de preços, manuais, procedimentos). A {0} procura nelas para responder. O índice fica neste computador; só os trechos relevantes vão para o modelo, na hora da pergunta.', [app.assistantName])),
           _Section(tr('Pastas')),
           _Box(
             child: Column(
@@ -102,7 +102,7 @@ class _KnowledgeTabState extends State<_KnowledgeTab> {
                           _path.clear();
                         },
                         decoration: _input(p, tr('Caminho da pasta'),
-                            hint: r'C:\TechLab\Documentos'),
+                            hint: r'C:\Documentos'),
                       ),
                     ),
                     const SizedBox(width: 8),

@@ -376,38 +376,6 @@ void main() {
   });
 
   // -------------------------------------------------------------------------
-  group('Clientes', () {
-    test('salva, completa sem apagar dados e soma o que está a receber', () {
-      final app = _offline();
-      final book = app.features.clients;
-      book.save(ClientInfo(id: '1', name: 'Padaria Sol', email: 'sol@x.com'));
-      book.save(ClientInfo(id: '2', name: 'padaria sol', phone: '912 000 000'));
-      expect(book.clients, hasLength(1));
-      expect(book.clients.single.email, 'sol@x.com');
-      expect(book.clients.single.phone, '912 000 000');
-      expect(book.find('padaria')!.name, 'Padaria Sol');
-      final d = DocRecord.fromJson({
-        'code': 'ORC-2026-0001',
-        'kind': 'budget',
-        'number': 1,
-        'client': 'Padaria Sol',
-        'items': [
-          {'d': 'Site', 'q': 1, 'v': 1450},
-          {'d': 'Manutenção', 'q': 3, 'v': 89}
-        ],
-        'currency': '€',
-        'date': '2026-11-30T10:00:00',
-        'path': 'x.pdf',
-        'status': 'accepted',
-      });
-      book.docs.add(d);
-      expect(d.total, 1717);
-      expect(book.openTotal('€'), 1717);
-      expect(book.docsOf('PADARIA SOL'), hasLength(1));
-    });
-  });
-
-  // -------------------------------------------------------------------------
   test('Resumo do dia com tarefas, servidores e rotinas', () async {
     final app = _offline();
     final f = app.features..userName = 'Vitor';

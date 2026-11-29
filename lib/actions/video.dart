@@ -1,17 +1,16 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart';
 
 import '../voice/voices.dart';
 
-/// Pasta dos vídeos: Vídeos\TechLab\Stephanie.
+/// Pasta dos vídeos: Vídeos\Stephanie.
 Directory videosFolder() {
   final home = Platform.environment['USERPROFILE'] ??
       Platform.environment['HOME'] ??
       '.';
   final sep = Platform.pathSeparator;
-  return Directory('$home${sep}Videos${sep}TechLab${sep}Stephanie');
+  return Directory('$home${sep}Videos${sep}Stephanie');
 }
 
 /// Procura o ffmpeg no PATH ou onde o winget costuma instalar.
@@ -123,7 +122,8 @@ Future<File> makeVideo({
   required String title,
   required String script,
   required VoiceConfig voice,
-  required String assistantName,
+  required String intro,
+  String accentHex = 'FFFFFF',
   required void Function(String status) onStatus,
 }) async {
   final dir = videosFolder();
@@ -134,7 +134,7 @@ Future<File> makeVideo({
   final tmp = await Directory.systemTemp.createTemp('stephanie_video');
   try {
     // A assistente abre todo vídeo.
-    final text = 'Olá, eu sou a $assistantName, da Tech Lab. ${script.trim()}';
+    final text = '$intro ${script.trim()}';
     final parts = splitForSpeech(text);
     final wavs = <Uint8List>[];
     for (var i = 0; i < parts.length; i++) {
@@ -150,12 +150,9 @@ Future<File> makeVideo({
     if (ffmpeg == null) return narration;
 
     onStatus('Montando o vídeo…');
-    final logo = File('${tmp.path}${Platform.pathSeparator}logo.png');
-    final data = await rootBundle.load('assets/branding/techlab-tl-512.png');
-    await logo.writeAsBytes(data.buffer.asUint8List());
     final titleFile = File('${tmp.path}${Platform.pathSeparator}titulo.txt');
     await titleFile
-        .writeAsString(title.trim().isEmpty ? 'Tech Lab' : title.trim());
+        .writeAsString(title.trim().isEmpty ? ' ' : title.trim());
     String esc(String p) => p.replaceAll('\\', '/').replaceAll(':', r'\:');
     final font = Platform.isWindows
         ? r'C:\Windows\Fonts\segoeuib.ttf'
@@ -168,18 +165,15 @@ Future<File> makeVideo({
       '-i',
       'color=c=0x0B0C0F:s=1920x1080:r=30',
       '-i',
-      logo.path,
-      '-i',
       narration.path,
       '-filter_complex',
-      '[1:v]scale=280:-1[lg];[0:v][lg]overlay=(W-w)/2:H*0.2[bg];'
-          "[bg]drawtext=fontfile='${esc(font)}':textfile='${esc(titleFile.path)}':"
-          'fontcolor=white:fontsize=64:x=(w-text_w)/2:y=h*0.62,'
-          'drawbox=x=(iw-360)/2:y=ih*0.62+96:w=360:h=6:color=0xC5FF3D:t=fill[v]',
+      "[0:v]drawtext=fontfile='${esc(font)}':textfile='${esc(titleFile.path)}':"
+          'fontcolor=white:fontsize=72:x=(w-text_w)/2:y=(h-text_h)/2,'
+          'drawbox=x=(iw-360)/2:y=ih/2+80:w=360:h=6:color=0x$accentHex:t=fill[v]',
       '-map',
       '[v]',
       '-map',
-      '2:a',
+      '1:a',
       '-c:v',
       'libx264',
       '-pix_fmt',

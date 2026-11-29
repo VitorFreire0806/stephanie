@@ -833,5 +833,20 @@
  "Ligue o microfone e fale alguma coisa: a barra tem que se mexer. Se não mexer, confira o microfone padrão do Windows.": "lib/widgets/onboarding.dart",
  "O que você disser vai para a conversa. Depois é só falar ou escrever na caixa de baixo.": "lib/widgets/onboarding.dart",
  "Veja o que tem neste arquivo.": "lib/widgets/panels.dart",
- "Anexar arquivos (ou arraste para a janela)": "lib/widgets/panels.dart"
+ "Anexar arquivos (ou arraste para a janela)": "lib/widgets/panels.dart",
+ "Escreva o texto de narração de um vídeo curto (60 a 90 segundos) sobre: \"{0}\". Português do Brasil, tom simpático e profissional, frases curtas para serem faladas. Não inclua a apresentação inicial (ela é feita à parte), nem títulos, marcações ou indicações de cena: só o texto falado.": "lib/actions/quick_actions.dart",
+ "Olá, eu sou a {0}.": "lib/actions/quick_actions.dart",
+ "Procurando nos documentos…": "lib/ai/chat_session.dart",
+ "Acompanhe os seus sites: se estão no ar, o certificado e o domínio.": "lib/cards/feature_cards.dart",
+ "ex.: Ana": "lib/settings/features_tabs.dart",
+ "Os sites que você mantém. A cada 5 minutos a assistente confere se estão no ar e o tempo de resposta; também avisa antes de vencer o certificado SSL (14 dias) e o domínio (30 dias).": "lib/settings/features_tabs.dart",
+ "Minha loja": "lib/settings/features_tabs.dart",
+ "Vem do computador \"{0}\" (versão {1}). As configurações, projetos, conversas, memória e rotinas deste computador serão trocados pelos do arquivo (fica uma cópia do que havia, com final .antes-da-importacao). Depois a {2} reabre. As chaves de API e senhas precisam ser digitadas de novo.": "lib/settings/features_tabs.dart",
+ "Para usar a {0} em outro computador (por exemplo, um só para ela): exporte aqui, copie o arquivo e importe lá. Vão junto os projetos, conversas, memória, rotinas, sites, agendas, servidores e as escolhas de modelo e voz. As chaves de API e senhas não vão (são protegidas por computador): digite de novo no outro. Modelos locais e vozes baixadas também se baixam de novo lá.": "lib/settings/features_tabs.dart",
+ "Ex.: responda curto; me chame pelo nome; valores sempre em euros.": "lib/settings/features_tabs.dart",
+ "Escolha uma pasta com documentos": "lib/settings/knowledge_tab.dart",
+ "Pastas com os seus documentos (propostas, tabela de preços, manuais, procedimentos). A {0} procura nelas para responder. O índice fica neste computador; só os trechos relevantes vão para o modelo, na hora da pergunta.": "lib/settings/knowledge_tab.dart",
+ "Site da loja": "lib/widgets/projects_panel.dart",
+ "Ex.: site em 3 idiomas; entrega até sexta-feira.": "lib/widgets/projects_panel.dart",
+ "Desenvolvido pela Tech Lab Development": "lib/widgets/techlab_logo.dart"
 }

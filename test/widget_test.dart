@@ -8,7 +8,6 @@ import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:stephanie/actions/budget.dart';
 import 'package:stephanie/actions/video.dart';
 import 'package:stephanie/ai/ai_models.dart';
 import 'package:stephanie/ai/chat_session.dart';
@@ -114,7 +113,6 @@ void main() {
 
       final sizes = [
         for (final label in [
-          'Novo orçamento',
           'Gerar vídeo',
           'Publicar site',
           'Fazer backup'
@@ -124,7 +122,7 @@ void main() {
               .first),
       ];
       expect(sizes.toSet().length, 1, reason: 'tamanhos: $sizes');
-      expect(sizes.first.height, 64);
+      expect(sizes.first.height, 40);
     });
   }
 
@@ -207,13 +205,12 @@ void main() {
     f.siteMonitor.setStatus('s1', SiteStatus(checked: DateTime.now(), online: true, statusCode: 200, latencyMs: 120,
         sslExpires: DateTime.now().add(const Duration(days: 40)), domainExpires: DateTime.now().add(const Duration(days: 300))));
     f.emailAccounts.add(EmailAccount(id: 'e', name: 'Tech Lab', host: 'imap.gmail.com', user: 'contato@exemplo.com', password: 'x'));
-    f.clients.save(ClientInfo(id: 'c', name: 'Padaria Sol', email: 'sol@exemplo.com', taxId: '123456789'));
     f.routines.add(Routine(id: 'r', name: 'Backup da noite', action: RoutineAction.briefing, hour: 3, minute: 0));
     f.actionLog.add(ActionEntry(time: DateTime.now(), kind: 'backup', target: 'Raspberry', command: '/home/pi/backup.sh', ok: true, exitCode: 0, output: 'ok'));
     await f.agenda.add(LocalEvent(id: 'ev', title: 'Reunião', start: DateTime.now().add(const Duration(days: 1))));
     await _pumpApp(tester, app);
     // Os cards novos também desenham.
-    for (final k in [CardKind.sites, CardKind.clients, CardKind.email]) {
+    for (final k in [CardKind.sites, CardKind.email]) {
       app.showCard(k);
     }
     await tester.pump(const Duration(milliseconds: 200));
@@ -224,7 +221,7 @@ void main() {
     final menu = find
         .descendant(of: find.byType(SettingsDialog), matching: find.byType(Scrollable))
         .first;
-    for (final label in ['Geral', 'Vozes', 'Agendas', 'Sites', 'E-mail', 'Clientes', 'Conhecimento',
+    for (final label in ['Geral', 'Vozes', 'Agendas', 'Sites', 'E-mail', 'Conhecimento',
         'Memória', 'Rotinas', 'Registro de ações', 'Cards', 'Versão']) {
       final item = find.descendant(of: menu, matching: find.text(label));
       await tester.scrollUntilVisible(item, 80, scrollable: menu);
@@ -774,10 +771,6 @@ void main() {
   });
 
   test('Ações: dinheiro, divisão do roteiro e junção de áudios', () {
-    expect(money(2528.8, '€'), '€ 2.528,80');
-    expect(money(89.9, r'R$'), r'R$ 89,90');
-    expect(money(1234567, 'US\$'), 'US\$ 1.234.567,00');
-
     final parts =
         splitForSpeech('Primeira frase. Segunda frase! Terceira?', max: 20);
     expect(parts.length, greaterThan(1));

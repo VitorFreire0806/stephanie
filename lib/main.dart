@@ -10,6 +10,7 @@ import 'app_state.dart';
 import 'features/features.dart';
 import 'system/desktop_shell.dart';
 import 'widgets/memory_strip.dart';
+import 'widgets/techlab_logo.dart';
 import 'widgets/command_palette.dart';
 import 'widgets/history_search.dart';
 import 'widgets/onboarding.dart';
@@ -476,12 +477,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         letterSpacing: 6,
                       ),
                     ),
-                    // Canto oposto aos temas: a memória e os conectores.
+                    // Canto oposto aos temas: a logo da Tech Lab, depois a
+                    // memória e os conectores.
                     Align(
                       alignment: Alignment.centerLeft,
-                      child: MemoryStrip(
-                          onOpen: () =>
-                              showSettings(context, tab: SettingsTab.memoria)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TechLabLogo(border: palette.border),
+                          const SizedBox(width: 16),
+                          MemoryStrip(
+                              onOpen: () => showSettings(context,
+                                  tab: SettingsTab.memoria)),
+                        ],
+                      ),
                     ),
                     Align(
                       alignment: Alignment.centerRight,

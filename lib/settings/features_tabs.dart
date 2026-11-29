@@ -181,7 +181,7 @@ class _BriefingBoxState extends State<_BriefingBox> {
                   controller: _user,
                   style: TextStyle(color: p.text),
                   onChanged: (v) => f.update((x) => x.userName = v.trim()),
-                  decoration: _input(p, tr('Como ela chama você'), hint: tr('ex.: Vitor')),
+                  decoration: _input(p, tr('Como ela chama você'), hint: tr('ex.: Ana')),
                 ),
               ),
               const SizedBox(width: 8),
@@ -582,7 +582,7 @@ class _SitesTabState extends State<_SitesTab> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _Title(tr('Sites'),
-              tr('Os sites que a Tech Lab mantém. A cada 5 minutos a assistente confere se estão no ar e o tempo de resposta; também avisa antes de vencer o certificado SSL (14 dias) e o domínio (30 dias).')),
+              tr('Os sites que você mantém. A cada 5 minutos a assistente confere se estão no ar e o tempo de resposta; também avisa antes de vencer o certificado SSL (14 dias) e o domínio (30 dias).')),
           if (f.sites.isNotEmpty) ...[
             _Section(tr('Acompanhados')),
             _Box(
@@ -625,7 +625,7 @@ class _SitesTabState extends State<_SitesTab> {
               children: [
                 Expanded(
                     child: TextField(
-                        controller: _name, style: TextStyle(color: p.text), decoration: _input(p, tr('Nome'), hint: tr('Ciontek')))),
+                        controller: _name, style: TextStyle(color: p.text), decoration: _input(p, tr('Nome'), hint: tr('Minha loja')))),
                 const SizedBox(width: 8),
                 Expanded(
                     flex: 2,
@@ -747,7 +747,7 @@ class _EmailTabState extends State<_EmailTab> {
                         _host.text = EmailAccount.suggestHost(v);
                       }
                     },
-                    decoration: _input(p, tr('E-mail'), hint: 'voce@techlab.com'),
+                    decoration: _input(p, tr('E-mail'), hint: 'voce@exemplo.com'),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -798,172 +798,6 @@ class _EmailTabState extends State<_EmailTab> {
             ],
           ),
         ),
-      ],
-    );
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Clientes e documentos
-
-class _ClientsTab extends StatefulWidget {
-  const _ClientsTab();
-
-  @override
-  State<_ClientsTab> createState() => _ClientsTabState();
-}
-
-class _ClientsTabState extends State<_ClientsTab> {
-  final _name = TextEditingController();
-  final _email = TextEditingController();
-  final _phone = TextEditingController();
-  final _tax = TextEditingController();
-  final _address = TextEditingController();
-  String? _editing;
-  String? _msg;
-
-  @override
-  void dispose() {
-    for (final c in [_name, _email, _phone, _tax, _address]) {
-      c.dispose();
-    }
-    super.dispose();
-  }
-
-  void _edit(ClientInfo c) => setState(() {
-        _editing = c.id;
-        _name.text = c.name;
-        _email.text = c.email;
-        _phone.text = c.phone;
-        _tax.text = c.taxId;
-        _address.text = c.address;
-      });
-
-  @override
-  Widget build(BuildContext context) {
-    final app = AppScope.of(context);
-    final p = app.palette;
-    final book = app.features.clients;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _Title(tr('Clientes'),
-            tr('Cadastro de clientes e histórico de orçamentos e recibos. O orçamento puxa os dados do cliente salvo (contato, NIF, morada); quando o cliente paga, o recibo sai com um clique.')),
-        if (book.clients.isNotEmpty) ...[
-          _Section(tr('Clientes')),
-          _Box(
-            child: Column(
-              children: [
-                for (final c in book.clients)
-                  _listRow(p,
-                      leading: Icon(Icons.person_outline_rounded, size: 20, color: p.accent),
-                      title: c.name,
-                      subtitle: [c.contact, c.taxId, tr('{0} documento(s)', [book.docsOf(c.name).length])]
-                          .where((s) => s.isNotEmpty)
-                          .join(' · '),
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                            tooltip: tr('Editar'),
-                            onPressed: () => _edit(c),
-                            icon: Icon(Icons.edit_outlined, size: 18, color: p.mutedText)),
-                        IconButton(
-                            tooltip: tr('Remover'),
-                            onPressed: () => book.remove(c.id),
-                            icon: Icon(Icons.delete_outline_rounded, size: 20, color: p.mutedText)),
-                      ])),
-              ],
-            ),
-          ),
-        ],
-        _Section(_editing == null ? tr('Novo cliente') : tr('Editar cliente')),
-        _Box(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(children: [
-                Expanded(child: TextField(controller: _name, style: TextStyle(color: p.text), decoration: _input(p, tr('Nome')))),
-                const SizedBox(width: 8),
-                Expanded(child: TextField(controller: _email, style: TextStyle(color: p.text), decoration: _input(p, tr('E-mail')))),
-                const SizedBox(width: 8),
-                Expanded(child: TextField(controller: _phone, style: TextStyle(color: p.text), decoration: _input(p, tr('Telefone')))),
-              ]),
-              const SizedBox(height: 8),
-              Row(children: [
-                Expanded(child: TextField(controller: _tax, style: TextStyle(color: p.text), decoration: _input(p, tr('NIF / CPF / CNPJ')))),
-                const SizedBox(width: 8),
-                Expanded(
-                    flex: 2,
-                    child: TextField(controller: _address, style: TextStyle(color: p.text), decoration: _input(p, tr('Morada / endereço')))),
-                const SizedBox(width: 8),
-                FilledButton(
-                  style: _primary(p),
-                  onPressed: () {
-                    if (_name.text.trim().isEmpty) return;
-                    if (_editing != null) book.remove(_editing!);
-                    book.save(ClientInfo(
-                        id: _editing ?? newId(),
-                        name: _name.text.trim(),
-                        email: _email.text.trim(),
-                        phone: _phone.text.trim(),
-                        taxId: _tax.text.trim(),
-                        address: _address.text.trim()));
-                    for (final c in [_name, _email, _phone, _tax, _address]) {
-                      c.clear();
-                    }
-                    setState(() => _editing = null);
-                  },
-                  child: Text(_editing == null ? tr('Salvar') : tr('Atualizar')),
-                ),
-              ]),
-            ],
-          ),
-        ),
-        if (book.docs.isNotEmpty) ...[
-          _Section(tr('Orçamentos e recibos')),
-          _Box(
-            child: Column(
-              children: [
-                for (final d in book.docs.take(40))
-                  _listRow(p,
-                      leading: Icon(d.kind == DocKind.budget ? Icons.request_quote_outlined : Icons.receipt_long_outlined,
-                          size: 20, color: p.accent),
-                      title: '${d.code} · ${d.client}',
-                      subtitle: '${money(d.total, d.currency)} · ${_date(d.date)} · ${d.status.label}'
-                          '${d.reference.isEmpty ? '' : ' · ref. ${d.reference}'}',
-                      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(
-                            tooltip: tr('Abrir o PDF'),
-                            onPressed: () => openUrl(d.path),
-                            icon: Icon(Icons.open_in_new_rounded, size: 18, color: p.mutedText)),
-                        if (d.kind == DocKind.budget)
-                          PopupMenuButton<String>(
-                            tooltip: tr('Situação'),
-                            icon: Icon(Icons.more_vert_rounded, size: 18, color: p.mutedText),
-                            onSelected: (v) async {
-                              if (v == 'recibo') {
-                                try {
-                                  final f = await receiptFromBudget(app, d.code);
-                                  await openUrl(f.path);
-                                  if (mounted) setState(() => _msg = tr('Recibo salvo em {0}', [f.path]));
-                                } catch (e) {
-                                  if (mounted) setState(() => _msg = '$e');
-                                }
-                              } else {
-                                book.setStatus(d.code, DocStatus.values.byName(v));
-                              }
-                            },
-                            itemBuilder: (_) => [
-                              for (final s in DocStatus.values)
-                                PopupMenuItem(value: s.name, child: Text(tr('Marcar: {0}', [s.label.toLowerCase()]))),
-                              PopupMenuItem(value: 'recibo', child: Text(tr('Emitir recibo (pago)'))),
-                            ],
-                          ),
-                      ])),
-              ],
-            ),
-          ),
-          if (_msg != null) _note(p, _msg!),
-        ],
       ],
     );
   }
@@ -1503,7 +1337,7 @@ class _MoveBoxState extends State<_MoveBox> {
         backgroundColor: p.surface,
         title: Text(tr('Importar e substituir?'), style: TextStyle(color: p.text)),
         content: Text(
-            tr('Vem do computador "{0}" (versão {1}). As configurações, projetos, conversas, memória, clientes e rotinas deste computador serão trocados pelos do arquivo (fica uma cópia do que havia, com final .antes-da-importacao). Depois a {2} reabre. As chaves de API e senhas precisam ser digitadas de novo.', [info['computer'] ?? '?', info['version'] ?? '?', app.assistantName]),
+            tr('Vem do computador "{0}" (versão {1}). As configurações, projetos, conversas, memória e rotinas deste computador serão trocados pelos do arquivo (fica uma cópia do que havia, com final .antes-da-importacao). Depois a {2} reabre. As chaves de API e senhas precisam ser digitadas de novo.', [info['computer'] ?? '?', info['version'] ?? '?', app.assistantName]),
             style: TextStyle(color: p.mutedText, height: 1.4)),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(tr('Cancelar'), style: TextStyle(color: p.mutedText))),
@@ -1526,7 +1360,7 @@ class _MoveBoxState extends State<_MoveBox> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-              tr('Para usar a {0} em outro computador (por exemplo, um só para ela): exporte aqui, copie o arquivo e importe lá. Vão junto os projetos, conversas, memória, clientes, rotinas, sites, agendas, servidores e as escolhas de modelo e voz. As chaves de API e senhas não vão (são protegidas por computador): digite de novo no outro. Modelos locais e vozes baixadas também se baixam de novo lá.', [app.assistantName]),
+              tr('Para usar a {0} em outro computador (por exemplo, um só para ela): exporte aqui, copie o arquivo e importe lá. Vão junto os projetos, conversas, memória, rotinas, sites, agendas, servidores e as escolhas de modelo e voz. As chaves de API e senhas não vão (são protegidas por computador): digite de novo no outro. Modelos locais e vozes baixadas também se baixam de novo lá.', [app.assistantName]),
               style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
           const SizedBox(height: 10),
           Wrap(spacing: 8, runSpacing: 8, children: [
@@ -1755,7 +1589,7 @@ class _MemorySettingsBoxState extends State<_MemorySettingsBox> {
                 maxLines: 8,
                 style: TextStyle(color: p.text),
                 decoration: _input(p, tr('Valem em toda conversa'),
-                    hint: tr('Ex.: responda curto; chame os clientes pelo nome; orçamentos sempre em euros.')),
+                    hint: tr('Ex.: responda curto; me chame pelo nome; valores sempre em euros.')),
                 onChanged: (v) => m.configure(instructions: v),
               ),
             ],

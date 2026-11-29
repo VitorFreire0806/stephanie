@@ -23,9 +23,9 @@ void main() {
     final steps = <String>[];
     final mp4 = await makeVideo(
         title: 'Teste da Stephanie 1.1',
-        script: 'Este é um teste do vídeo narrado. A Tech Lab cria sites, lojas e sistemas sob medida.',
+        script: 'Este é um teste do vídeo narrado.',
         voice: dora,
-        assistantName: 'Stephanie',
+        intro: 'Olá, eu sou a Stephanie.',
         onStatus: steps.add);
     log('${sw.elapsed.inSeconds} s · ${(mp4.lengthSync() / 1024).round()} KB · ${mp4.path}');
     log('etapas: ${steps.join(' → ')}');

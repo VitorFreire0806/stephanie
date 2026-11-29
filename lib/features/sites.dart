@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../app_state.dart';
 
-/// Um site que a Tech Lab mantém e quer acompanhar.
+/// Um site que a pessoa mantém e quer acompanhar.
 class SiteConfig {
   SiteConfig({required this.id, required this.name, required this.url});
 

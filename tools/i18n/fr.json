@@ -833,5 +833,20 @@
  "832": "Activez le micro et dites quelque chose : la barre doit bouger. Sinon, vérifiez le micro par défaut de Windows.",
  "833": "Ce que vous dites va dans la conversation. Ensuite, il suffit de parler ou d'écrire dans la zone du bas.",
  "834": "Regarde ce qu'il y a dans ce fichier.",
- "835": "Joindre des fichiers (ou les glisser sur la fenêtre)"
+ "835": "Joindre des fichiers (ou les glisser sur la fenêtre)",
+ "836": "Rédige le texte de narration d'une courte vidéo (60 à 90 secondes) sur : « {0} ». En français, ton sympathique et professionnel, phrases courtes faites pour être dites. N'inclus pas la présentation initiale (faite à part), ni titres, balises ou indications de scène : seulement le texte parlé.",
+ "837": "Bonjour, je suis {0}.",
+ "838": "Recherche dans les documents…",
+ "839": "Surveillez vos sites : s'ils sont en ligne, le certificat et le domaine.",
+ "840": "ex. : Anne",
+ "841": "Les sites que vous maintenez. Toutes les 5 minutes, l'assistante vérifie s'ils sont en ligne et le temps de réponse ; elle prévient aussi avant l'expiration du certificat SSL (14 jours) et du domaine (30 jours).",
+ "842": "Ma boutique",
+ "843": "Il vient de l'ordinateur « {0} » (version {1}). Les paramètres, projets, conversations, mémoire et routines de cet ordinateur seront remplacés par ceux du fichier (une copie de l'existant est conservée, avec l'extension .antes-da-importacao). Ensuite {2} redémarre. Les clés d'API et mots de passe doivent être saisis de nouveau.",
+ "844": "Pour utiliser {0} sur un autre ordinateur (par exemple un ordinateur dédié) : exportez ici, copiez le fichier et importez-le là-bas. Les projets, conversations, mémoire, routines, sites, agendas, serveurs et vos choix de modèle et de voix sont transférés. Les clés d'API et mots de passe ne le sont pas (protégés par ordinateur) : saisissez-les de nouveau sur l'autre. Les modèles locaux et voix téléchargées sont aussi retéléchargés là-bas.",
+ "845": "Ex. : réponds brièvement ; appelle-moi par mon prénom ; montants toujours en euros.",
+ "846": "Choisissez un dossier de documents",
+ "847": "Dossiers de vos documents (propositions, grille tarifaire, manuels, procédures). {0} y cherche pour répondre. L'index reste sur cet ordinateur ; seuls les extraits pertinents vont au modèle, au moment de la question.",
+ "848": "Site de la boutique",
+ "849": "Ex. : site en 3 langues ; livraison d'ici vendredi.",
+ "850": "Développé par Tech Lab Development"
 }

@@ -7,6 +7,13 @@ import '../system/desktop_shell.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '1.1.1',
+    'Atualização automática corrigida: a troca de versão não abre mais janelas pretas na tela '
+        '(o script antigo chamava programas de console que abriam uma janela cada). Agora a troca '
+        'roda escondida e foi testada de ponta a ponta. A aba Versão não diz mais que está na '
+        'versão mais recente quando há uma nova.'
+  ),
+  (
     '1.1.0',
     'Ícone na bandeja, atalho global (Ctrl+Espaço) e iniciar com o Windows. Instalador. '
         'Voz neural local feminina (Dora) e vozes Piper, com a próxima frase gerada enquanto a '
@@ -200,26 +207,70 @@ Future<void> downloadAndInstall(UpdateInfo info,
   final source = newExe.parent.path;
   final target = File(Platform.resolvedExecutable).parent.path;
 
-  final script = File('${work.path}\\atualizar.cmd');
-  await script.writeAsString('''
-@echo off
-rem UTF-8: pastas com acento (ex.: C:\\Users\\João) funcionam.
-chcp 65001 >NUL
-rem Espera a Stephanie fechar, copia a versão nova e abre de novo.
-:espera
-tasklist /FI "PID eq $pid" 2>NUL | find "$pid" >NUL
-if not errorlevel 1 (timeout /t 1 /nobreak >NUL & goto espera)
-robocopy "$source" "$target" /E /R:3 /W:1 /NFL /NDL /NJH /NJS >NUL
-start "" "$target\\$exeName"
-''');
-  await Process.start('cmd', ['/c', script.path],
-      mode: ProcessStartMode.detached);
+  final script = File('${work.path}\\atualizar.ps1');
+  await writeUpdateScript(script,
+      pid: pid, source: source, target: target, exeName: exeName);
+  await launchUpdateScript(script);
   onProgress('Reiniciando…', 1);
   // Sem isso, o ícone da bandeja fica "fantasma" até passar o mouse.
   await DesktopShell.removeTray();
   await Future<void>.delayed(const Duration(milliseconds: 400));
   exit(0);
 }
+
+/// Script que espera o app fechar, copia a versão nova por cima e abre de novo.
+///
+/// É PowerShell e faz tudo dentro dele mesmo (Wait-Process, Copy-Item), sem
+/// chamar programas de console: na versão 1.0 o script .cmd chamava tasklist,
+/// find e timeout, e cada um abria uma janela preta nova na tela.
+Future<void> writeUpdateScript(File script,
+    {required int pid,
+    required String source,
+    required String target,
+    required String exeName}) async {
+  String q(String s) => "'${s.replaceAll("'", "''")}'";
+  final text = '''
+\$ErrorActionPreference = 'SilentlyContinue'
+\$log = Join-Path (Split-Path -Parent \$MyInvocation.MyCommand.Path) 'atualizar.log'
+"inicio \$(Get-Date -Format s)" | Out-File \$log -Encoding utf8
+# Espera a Stephanie fechar (no máximo 2 minutos).
+Wait-Process -Id $pid -Timeout 120
+Start-Sleep -Milliseconds 500
+# Copia a versão nova; tenta de novo se algum arquivo ainda estiver preso.
+\$ok = \$false
+for (\$i = 0; \$i -lt 10 -and -not \$ok; \$i++) {
+  try {
+    Copy-Item -Path (Join-Path ${q(source)} '*') -Destination ${q(target)} -Recurse -Force -ErrorAction Stop
+    \$ok = \$true
+  } catch {
+    "tentativa \$(\$i): \$(\$_.Exception.Message)" | Out-File \$log -Append -Encoding utf8
+    Start-Sleep -Seconds 1
+  }
+}
+"copiado: \$ok" | Out-File \$log -Append -Encoding utf8
+Start-Process -FilePath (Join-Path ${q(target)} ${q(exeName)})
+''';
+  // BOM: o PowerShell 5.1 lê o arquivo como UTF-8 (pastas com acento).
+  await script.writeAsBytes([0xEF, 0xBB, 0xBF, ...utf8.encode(text)]);
+}
+
+/// Roda o script escondido (não aparece nenhuma janela).
+///
+/// Modo normal de propósito: lançado "desanexado", o PowerShell 5.1 fica sem
+/// console e nem chega a rodar (testado). O processo continua vivo depois
+/// que o app fecha, porque o Windows não fecha os filhos junto.
+Future<void> launchUpdateScript(File script) => Process.start(
+    'powershell',
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-WindowStyle',
+      'Hidden',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      script.path,
+    ]);
 
 int compareVersions(String a, String b) {
   final pa = a.split('.').map((e) => int.tryParse(e) ?? 0).toList();

@@ -1300,7 +1300,7 @@ class _VersionTabState extends State<_VersionTab> {
             const SizedBox(height: 4),
             Text(_installStatus!,
                 style: TextStyle(color: p.mutedText, fontSize: 12)),
-          ] else
+          ] else if (info.error == null && !info.hasUpdate)
             Text('Você está na versão mais recente.',
                 style:
                     const TextStyle(color: StephaniePalette.ok, fontSize: 12)),

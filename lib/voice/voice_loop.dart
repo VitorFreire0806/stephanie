@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import '../ai/chat_session.dart';
 import '../ai/http_json.dart';
+import '../i18n/i18n.dart';
 import 'mic_recorder.dart';
 import 'speech_to_text.dart';
 import 'windows_dictation.dart';
@@ -231,7 +232,7 @@ class VoiceLoop extends ChangeNotifier {
       final t0 = DateTime.now();
       final text = cleanTranscript(await engine.transcribe(wav));
       chat.trace.add(TraceKind.voice,
-          'transcrito em ${DateTime.now().difference(t0).inMilliseconds} ms (${engine.description}): "$text"');
+          tr('transcrito em {0} ms ({1}): "{2}"', [DateTime.now().difference(t0).inMilliseconds, engine.description, text]));
       if (text.isNotEmpty && listening) {
         status.value = null;
         _onceTimeout?.cancel();

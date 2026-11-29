@@ -26,6 +26,13 @@ class MemoryStrip extends StatelessWidget {
       (Icon(Icons.account_tree_rounded, size: 16, color: const Color(0xFF36C5A0)),
           f.connectors.codeGraph.configured ? tr('Code Graph conectado') : tr('Code Graph: não conectado'),
           f.connectors.codeGraph.configured),
+      // Os conectores extras só aparecem quando ligados.
+      if (f.connectors.logseq.configured)
+        (const Icon(Icons.account_tree_outlined, size: 16, color: Color(0xFF4F9DDE)), tr('Logseq conectado'), true),
+      if (f.connectors.mem0.configured)
+        (const Icon(Icons.memory_rounded, size: 16, color: Color(0xFF9B87F5)), tr('Mem0 conectado'), true),
+      if (f.connectors.notion.configured)
+        (Icon(Icons.article_outlined, size: 16, color: p.text), tr('Notion conectado'), true),
     ];
     return Row(
       mainAxisSize: MainAxisSize.min,

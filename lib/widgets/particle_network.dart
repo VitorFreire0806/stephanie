@@ -15,6 +15,7 @@ class ParticleNetwork extends StatefulWidget {
       {super.key,
       required this.palette,
       this.excited,
+      this.pulse,
       this.overlay,
       this.actions = const [],
       this.leftActions = const []});
@@ -23,6 +24,10 @@ class ParticleNetwork extends StatefulWidget {
 
   /// Enquanto for true (a assistente pensando), a rede acelera e brilha mais.
   final ValueListenable<bool>? excited;
+
+  /// Volume da voz agora (0 a 1): a rede pulsa junto, quando você fala e
+  /// quando ela fala.
+  final ValueListenable<double>? pulse;
 
   /// Conteúdo desenhado por cima da rede (a conversa).
   final Widget? overlay;
@@ -109,6 +114,10 @@ class _ParticleNetworkState extends State<ParticleNetwork>
     _speed += (target - _speed) * (1 - math.exp(-step * 2.5));
     _sim.energy =
         ((_speed - 1) / (ParticleNetwork.thinkingSpeed - 1)).clamp(0.0, 1.0);
+    // Pulso: sobe rápido com a voz e desce devagar.
+    final level = (widget.pulse?.value ?? 0).clamp(0.0, 1.0);
+    final rate = level > _sim.pulse ? 18.0 : 4.0;
+    _sim.pulse += (level - _sim.pulse) * (1 - math.exp(-step * rate));
     _sim.step(step * _speed);
     _frame.tick();
   }
@@ -136,6 +145,15 @@ class _ParticleNetworkState extends State<ParticleNetwork>
   Widget build(BuildContext context) {
     final p = widget.palette;
     final running = _shouldRun;
+    return LayoutBuilder(builder: (context, box) => _build(p, running, box.maxWidth));
+  }
+
+  Widget _build(StephaniePalette p, bool running, double width) {
+    // Sem espaço para todos os botões numa linha (rede estreita), os da
+    // esquerda ficam em coluna, para não encostar nos da direita.
+    const button = 44.0;
+    final needed = 28 + (widget.leftActions.length + widget.actions.length + 1) * (button + 8) + 16;
+    final vertical = width < needed;
     return ClipRRect(
       borderRadius: BorderRadius.circular(28),
       child: DecoratedBox(
@@ -160,11 +178,12 @@ class _ParticleNetworkState extends State<ParticleNetwork>
               Positioned(
                 left: 14,
                 top: 14,
-                child: Row(
+                child: Flex(
+                  direction: vertical ? Axis.vertical : Axis.horizontal,
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     for (var i = 0; i < widget.leftActions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
+                      if (i > 0) const SizedBox(width: 8, height: 8),
                       widget.leftActions[i],
                     ],
                   ],
@@ -284,6 +303,9 @@ class _Simulation {
   /// 0 = calma, 1 = pensando: aumenta o brilho.
   double energy = 0;
 
+  /// Pulso da voz (0 a 1): a rede cresce um pouco no ritmo da fala.
+  double pulse = 0;
+
   void step(double dt) {
     for (var i = 0; i < count * 3; i++) {
       var p = pos[i] + vel[i] * dt;
@@ -357,7 +379,7 @@ class _NetworkPainter extends CustomPainter {
 
     // Perspectiva: FOV 45°, câmera em Z = 1750 olhando para o centro.
     // A menor dimensão do cartão define a escala, preservando as proporções.
-    final focal = (math.min(w, h) / 2) / _tanHalfFov;
+    final focal = (math.min(w, h) / 2) / _tanHalfFov * (1 + 0.12 * sim.pulse);
     final c = math.cos(sim.angle), s = math.sin(sim.angle);
     final pos = sim.pos;
     const n = _Simulation.count;

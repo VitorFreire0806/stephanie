@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stephanie/ai/ai_models.dart';
 import 'package:stephanie/ai/tools.dart';
 import 'package:stephanie/app_state.dart';
+import 'package:stephanie/features/features.dart';
 import 'package:stephanie/system/hardware.dart';
 import 'package:stephanie/system/migration.dart';
 
@@ -24,7 +25,18 @@ void main() {
       ..addModel(_cloud('claude-opus-5-5'))
       ..setActiveModel('llama3.2:1b');
     final f = app.features;
-    expect(f.coordinatorMode, isFalse); // sem modelo forte, faz tudo
+    // Modelo pequeno (1b) fica com o conjunto enxuto mesmo sem modelo forte.
+    expect(f.coordinatorMode, isTrue);
+    // Um modelo local grande, sem modelo forte, faz tudo sozinho.
+    final big = _offline()
+      ..addModel(_local('qwen3:14b'))
+      ..setActiveModel('qwen3:14b');
+    expect(big.features.coordinatorMode, isFalse);
+    expect(Features.isSmallModel(_local('llama3.2:1b')), isTrue);
+    expect(Features.isSmallModel(_local('deepseek-r1:1.5b')), isTrue);
+    expect(Features.isSmallModel(_local('gemma3:270m')), isTrue);
+    expect(Features.isSmallModel(_local('qwen3:8b')), isFalse);
+    expect(Features.isSmallModel(_local('gemma4')), isFalse);
     f.heavyModelId = 'claude-opus-5-5';
     expect(f.coordinatorMode, isTrue);
     final names = buildTools(app).map((t) => t.name).toSet();

@@ -1,5 +1,7 @@
 import 'package:flutter/foundation.dart';
 
+import '../i18n/i18n.dart';
+
 /// Tipos de linha dos Bastidores (o painel de atividade).
 enum TraceKind { question, context, model, thinking, tool, result, answer, error, voice, info }
 
@@ -54,7 +56,7 @@ class ActivityTrace extends ChangeNotifier {
     final t = _thinking;
     final list = parent?.entries ?? entries;
     if (t == null || !list.contains(t)) {
-      _thinking = add(TraceKind.thinking, 'raciocínio', detail: delta);
+      _thinking = add(TraceKind.thinking, tr('raciocínio'), detail: delta);
     } else {
       t.detail += delta;
       (parent ?? this).notifyListeners();

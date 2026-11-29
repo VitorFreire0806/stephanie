@@ -4,6 +4,39 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.3 · What's new in 1.3 · Novedades de la 1.3
+
+![Stephanie 1.3: paleta de comandos, agentes, custo, celular e modo mini](docs/media/stephanie-1.3.gif)
+
+- 🇬🇧 **English:**
+  - First-steps setup for new installs.
+  - Command palette (Ctrl+K), history search (Ctrl+F) and mini mode (Ctrl+M).
+  - Agents panel with a stop button.
+  - Drop files into the chat.
+  - Text size, compact mode and a theme that follows Windows.
+  - Cost tab with a monthly limit, Windows notifications and phone access on your home network.
+  - Logseq, Mem0 and Notion memory connectors.
+- 🇧🇷 **Português:**
+  - Primeiros passos para quem instala.
+  - Paleta de comandos (Ctrl+K), busca no histórico (Ctrl+F) e modo mini (Ctrl+M).
+  - Painel de agentes com botão de parar.
+  - Arquivos arrastados para a conversa.
+  - Tamanho da letra, modo compacto e tema que segue o Windows.
+  - Aba Custo com limite mensal, avisos do Windows e acesso pelo celular na rede de casa.
+  - Conectores de memória Logseq, Mem0 e Notion.
+- 🇪🇸 **Español:**
+  - Primeros pasos para quien instala.
+  - Paleta de comandos (Ctrl+K), búsqueda en el historial (Ctrl+F) y modo mini (Ctrl+M).
+  - Panel de agentes con botón de detener.
+  - Archivos arrastrados a la conversación.
+  - Tamaño de letra, modo compacto y tema que sigue a Windows.
+  - Pestaña Coste con límite mensual, avisos de Windows y acceso desde el móvil en la red de casa.
+  - Conectores de memoria Logseq, Mem0 y Notion.
+
+![Paleta de comandos no tema rosa / Command palette, pink theme](docs/media/stephanie-1.3-pink.png)
+
+Notas completas / Full notes / Notas completas: [docs/releases/v1.3.0.md](docs/releases/v1.3.0.md)
+
 ## Novidades da 1.2 · What's new in 1.2 · Novedades de la 1.2
 
 ![Stephanie 1.2: tema rosa, idiomas e memória](docs/media/stephanie-1.2.gif)

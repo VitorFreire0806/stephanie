@@ -93,8 +93,16 @@ class AgentMsg {
 /// Resultado de uma volta do modelo.
 class TurnResult {
   TurnResult(
-      {required this.text, required this.calls, this.raw, this.servedBy});
+      {required this.text,
+      required this.calls,
+      this.raw,
+      this.servedBy,
+      this.inputTokens = 0,
+      this.outputTokens = 0});
 
+  /// Tokens gastos nesta volta (0 quando o provedor não informa).
+  final int inputTokens;
+  final int outputTokens;
   final String text;
   final List<ToolCall> calls;
   final Object? raw;
@@ -292,10 +300,16 @@ class AgentClient {
       final partialJson = <int, StringBuffer>{};
       final text = StringBuffer();
       String? model, stop;
+      var inTok = 0, outTok = 0;
       await for (final e in sseData(resp)) {
         switch (e['type']) {
           case 'message_start':
             model = (e['message'] as Map?)?['model'] as String?;
+            final u = (e['message'] as Map?)?['usage'] as Map?;
+            inTok = ((u?['input_tokens'] as num?) ?? 0).toInt() +
+                ((u?['cache_read_input_tokens'] as num?) ?? 0).toInt() +
+                ((u?['cache_creation_input_tokens'] as num?) ?? 0).toInt();
+            outTok = ((u?['output_tokens'] as num?) ?? 0).toInt();
           case 'content_block_start':
             final i = e['index'] as int;
             blocks[i] = Map<String, dynamic>.from(e['content_block'] as Map);
@@ -323,6 +337,8 @@ class AgentClient {
             }
           case 'message_delta':
             stop = (e['delta'] as Map?)?['stop_reason'] as String? ?? stop;
+            final ou = (e['usage'] as Map?)?['output_tokens'] as num?;
+            if (ou != null) outTok = ou.toInt();
           case 'error':
             throw HttpFailure((e['error'] as Map?)?['message'] as String? ??
                 'Erro no streaming.');
@@ -341,7 +357,12 @@ class AgentClient {
                 Map<String, dynamic>.from(b['input'] as Map? ?? {})),
       ];
       return TurnResult(
-          text: text.toString(), calls: calls, raw: ordered, servedBy: model);
+          text: text.toString(),
+          calls: calls,
+          raw: ordered,
+          servedBy: model,
+          inputTokens: inTok,
+          outputTokens: outTok);
     } finally {
       client.close(force: true);
     }
@@ -384,6 +405,9 @@ class AgentClient {
         {
           'model': config.model,
           'stream': true,
+          // A OpenAI só informa o gasto no streaming se pedirmos.
+          if (config.url.contains('api.openai.com'))
+            'stream_options': {'include_usage': true},
           'messages': messages,
           if (tools.isNotEmpty)
             'tools': [
@@ -403,8 +427,14 @@ class AgentClient {
       final text = StringBuffer();
       final calls = <int, Map<String, dynamic>>{};
       String? model;
+      var inTok = 0, outTok = 0;
       await for (final e in sseData(resp)) {
         model ??= e['model'] as String?;
+        final u = e['usage'] as Map?;
+        if (u != null) {
+          inTok = ((u['prompt_tokens'] as num?) ?? inTok).toInt();
+          outTok = ((u['completion_tokens'] as num?) ?? outTok).toInt();
+        }
         final choices = e['choices'] as List?;
         if (choices == null || choices.isEmpty) continue;
         final d = (choices.first as Map)['delta'] as Map? ?? const {};
@@ -452,7 +482,12 @@ class AgentClient {
           ],
       };
       return TurnResult(
-          text: text.toString(), calls: list, raw: raw, servedBy: model);
+          text: text.toString(),
+          calls: list,
+          raw: raw,
+          servedBy: model,
+          inputTokens: inTok,
+          outputTokens: outTok);
     } finally {
       client.close(force: true);
     }
@@ -537,7 +572,14 @@ class AgentClient {
       final text = StringBuffer();
       final parts = <Map<String, dynamic>>[];
       final calls = <ToolCall>[];
+      var inTok = 0, outTok = 0;
       await for (final e in sseData(resp)) {
+        final um = e['usageMetadata'] as Map?;
+        if (um != null) {
+          inTok = ((um['promptTokenCount'] as num?) ?? inTok).toInt();
+          outTok = ((um['candidatesTokenCount'] as num?) ?? 0).toInt() +
+              ((um['thoughtsTokenCount'] as num?) ?? 0).toInt();
+        }
         final cands = e['candidates'] as List?;
         if (cands == null || cands.isEmpty) continue;
         for (final p
@@ -562,7 +604,9 @@ class AgentClient {
           text: text.toString(),
           calls: calls,
           raw: parts,
-          servedBy: config.model);
+          servedBy: config.model,
+          inputTokens: inTok,
+          outputTokens: outTok);
     } finally {
       client.close(force: true);
     }
@@ -627,11 +671,16 @@ class AgentClient {
       }
       final text = StringBuffer();
       final calls = <ToolCall>[];
+      var inTok = 0, outTok = 0;
       await for (final line
           in resp.transform(utf8.decoder).transform(const LineSplitter())) {
         if (line.trim().isEmpty) continue;
         final j = jsonDecode(line) as Map<String, dynamic>;
         if (j['error'] != null) throw HttpFailure(j['error'] as String);
+        if (j['done'] == true) {
+          inTok = ((j['prompt_eval_count'] as num?) ?? 0).toInt();
+          outTok = ((j['eval_count'] as num?) ?? 0).toInt();
+        }
         final msg = j['message'] as Map? ?? const {};
         final th = msg['thinking'];
         if (th is String && th.isNotEmpty) _onThinking(th);
@@ -665,7 +714,9 @@ class AgentClient {
           text: text.toString(),
           calls: calls,
           raw: raw,
-          servedBy: config.model);
+          servedBy: config.model,
+          inputTokens: inTok,
+          outputTokens: outTok);
     } finally {
       client.close(force: true);
     }

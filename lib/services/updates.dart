@@ -7,6 +7,14 @@ import '../system/desktop_shell.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '1.3.0',
+    'Primeiros passos para quem instala, paleta de comandos (Ctrl+K), painel de agentes com botão '
+        'de parar, arquivos arrastados para a conversa, busca no histórico (Ctrl+F), modo mini '
+        '(Ctrl+M), tamanho da letra, modo compacto e tema que segue o Windows. Avisos do Windows, aba '
+        'Custo com limite mensal, acesso pelo celular na rede de casa e conectores Logseq, Mem0 e '
+        'Notion. Modelos pequenos passam sozinhos para o modo coordenadora, e os Bastidores seguem o idioma.'
+  ),
+  (
     '1.2.0',
     '11 idiomas com bandeiras (interface, respostas, transcrição e voz). A Stephanie muda o próprio '
         'software conversando (idioma, tema, cor, modelos, voz, avisos…) e cria projetos com agentes '

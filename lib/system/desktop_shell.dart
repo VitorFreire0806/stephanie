@@ -20,12 +20,14 @@ const kHotkeys = [
   HotkeyChoice('ctrl+space', 'Ctrl + Espaço', 2, 0x20),
   HotkeyChoice('ctrl+alt+s', 'Ctrl + Alt + S', 3, 0x53),
   HotkeyChoice('ctrl+shift+space', 'Ctrl + Shift + Espaço', 6, 0x20),
-  HotkeyChoice('win+shift+s', 'Win + Shift + A', 12, 0x41),
+  HotkeyChoice('win+shift+a', 'Win + Shift + A', 12, 0x41),
   HotkeyChoice('none', 'Sem atalho', 0, 0),
 ];
 
-HotkeyChoice hotkeyById(String id) =>
-    kHotkeys.firstWhere((h) => h.id == id, orElse: () => kHotkeys.first);
+/// 'win+shift+s' era o nome antigo do Win + Shift + A (a tecla sempre foi A).
+HotkeyChoice hotkeyById(String id) => kHotkeys.firstWhere(
+    (h) => h.id == (id == 'win+shift+s' ? 'win+shift+a' : id),
+    orElse: () => kHotkeys.first);
 
 /// Ponte com o programa nativo do Windows (windows/runner/flutter_window.cpp):
 /// ícone na bandeja, atalho global, esconder e mostrar a janela.
@@ -39,6 +41,9 @@ class DesktopShell {
   static void Function(String item)? onTrayItem;
   static void Function()? onHidden;
 
+  /// Arquivos soltos na janela (caminhos completos).
+  static void Function(List<String> paths)? onFilesDropped;
+
   static void listen() {
     if (!supported) return;
     _channel.setMethodCallHandler((call) async {
@@ -49,6 +54,9 @@ class DesktopShell {
           onTrayItem?.call('${call.arguments}');
         case 'hidden':
           onHidden?.call();
+        case 'filesDropped':
+          final paths = '${call.arguments}'.split('\n').where((p) => p.trim().isNotEmpty).toList();
+          if (paths.isNotEmpty) onFilesDropped?.call(paths);
       }
       return null;
     });
@@ -64,8 +72,17 @@ class DesktopShell {
     }
   }
 
-  static Future<bool> setupTray(String tooltip) async =>
-      await _call<bool>('setupTray', {'tooltip': tooltip}) ?? false;
+  /// [labels]: Abrir, Ouvir agora, Resumo do dia e Sair, no idioma do app.
+  static Future<bool> setupTray(String tooltip, {List<String>? labels}) async =>
+      await _call<bool>('setupTray', {'tooltip': tooltip, if (labels != null) 'labels': labels}) ?? false;
+
+  /// Aviso no canto da tela (notificação do Windows). Precisa do ícone na
+  /// bandeja; devolve false sem ele.
+  static Future<bool> toast(String title, String body) async =>
+      await _call<bool>('toast', {'title': title, 'body': body}) ?? false;
+
+  /// Modo mini: janelinha no canto, sempre por cima das outras.
+  static Future<void> setMini(bool on) => _call('setMini', {'on': on});
 
   static Future<void> removeTray() => _call('removeTray');
 

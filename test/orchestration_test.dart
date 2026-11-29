@@ -63,7 +63,7 @@ void main() {
     // Projeto "Site" (protocolo da OpenAI) e projeto "Alarmes" (protocolo do Claude), lentos de propósito.
     final gpt = await _Fake.start((req, body, call) async {
       expect('${body['messages'][0]['content']}', contains('projeto "Site"'));
-      await Future<void>.delayed(const Duration(milliseconds: 800));
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
       req.response.headers.contentType = ContentType('text', 'event-stream', charset: 'utf-8');
       req.response.write('data: ${jsonEncode({'choices': [{'delta': {'content': 'Menu revisado.'}, 'finish_reason': 'stop'}]})}\n\n');
       req.response.write('data: [DONE]\n\n');
@@ -72,7 +72,7 @@ void main() {
       expect('${body['system']}', contains('projeto "Alarmes"'));
       // O projeto não recebe a ferramenta de delegar (só a Stephanie comanda).
       expect([for (final t in body['tools'] as List) t['name']], isNot(contains('delegar_ao_projeto')));
-      await Future<void>.delayed(const Duration(milliseconds: 800));
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
       req.response.headers.contentType = ContentType('text', 'event-stream', charset: 'utf-8');
       for (final e in [
         {'type': 'message_start', 'message': {'model': 'claude-teste'}},

@@ -41,6 +41,8 @@ class _GeneralTabState extends State<_GeneralTab> {
         const _LanguageBox(),
         _Section(tr('Tema')),
         const _ThemeBox(),
+        _Section(tr('Interface')),
+        const _InterfaceBox(),
         _Section(tr('Avisos e conversas')),
         _Box(
           child: Column(

@@ -19,6 +19,8 @@ import '../services/updates.dart';
 import '../system/desktop_shell.dart';
 import '../system/hardware.dart';
 import '../system/migration.dart';
+import '../system/phone_server.dart';
+import '../features/usage.dart';
 import '../i18n/flags.dart';
 import '../widgets/hex_color_picker.dart';
 import '../system/secret_store.dart';
@@ -39,6 +41,7 @@ part 'ai_tabs.dart';
 part 'store_tab.dart';
 part 'knowledge_tab.dart';
 part 'features_tabs.dart';
+part 'ui_tabs.dart';
 
 enum SettingsTab {
   geral,
@@ -52,6 +55,8 @@ enum SettingsTab {
   clientes,
   conhecimento,
   memoria,
+  custo,
+  celular,
   rotinas,
   registro,
   servicos,
@@ -59,7 +64,7 @@ enum SettingsTab {
   versao
 }
 
-extension on SettingsTab {
+extension SettingsTabInfo on SettingsTab {
   String get label => switch (this) {
         SettingsTab.geral => tr('Geral'),
         SettingsTab.modelos => tr('Modelos de IA'),
@@ -72,6 +77,8 @@ extension on SettingsTab {
         SettingsTab.clientes => tr('Clientes'),
         SettingsTab.conhecimento => tr('Conhecimento'),
         SettingsTab.memoria => tr('Memória'),
+        SettingsTab.custo => tr('Custo'),
+        SettingsTab.celular => tr('Celular'),
         SettingsTab.rotinas => tr('Rotinas'),
         SettingsTab.registro => tr('Registro de ações'),
         SettingsTab.servicos => tr('Serviços'),
@@ -91,6 +98,8 @@ extension on SettingsTab {
         SettingsTab.clientes => Icons.people_alt_outlined,
         SettingsTab.conhecimento => Icons.menu_book_outlined,
         SettingsTab.memoria => Icons.psychology_outlined,
+        SettingsTab.custo => Icons.savings_outlined,
+        SettingsTab.celular => Icons.smartphone_rounded,
         SettingsTab.rotinas => Icons.schedule_rounded,
         SettingsTab.registro => Icons.receipt_long_outlined,
         SettingsTab.servicos => Icons.hub_rounded,
@@ -216,6 +225,8 @@ class _SettingsDialogState extends State<SettingsDialog> {
                   SettingsTab.clientes => _ClientsTab(),
                   SettingsTab.conhecimento => _KnowledgeTab(),
                   SettingsTab.memoria => _MemoryTab(),
+                  SettingsTab.custo => const _CostTab(),
+                  SettingsTab.celular => const _PhoneTab(),
                   SettingsTab.rotinas => _RoutinesTab(),
                   SettingsTab.registro => _LogTab(),
                   SettingsTab.servicos => const _ServicesTab(),

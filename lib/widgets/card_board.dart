@@ -8,6 +8,7 @@ import 'chat_overlay.dart';
 import 'particle_network.dart';
 import 'projects_panel.dart';
 import 'activity_panel.dart';
+import 'agents_panel.dart';
 import 'package:stephanie/i18n/i18n.dart';
 
 /// Colunas de cards nas laterais e a rede no centro.
@@ -68,6 +69,7 @@ class _CardBoardState extends State<CardBoard> {
                   child: switch (leftOpen ? app.leftPanel : _leftShown) {
                     LeftPanel.activity => const ActivityPanel(),
                     LeftPanel.projects => const ProjectsPanel(),
+                    LeftPanel.agents => const AgentsPanel(),
                     LeftPanel.none => null,
                   },
                 ),
@@ -78,6 +80,7 @@ class _CardBoardState extends State<CardBoard> {
             child: ParticleNetwork(
               palette: p,
               excited: app.chat.thinking,
+              pulse: app.voicePulse,
               overlay: const ChatOverlay(),
               leftActions: [
                 NetworkButton(
@@ -97,6 +100,24 @@ class _CardBoardState extends State<CardBoard> {
                   palette: p,
                   active: app.leftPanel == LeftPanel.projects,
                   onPressed: () => app.toggleLeftPanel(LeftPanel.projects),
+                ),
+                ValueListenableBuilder<Map<String, String>>(
+                  valueListenable: app.chat.working,
+                  builder: (context, working, _) => Badge(
+                    isLabelVisible: working.isNotEmpty,
+                    label: Text('${working.length}'),
+                    backgroundColor: p.accent,
+                    textColor: p.brightness == Brightness.light ? Colors.white : Colors.black,
+                    child: NetworkButton(
+                      icon: Icons.smart_toy_outlined,
+                      label: app.leftPanel == LeftPanel.agents
+                          ? tr('Esconder agentes')
+                          : tr('Agentes trabalhando'),
+                      palette: p,
+                      active: app.leftPanel == LeftPanel.agents,
+                      onPressed: () => app.toggleLeftPanel(LeftPanel.agents),
+                    ),
+                  ),
                 ),
               ],
               actions: [

@@ -21,7 +21,17 @@ class PromptBar extends StatefulWidget {
     this.micStatus,
     this.conversationOn = false,
     this.onConversation,
+    this.attachments = const [],
+    this.onRemoveAttachment,
+    this.onAttach,
   });
+
+  /// Arquivos que vão junto com a próxima mensagem (nomes).
+  final List<String> attachments;
+  final ValueChanged<int>? onRemoveAttachment;
+
+  /// Clipe: escolher arquivos para anexar.
+  final VoidCallback? onAttach;
 
   final StephaniePalette palette;
   final String assistantName;
@@ -75,7 +85,8 @@ class _PromptBarState extends State<PromptBar> {
   }
 
   void _send() {
-    final t = _text.text.trim();
+    var t = _text.text.trim();
+    if (t.isEmpty && widget.attachments.isNotEmpty) t = tr('Veja o que tem neste arquivo.');
     if (t.isEmpty || widget.thinking.value) return;
     widget.onSend(t);
     _text.clear();
@@ -87,7 +98,7 @@ class _PromptBarState extends State<PromptBar> {
     final palette = widget.palette;
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
-      padding: const EdgeInsets.only(left: 22, right: 8),
+      padding: EdgeInsets.only(left: widget.onAttach == null ? 22 : 8, right: 8),
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: BorderRadius.circular(22),
@@ -99,8 +110,14 @@ class _PromptBarState extends State<PromptBar> {
         builder: (context, _) {
           final thinking = widget.thinking.value;
           final micStatus = widget.micOn ? widget.micStatus?.value : null;
-          return Row(
+          final row = Row(
             children: [
+              if (widget.onAttach != null)
+                IconButton(
+                  tooltip: tr('Anexar arquivos (ou arraste para a janela)'),
+                  onPressed: widget.onAttach,
+                  icon: Icon(Icons.attach_file_rounded, size: 20, color: palette.mutedText),
+                ),
               Expanded(
                 child: TextField(
                   controller: _text,
@@ -156,11 +173,36 @@ class _PromptBarState extends State<PromptBar> {
               else
                 IconButton(
                   tooltip: tr('Enviar'),
-                  onPressed: _text.text.trim().isEmpty ? null : _send,
+                  onPressed: _text.text.trim().isEmpty && widget.attachments.isEmpty ? null : _send,
                   icon: const Icon(Icons.arrow_upward_rounded),
                   color: palette.accent,
                   disabledColor: palette.mutedText.withValues(alpha: 0.6),
                 ),
+            ],
+          );
+          if (widget.attachments.isEmpty) return row;
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 10, right: 8),
+                child: Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (var i = 0; i < widget.attachments.length; i++)
+                    InputChip(
+                      avatar: Icon(Icons.insert_drive_file_outlined, size: 16, color: palette.accent),
+                      label: Text(widget.attachments[i],
+                          style: TextStyle(color: palette.text, fontSize: 12)),
+                      backgroundColor: palette.accent.withValues(alpha: 0.10),
+                      side: BorderSide(color: palette.accent.withValues(alpha: 0.35)),
+                      deleteIconColor: palette.mutedText,
+                      onDeleted: widget.onRemoveAttachment == null
+                          ? null
+                          : () => widget.onRemoveAttachment!(i),
+                    ),
+                ]),
+              ),
+              row,
             ],
           );
         },

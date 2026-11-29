@@ -4,6 +4,7 @@ import '../ai/chat_session.dart';
 import '../app_state.dart';
 import 'chat_overlay.dart';
 import 'package:stephanie/i18n/i18n.dart';
+import 'history_search.dart';
 
 /// Card com a conversa inteira, ao lado da rede. Abre e fecha pelo botão
 /// de histórico no canto da rede.
@@ -81,6 +82,12 @@ class _ChatHistoryPanelState extends State<ChatHistoryPanel> {
                           fontWeight: FontWeight.w600,
                         ),
                       ),
+                    ),
+                    IconButton(
+                      tooltip: tr('Procurar nas conversas (Ctrl+F)'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => showHistorySearch(context),
+                      icon: Icon(Icons.search_rounded, size: 18, color: p.mutedText),
                     ),
                     IconButton(
                       tooltip: tr('Nova conversa'),

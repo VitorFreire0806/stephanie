@@ -2,22 +2,28 @@ import 'dart:convert';
 import 'dart:io';
 
 import '../knowledge/knowledge_base.dart';
+import '../system/secret_store.dart';
 
 // ---------------------------------------------------------------------------
 // Obsidian: um cofre é uma pasta de notas Markdown.
 
 class ObsidianConnector {
-  ObsidianConnector(this.vault);
+  ObsidianConnector(this.vault, {this.ownSub = 'Stephanie', this.memoryFile = 'Memória.md'});
 
   /// Pasta do cofre (vazio = desligado).
   String vault;
+
+  /// Subpasta onde a Stephanie escreve e nome da nota da memória
+  /// (no Logseq: pages/ e "Stephanie Memória.md").
+  final String ownSub;
+  final String memoryFile;
   final _kb = KnowledgeBase();
   DateTime? _indexedAt;
 
   bool get configured => vault.trim().isNotEmpty && Directory(vault.trim()).existsSync();
 
   /// Pasta onde a Stephanie escreve (dentro do cofre).
-  String get _ownFolder => '${vault.trim()}${Platform.pathSeparator}Stephanie';
+  String get _ownFolder => '${vault.trim()}${Platform.pathSeparator}$ownSub';
 
   Future<void> _ensureIndex() async {
     if (_indexedAt != null && DateTime.now().difference(_indexedAt!).inMinutes < 5) return;
@@ -29,10 +35,10 @@ class ObsidianConnector {
   int get notes => _kb.files;
 
   Future<String> search(String query) async {
-    if (!configured) return 'O Obsidian não está conectado.';
+    if (!configured) return 'As notas não estão conectadas.';
     await _ensureIndex();
     final hits = _kb.search(query, limit: 5);
-    return hits.isEmpty ? 'Nada encontrado nas notas do Obsidian.' : _kb.formatHits(hits);
+    return hits.isEmpty ? 'Nada encontrado nas notas.' : _kb.formatHits(hits);
   }
 
   /// Cria (ou substitui) uma nota em `Stephanie/<título>.md`.
@@ -55,7 +61,7 @@ class ObsidianConnector {
     for (final f in facts) {
       b.write('- $f\n');
     }
-    final f = File('$_ownFolder${Platform.pathSeparator}Memória.md');
+    final f = File('$_ownFolder${Platform.pathSeparator}$memoryFile');
     await f.parent.create(recursive: true);
     await f.writeAsString(b.toString());
   }
@@ -220,6 +226,148 @@ class CodeGraphConnector {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Mem0: memória num servidor (api.mem0.ai ou um Mem0 próprio).
+
+class Mem0Connector {
+  String apiKey = '';
+  String userId = 'stephanie';
+  String baseUrl = 'https://api.mem0.ai';
+
+  bool get configured => apiKey.trim().isNotEmpty;
+  String get _base => baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+
+  Future<(int, String)> _post(String path, Map<String, dynamic> body) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final req = await client.postUrl(Uri.parse('$_base$path'));
+      req.headers
+        ..contentType = ContentType.json
+        ..set(HttpHeaders.acceptHeader, 'application/json')
+        ..set(HttpHeaders.authorizationHeader, 'Token ${apiKey.trim()}');
+      req.add(utf8.encode(jsonEncode(body)));
+      final resp = await req.close().timeout(const Duration(seconds: 30));
+      return (resp.statusCode, await resp.transform(utf8.decoder).join());
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  Future<void> addFact(String fact) async {
+    if (!configured) return;
+    final (code, body) = await _post('/v3/memories/add/', {
+      'user_id': userId.trim().isEmpty ? 'stephanie' : userId.trim(),
+      'messages': [
+        {'role': 'user', 'content': fact}
+      ],
+    });
+    if (code >= 300) throw StateError('O Mem0 respondeu $code: $body');
+  }
+
+  Future<String> search(String query, {int max = 8}) async {
+    if (!configured) return 'O Mem0 não está conectado.';
+    final (code, body) = await _post('/v3/memories/search/', {
+      'query': query,
+      'filters': {'user_id': userId.trim().isEmpty ? 'stephanie' : userId.trim()},
+      'top_k': max,
+    });
+    if (code >= 300) throw StateError('O Mem0 respondeu $code: $body');
+    final results = (jsonDecode(body)['results'] as List? ?? const [])
+        .map((r) => '- ${(r as Map)['memory']}')
+        .toList();
+    return results.isEmpty ? 'Nada encontrado no Mem0.' : results.join('\n');
+  }
+
+  Future<String?> test() async {
+    try {
+      await search('teste', max: 1);
+      return null;
+    } catch (e) {
+      return e is StateError ? e.message : 'Não conectou: $e';
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Notion: busca nas páginas que a integração pode ver.
+
+class NotionConnector {
+  String token = '';
+
+  bool get configured => token.trim().isNotEmpty;
+  static const _version = '2022-06-28';
+
+  Future<(int, String)> _req(String method, String path, [Map<String, dynamic>? body]) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    try {
+      final req = await client.openUrl(method, Uri.parse('https://api.notion.com/v1$path'));
+      req.headers
+        ..set(HttpHeaders.authorizationHeader, 'Bearer ${token.trim()}')
+        ..set('Notion-Version', _version);
+      if (body != null) {
+        req.headers.contentType = ContentType.json;
+        req.add(utf8.encode(jsonEncode(body)));
+      }
+      final resp = await req.close().timeout(const Duration(seconds: 30));
+      return (resp.statusCode, await resp.transform(utf8.decoder).join());
+    } finally {
+      client.close(force: true);
+    }
+  }
+
+  static String _title(Map p) {
+    for (final v in (p['properties'] as Map? ?? const {}).values) {
+      if (v is Map && v['type'] == 'title') {
+        return (v['title'] as List? ?? const []).map((t) => (t as Map)['plain_text'] ?? '').join();
+      }
+    }
+    return 'Sem título';
+  }
+
+  Future<String> _pageText(String id) async {
+    final (code, body) = await _req('GET', '/blocks/$id/children?page_size=60');
+    if (code >= 300) return '';
+    final lines = <String>[];
+    for (final b in (jsonDecode(body)['results'] as List? ?? const [])) {
+      final m = b as Map;
+      final inner = m[m['type']] as Map?;
+      final rt = inner?['rich_text'] as List?;
+      if (rt != null && rt.isNotEmpty) lines.add(rt.map((t) => (t as Map)['plain_text'] ?? '').join());
+    }
+    final t = lines.join('\n');
+    return t.length > 1500 ? '${t.substring(0, 1500)}…' : t;
+  }
+
+  Future<String> search(String query) async {
+    if (!configured) return 'O Notion não está conectado.';
+    final (code, body) = await _req('POST', '/search', {
+      'query': query,
+      'page_size': 5,
+      'filter': {'property': 'object', 'value': 'page'},
+    });
+    if (code >= 300) throw StateError('O Notion respondeu $code: $body');
+    final pages = (jsonDecode(body)['results'] as List? ?? const []).cast<Map>();
+    if (pages.isEmpty) return 'Nada encontrado no Notion (a integração só vê as páginas compartilhadas com ela).';
+    final out = <String>[];
+    for (final p in pages.take(3)) {
+      out.add('[${_title(p)}] ${p['url'] ?? ''}\n${await _pageText('${p['id']}')}');
+    }
+    for (final p in pages.skip(3)) {
+      out.add('[${_title(p)}] ${p['url'] ?? ''}');
+    }
+    return out.join('\n\n---\n\n');
+  }
+
+  Future<String?> test() async {
+    try {
+      final (code, body) = await _req('GET', '/users/me');
+      return code < 300 ? null : 'O Notion respondeu $code: $body';
+    } catch (e) {
+      return 'Não conectou: $e';
+    }
+  }
+}
+
 /// Todos os conectores de memória (salvos nas configurações).
 class MemoryConnectors {
   MemoryConnectors(this._changed);
@@ -228,6 +376,9 @@ class MemoryConnectors {
   final obsidian = ObsidianConnector('');
   final graphiti = GraphitiConnector('', 'stephanie');
   final codeGraph = CodeGraphConnector([]);
+  final logseq = ObsidianConnector('', ownSub: 'pages', memoryFile: 'Stephanie Memória.md');
+  final mem0 = Mem0Connector();
+  final notion = NotionConnector();
 
   void load(Map<String, dynamic>? j) {
     if (j == null) return;
@@ -236,6 +387,12 @@ class MemoryConnectors {
       ..url = j['graphitiUrl'] as String? ?? ''
       ..group = j['graphitiGroup'] as String? ?? 'stephanie';
     codeGraph.folders = [for (final f in (j['codeGraph'] as List? ?? const [])) f as String];
+    logseq.vault = j['logseq'] as String? ?? '';
+    mem0
+      ..apiKey = SecretStore.reveal(j['mem0Key'] as String? ?? '')
+      ..userId = j['mem0User'] as String? ?? 'stephanie'
+      ..baseUrl = j['mem0Url'] as String? ?? 'https://api.mem0.ai';
+    notion.token = SecretStore.reveal(j['notionToken'] as String? ?? '');
   }
 
   Map<String, dynamic> toJson() => {
@@ -243,6 +400,11 @@ class MemoryConnectors {
         'graphitiUrl': graphiti.url,
         'graphitiGroup': graphiti.group,
         'codeGraph': codeGraph.folders,
+        'logseq': logseq.vault,
+        'mem0Key': mem0.apiKey.isEmpty ? '' : SecretStore.protect(mem0.apiKey),
+        'mem0User': mem0.userId,
+        'mem0Url': mem0.baseUrl,
+        'notionToken': notion.token.isEmpty ? '' : SecretStore.protect(notion.token),
       };
 
   void changed() => _changed();
@@ -254,6 +416,12 @@ class MemoryConnectors {
     } catch (_) {}
     try {
       await graphiti.addFact(fact);
+    } catch (_) {}
+    try {
+      await logseq.mirrorMemory(all, instructions);
+    } catch (_) {}
+    try {
+      await mem0.addFact(fact);
     } catch (_) {}
   }
 }

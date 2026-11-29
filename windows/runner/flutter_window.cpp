@@ -134,6 +134,8 @@ bool FlutterWindow::OnCreate() {
   Gdiplus::GdiplusStartup(&g_gdiplus_token, &gdiplus_input, nullptr);
   SetupDesktopChannel();
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
+  DragAcceptFiles(GetHandle(), TRUE);
+  DragAcceptFiles(flutter_controller_->view()->GetNativeWindow(), TRUE);
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
     // Ao iniciar com o Windows, fica só na bandeja.
@@ -185,6 +187,15 @@ void FlutterWindow::SetupDesktopChannel() {
           std::string tip = "Stephanie";
           if (auto v = get("tooltip")) {
             if (auto s = std::get_if<std::string>(v)) tip = *s;
+          }
+          if (auto v = get("labels")) {
+            if (auto l = std::get_if<flutter::EncodableList>(v)) {
+              std::vector<std::wstring> labels;
+              for (const auto& e : *l) {
+                if (auto s = std::get_if<std::string>(&e)) labels.push_back(Widen(*s));
+              }
+              if (labels.size() == 4) menu_labels_ = labels;
+            }
           }
           AddTrayIcon(Widen(tip));
           result->Success(flutter::EncodableValue(tray_added_));
@@ -241,6 +252,23 @@ void FlutterWindow::SetupDesktopChannel() {
           } else {
             result->Success(flutter::EncodableValue(jpeg));
           }
+        } else if (name == "toast") {
+          std::string title, body;
+          if (auto v = get("title")) {
+            if (auto s = std::get_if<std::string>(v)) title = *s;
+          }
+          if (auto v = get("body")) {
+            if (auto s = std::get_if<std::string>(v)) body = *s;
+          }
+          ShowToast(Widen(title), Widen(body));
+          result->Success(flutter::EncodableValue(tray_added_));
+        } else if (name == "setMini") {
+          bool on = false;
+          if (auto v = get("on")) {
+            if (auto b = std::get_if<bool>(v)) on = *b;
+          }
+          SetMini(on);
+          result->Success();
         } else if (name == "quit") {
           close_to_tray_ = false;
           PostMessage(GetHandle(), WM_CLOSE, 0, 0);
@@ -278,11 +306,11 @@ void FlutterWindow::RemoveTrayIcon() {
 
 void FlutterWindow::ShowTrayMenu() {
   HMENU menu = CreatePopupMenu();
-  AppendMenu(menu, MF_STRING, kMenuOpen, L"Abrir");
-  AppendMenu(menu, MF_STRING, kMenuListen, L"Ouvir agora");
-  AppendMenu(menu, MF_STRING, kMenuBriefing, L"Resumo do dia");
+  AppendMenu(menu, MF_STRING, kMenuOpen, menu_labels_[0].c_str());
+  AppendMenu(menu, MF_STRING, kMenuListen, menu_labels_[1].c_str());
+  AppendMenu(menu, MF_STRING, kMenuBriefing, menu_labels_[2].c_str());
   AppendMenu(menu, MF_SEPARATOR, 0, nullptr);
-  AppendMenu(menu, MF_STRING, kMenuQuit, L"Sair");
+  AppendMenu(menu, MF_STRING, kMenuQuit, menu_labels_[3].c_str());
   POINT pt;
   GetCursorPos(&pt);
   // Necessário para o menu fechar ao clicar fora dele.
@@ -323,6 +351,41 @@ void FlutterWindow::BringToFront() {
   SetForegroundWindow(hwnd);
   BringWindowToTop(hwnd);
   if (fg != me) AttachThreadInput(fg, me, FALSE);
+}
+
+// Aviso no canto da tela (vira notificação do Windows 10/11). Precisa do
+// ícone na bandeja.
+void FlutterWindow::ShowToast(const std::wstring& title, const std::wstring& body) {
+  if (!tray_added_) return;
+  NOTIFYICONDATA n = tray_;
+  n.uFlags = NIF_INFO;
+  n.dwInfoFlags = NIIF_USER | NIIF_LARGE_ICON;
+  n.hBalloonIcon = tray_.hIcon;
+  wcsncpy_s(n.szInfoTitle, title.c_str(), _TRUNCATE);
+  wcsncpy_s(n.szInfo, body.empty() ? L" " : body.c_str(), _TRUNCATE);
+  Shell_NotifyIcon(NIM_MODIFY, &n);
+}
+
+// Modo mini: janela pequena no canto inferior direito, sempre por cima.
+void FlutterWindow::SetMini(bool on) {
+  HWND hwnd = GetHandle();
+  if (on == mini_) return;
+  if (on) {
+    GetWindowRect(hwnd, &normal_rect_);
+    if (IsZoomed(hwnd)) ShowWindow(hwnd, SW_RESTORE);
+    RECT work;
+    SystemParametersInfo(SPI_GETWORKAREA, 0, &work, 0);
+    const UINT dpi = GetDpiForWindow(hwnd);
+    const int w = MulDiv(440, dpi, 96), h = MulDiv(620, dpi, 96);
+    const int margin = MulDiv(16, dpi, 96);
+    SetWindowPos(hwnd, HWND_TOPMOST, work.right - w - margin,
+                 work.bottom - h - margin, w, h, SWP_SHOWWINDOW);
+  } else {
+    SetWindowPos(hwnd, HWND_NOTOPMOST, normal_rect_.left, normal_rect_.top,
+                 normal_rect_.right - normal_rect_.left,
+                 normal_rect_.bottom - normal_rect_.top, SWP_SHOWWINDOW);
+  }
+  mini_ = on;
 }
 
 void FlutterWindow::Notify(const std::string& method, const std::string& arg) {
@@ -369,6 +432,26 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_STEPHANIE_SHOW:
       BringToFront();
       return 0;
+    case WM_DROPFILES: {
+      // Arquivos soltos na janela: manda os caminhos (um por linha).
+      HDROP drop = reinterpret_cast<HDROP>(wparam);
+      const UINT count = DragQueryFile(drop, 0xFFFFFFFF, nullptr, 0);
+      std::string paths;
+      for (UINT i = 0; i < count; i++) {
+        const UINT len = DragQueryFile(drop, i, nullptr, 0);
+        std::wstring w(len + 1, L'\0');
+        DragQueryFile(drop, i, w.data(), len + 1);
+        w.resize(len);
+        const int n = WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), nullptr, 0, nullptr, nullptr);
+        std::string u(n, '\0');
+        WideCharToMultiByte(CP_UTF8, 0, w.data(), (int)w.size(), u.data(), n, nullptr, nullptr);
+        if (!paths.empty()) paths += "\n";
+        paths += u;
+      }
+      DragFinish(drop);
+      Notify("filesDropped", paths);
+      return 0;
+    }
     case kTrayMessage:
       switch (LOWORD(lparam)) {
         case WM_LBUTTONUP:

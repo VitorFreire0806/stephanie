@@ -18,15 +18,19 @@ import 'services/alerts.dart';
 import 'services/server_monitor.dart';
 import 'knowledge/knowledge_base.dart';
 import 'features/self_config.dart';
+import 'features/usage.dart';
+import 'system/desktop_shell.dart';
+import 'system/phone_server.dart';
 import 'theme.dart';
 import 'voice/speech_to_text.dart';
 import 'voice/voice_loop.dart';
 import 'voice/wake_listener.dart';
 import 'voice/whisper_installer.dart';
+import 'voice/voice_pulse.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
-const kAppVersion = '1.2.0';
+const kAppVersion = '1.3.0';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
@@ -67,7 +71,7 @@ String newId() =>
     math.Random().nextInt(1 << 20).toRadixString(36);
 
 /// Painel aberto à esquerda da rede.
-enum LeftPanel { none, activity, projects }
+enum LeftPanel { none, activity, projects, agents }
 
 /// Como a Stephanie conversa com o servidor.
 enum ServerConnection { ssh, http }
@@ -364,6 +368,7 @@ class AppController extends ChangeNotifier {
   AppController({ChatSession? chat}) : chat = chat ?? ChatSession() {
     this.chat.tools = () => buildTools(this);
     this.chat.extraContext = conversationContext;
+    this.chat.onUsage = (m, i, o) => usage.record(m.model, i, o, local: Features.isLocalModel(m));
   }
 
   /// Memória, sites, e-mail, agenda própria, clientes, rotinas e afins (v1.1).
@@ -519,6 +524,10 @@ class AppController extends ChangeNotifier {
   final whisper = WhisperInstaller();
 
   /// Microfone → transcrição → conversa.
+  /// Volume da voz (a pessoa ou a assistente falando): a rede pulsa junto.
+  late final VoicePulse voicePulse =
+      VoicePulse(micLevel: voice.level, listening: () => voice.listening, speaking: chat.speaking);
+
   late final VoiceLoop voice = VoiceLoop(
     chat: chat,
     resolveEngine: () => SttEngine.resolve(stt, models),
@@ -578,7 +587,71 @@ class AppController extends ChangeNotifier {
   /// Em testes os cards não leem sensores nem acessam a rede.
   bool live = true;
 
-  StephaniePalette get palette => StephaniePalette.of(theme, custom: customColor);
+  StephaniePalette get palette => StephaniePalette.of(effectiveTheme, custom: customColor);
+
+  // ---- Interface (v1.3)
+  /// Já passou pelos primeiros passos (instalação nova = false).
+  bool onboarded = false;
+
+  /// O tema segue o Windows: claro de dia (modo claro), o escolhido à noite.
+  bool followSystemTheme = false;
+  Brightness systemBrightness = Brightness.dark;
+
+  /// Tema em uso agora (com "seguir o Windows", o claro ou o escuro escolhido).
+  StephanieTheme get effectiveTheme {
+    if (!followSystemTheme) return theme;
+    if (systemBrightness == Brightness.light) return StephanieTheme.claro;
+    return theme == StephanieTheme.claro ? StephanieTheme.personalizado : theme;
+  }
+
+  void setSystemBrightness(Brightness b) {
+    if (b == systemBrightness) return;
+    systemBrightness = b;
+    if (followSystemTheme) notifyListeners();
+  }
+
+  /// Tamanho da letra (1 = normal) e modo compacto (menos espaço entre as coisas).
+  double textScale = 1.0;
+  bool compact = false;
+
+  /// Avisos no canto da tela do Windows (agente terminou, servidor caiu…).
+  bool desktopNotifications = true;
+
+  /// Acesso pelo celular (rede local, com código).
+  bool phoneAccess = false;
+  String phoneToken = '';
+  int phonePort = 8765;
+
+  /// Tokens e custo por modelo.
+  late final usage = UsageTracker(_changed);
+
+  /// Acesso pelo celular (servidor na rede local).
+  late final phone = PhoneServer(this);
+
+  /// Modo mini: janelinha sempre por cima, só com a rede e a conversa.
+  bool mini = false;
+
+  void setMini(bool on) {
+    if (on == mini) return;
+    mini = on;
+    DesktopShell.setMini(on);
+    notifyListeners();
+  }
+
+  /// A tela abre os primeiros passos quando isto muda.
+  final onboardingRequest = ValueNotifier<int>(0);
+  void requestOnboarding() => onboardingRequest.value++;
+
+  void setUi({bool? onboarded, bool? followSystemTheme, double? textScale, bool? compact,
+      bool? desktopNotifications, bool? phoneAccess}) {
+    this.onboarded = onboarded ?? this.onboarded;
+    this.followSystemTheme = followSystemTheme ?? this.followSystemTheme;
+    this.textScale = (textScale ?? this.textScale).clamp(0.8, 1.5);
+    this.compact = compact ?? this.compact;
+    this.desktopNotifications = desktopNotifications ?? this.desktopNotifications;
+    this.phoneAccess = phoneAccess ?? this.phoneAccess;
+    _changed();
+  }
 
   /// Cor do tema personalizável (rosa por padrão).
   Color customColor = const Color(0xFFFF4FA3);
@@ -613,6 +686,16 @@ class AppController extends ChangeNotifier {
       if (!await f.exists()) return;
       final j = jsonDecode(await f.readAsString()) as Map<String, dynamic>;
       customColor = Color(j['customColor'] as int? ?? 0xFFFF4FA3);
+      // Quem já tinha configurações não passa pelos primeiros passos.
+      onboarded = j['onboarded'] as bool? ?? true;
+      followSystemTheme = j['followSystemTheme'] as bool? ?? false;
+      textScale = (j['textScale'] as num?)?.toDouble() ?? 1.0;
+      compact = j['compact'] as bool? ?? false;
+      desktopNotifications = j['desktopNotifications'] as bool? ?? true;
+      phoneAccess = j['phoneAccess'] as bool? ?? false;
+      phoneToken = j['phoneToken'] as String? ?? '';
+      phonePort = j['phonePort'] as int? ?? 8765;
+      usage.load(j['usage'] as Map<String, dynamic>?);
       theme = StephanieTheme.values.firstWhere(
         (t) => t.name == j['theme'],
         orElse: () => StephanieTheme.limao,
@@ -698,6 +781,15 @@ class AppController extends ChangeNotifier {
         'version': kAppVersion,
         'theme': theme.name,
         'customColor': customColor.toARGB32(),
+        'onboarded': onboarded,
+        'followSystemTheme': followSystemTheme,
+        'textScale': textScale,
+        'compact': compact,
+        'desktopNotifications': desktopNotifications,
+        'phoneAccess': phoneAccess,
+        'phoneToken': phoneToken,
+        'phonePort': phonePort,
+        'usage': usage.toJson(),
         'left': [for (final k in left) k.name],
         'right': [for (final k in right) k.name],
         'servers': [for (final s in servers) s.toJson(SecretStore.protect)],

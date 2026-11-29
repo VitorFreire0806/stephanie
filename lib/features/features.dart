@@ -102,6 +102,15 @@ class Features {
     return u.contains('localhost') || u.contains('127.0.0.1') || u.contains('[::1]');
   }
 
+  /// Modelo pequeno (até ~4 bilhões de parâmetros), pelo nome: llama3.2:1b,
+  /// qwen2.5:3b, gemma3:270m, phi-mini…
+  static bool isSmallModel(AiModelConfig m) {
+    final n = m.model.toLowerCase();
+    final b = RegExp(r'(?:^|[:\-_ ])(\d+(?:\.\d+)?)\s*b\b').firstMatch(n);
+    if (b != null) return double.parse(b[1]!) <= 4;
+    return RegExp(r'(?:^|[:\-_ ])\d+m\b|mini|tiny|small').hasMatch(n);
+  }
+
   /// A assistente está como coordenadora agora? No automático, sim quando o
   /// modelo dela é local (leve) e há um modelo mais forte para delegar.
   bool get coordinatorMode {
@@ -109,6 +118,9 @@ class Features {
     if (assistantRole == 'full') return false;
     final main = app.activeModel;
     if (main == null || !isLocalModel(main)) return false;
+    // Modelo pequeno (1b, 3b…) se perde com dezenas de ferramentas: fica
+    // com o conjunto enxuto mesmo sem modelo forte para delegar.
+    if (isSmallModel(main)) return true;
     final heavy = heavyModel;
     final strongerProject = app.chat.projects.any((p) => p.modelId != null && p.modelId != main.id);
     return (heavy != null && heavy.id != main.id) || strongerProject;
@@ -584,6 +596,27 @@ class Features {
           run: (a) async => 'Nota salva: ${await connectors.obsidian.writeNote('${a['titulo']}', '${a['conteudo']}')}',
         ),
       ],
+      if (connectors.logseq.configured)
+        ToolSpec(
+          name: 'buscar_logseq',
+          description: 'Procura nas notas do Logseq da pessoa (grafo conectado) e devolve os trechos mais relevantes.',
+          parameters: obj({'consulta': str('O que procurar.')}, ['consulta']),
+          run: (a) => connectors.logseq.search('${a['consulta']}'),
+        ),
+      if (connectors.mem0.configured)
+        ToolSpec(
+          name: 'buscar_mem0',
+          description: 'Busca na memória de longo prazo guardada no Mem0 (fatos sobre a pessoa, clientes e decisões).',
+          parameters: obj({'consulta': str('O que procurar.')}, ['consulta']),
+          run: (a) => connectors.mem0.search('${a['consulta']}'),
+        ),
+      if (connectors.notion.configured)
+        ToolSpec(
+          name: 'buscar_notion',
+          description: 'Procura nas páginas do Notion da pessoa (as compartilhadas com a integração) e devolve título, link e o começo do texto.',
+          parameters: obj({'consulta': str('O que procurar.')}, ['consulta']),
+          run: (a) => connectors.notion.search('${a['consulta']}'),
+        ),
       if (connectors.graphiti.configured)
         ToolSpec(
           name: 'buscar_grafo',

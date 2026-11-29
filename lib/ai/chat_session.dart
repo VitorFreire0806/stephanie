@@ -5,6 +5,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 
 import '../voice/voices.dart';
+import '../i18n/i18n.dart';
+import '../knowledge/knowledge_base.dart';
 import 'agent.dart';
 import 'trace.dart';
 import 'ai_models.dart';
@@ -108,6 +110,14 @@ String centralFolder() {
       '.';
   final sep = Platform.pathSeparator;
   return '$home${sep}Documents${sep}TechLab${sep}Stephanie';
+}
+
+/// Arquivo arrastado para a conversa.
+class ChatAttachment {
+  ChatAttachment(this.name, {this.text, this.image});
+  final String name;
+  final String? text;
+  final List<int>? image;
 }
 
 /// Uma conversa salva.
@@ -221,6 +231,9 @@ class ChatSession extends ChangeNotifier {
   /// Contexto extra para o sistema (ex.: trechos de documentos).
   Future<String?> Function(String question)? extraContext;
 
+  /// Tokens gastos em cada volta do modelo (painel de custo).
+  void Function(AiModelConfig model, int input, int output)? onUsage;
+
   /// Bastidores: o que a assistente está fazendo, passo a passo.
   final trace = ActivityTrace();
 
@@ -284,6 +297,19 @@ class ChatSession extends ChangeNotifier {
 
   /// Projetos trabalhando agora numa tarefa da assistente (nome → modelo).
   final working = ValueNotifier<Map<String, String>>({});
+
+  /// Quem está trabalhando agora (rótulo → sessão), para poder parar.
+  final _workers = <String, ChatSession>{};
+  bool _stopRequested = false;
+
+  /// Para um projeto ou agente no meio do trabalho (o rótulo de [working]).
+  void stopWorker(String label) {
+    _workers[label]?._stopRequested = true;
+    trace.add(TraceKind.info, tr('parado pela pessoa: {0}', [label]));
+  }
+
+  /// Chamado quando um projeto ou agente termina (rótulo, deu certo?).
+  void Function(String label, bool ok)? onWorkerDone;
   final _projectQueue = <String, Future<void>>{};
 
   /// A assistente principal manda uma tarefa para um projeto. O modelo do
@@ -319,9 +345,12 @@ class ChatSession extends ChangeNotifier {
       ..current = conv
       ..tools = project.useTools ? workerTools : (() => const <ToolSpec>[])
       ..confirm = confirm
+      ..onUsage = onUsage
       ..extraContext = workerContext;
     worker.projects.add(project);
     worker.trace.redirect(trace, '[$label] ');
+    _workers[label] = worker;
+    var ok = false;
     working.value = {...working.value, label: model.model};
     notifyListeners();
     try {
@@ -336,8 +365,11 @@ class ChatSession extends ChangeNotifier {
               : '${agent!.agentName}, agente do projeto ${project.name}');
       final last = conv.messages.lastOrNull;
       if (last == null || last.fromUser) return 'O projeto não respondeu.';
+      ok = !last.error;
       return last.error ? 'O projeto ${project.name} falhou: ${last.text}' : last.text;
     } finally {
+      _workers.remove(label);
+      onWorkerDone?.call(label, ok);
       working.value = {...working.value}..remove(label);
       done.complete();
       if (identical(_projectQueue[key], done.future)) {
@@ -383,6 +415,45 @@ class ChatSession extends ChangeNotifier {
     return [for (final c in all) if (c.projectId == projectId) c];
   }
 
+  /// Arquivos arrastados para a janela, que vão junto com a próxima pergunta.
+  final attachments = ValueNotifier<List<ChatAttachment>>([]);
+  List<ChatAttachment> _sending = const [];
+
+  static const _imageExt = {'.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp'};
+
+  /// Lê os arquivos (texto, PDF, Word, planilhas em CSV, código, imagens).
+  /// Devolve os nomes que não deu para ler.
+  Future<List<String>> attachFiles(List<String> paths) async {
+    final added = <ChatAttachment>[], failed = <String>[];
+    for (final path in paths.take(10)) {
+      final f = File(path);
+      final name = path.split(RegExp(r'[\\/]')).last;
+      final dot = name.lastIndexOf('.');
+      final ext = dot < 0 ? '' : name.substring(dot).toLowerCase();
+      try {
+        if (!f.existsSync()) throw const FileSystemException();
+        final size = f.lengthSync();
+        if (_imageExt.contains(ext)) {
+          if (size > 8 * 1024 * 1024) throw const FileSystemException();
+          added.add(ChatAttachment(name, image: await f.readAsBytes()));
+        } else {
+          if (size > 25 * 1024 * 1024) throw const FileSystemException();
+          var text = (await KnowledgeBase.extractText(f, ext)).trim();
+          if (text.isEmpty) throw const FileSystemException();
+          if (text.length > 60000) text = '${text.substring(0, 60000)}\n[…arquivo cortado…]';
+          added.add(ChatAttachment(name, text: text));
+        }
+      } catch (_) {
+        failed.add(name);
+      }
+    }
+    if (added.isNotEmpty) attachments.value = [...attachments.value, ...added];
+    return failed;
+  }
+
+  void removeAttachment(ChatAttachment a) =>
+      attachments.value = [...attachments.value]..remove(a);
+
   /// Imagens que uma ferramenta pediu para anexar (ex.: print da tela).
   final _pendingImages = <AgentImage>[];
 
@@ -405,7 +476,7 @@ class ChatSession extends ChangeNotifier {
       ..add(ChatMessage('assistant', answer, model: kDirectModel));
     current.updated = DateTime.now();
     trace.add(TraceKind.question, question.trim());
-    trace.add(TraceKind.answer, 'resolvido direto no software, sem modelo', detail: answer);
+    trace.add(TraceKind.answer, tr('resolvido direto no software, sem modelo'), detail: answer);
     if (voice != null) {
       final s = _SpeechQueue(voice, speaking, voiceError);
       _activeSpeech = s;
@@ -528,7 +599,10 @@ class ChatSession extends ChangeNotifier {
     final t = text.trim();
     if (t.isEmpty || thinking.value) return;
     final conv = current;
-    conv.messages.add(ChatMessage('user', t));
+    _sending = attachments.value;
+    attachments.value = const [];
+    conv.messages.add(ChatMessage('user',
+        _sending.isEmpty ? t : '$t\n${_sending.map((a) => '📎 ${a.name}').join('\n')}'));
     conv.updated = DateTime.now();
     if (model == null) {
       conv.messages.add(const ChatMessage('assistant',
@@ -541,8 +615,8 @@ class ChatSession extends ChangeNotifier {
     notifyListeners();
     final started = DateTime.now();
     trace.add(TraceKind.question, t,
-        detail: 'Modelo: ${model.name} (${model.model})'
-            '${currentProject == null ? '' : '\nProjeto: ${currentProject!.name}'}');
+        detail: tr('Modelo: {0}', ['${model.name} (${model.model})']) +
+            (currentProject == null ? '' : '\n${tr('Projeto: {0}', [currentProject!.name])}'));
     final speech =
         voice == null ? null : _SpeechQueue(voice, speaking, voiceError);
     _activeSpeech = speech;
@@ -554,15 +628,15 @@ class ChatSession extends ChangeNotifier {
       final answer = cleanReply(reply.text);
       final secs = DateTime.now().difference(started).inMilliseconds / 1000;
       trace.add(TraceKind.answer,
-          'resposta em ${secs.toStringAsFixed(1)} s · ${answer.length} caracteres'
-          '${reply.tools.isEmpty ? '' : ' · ${reply.tools.length} ferramenta(s)'}',
+          tr('resposta em {0} s · {1} caracteres', [secs.toStringAsFixed(1), answer.length]) +
+              (reply.tools.isEmpty ? '' : ' · ${tr('{0} ferramenta(s)', [reply.tools.length])}'),
           detail: answer);
       conv.messages.add(ChatMessage(
           'assistant', answer.isEmpty ? '(resposta vazia)' : answer,
           model: reply.model ?? model.model, tools: reply.tools));
       if (speech != null && _sender != null) speech.add(answer, flush: true);
     } catch (e) {
-      trace.add(TraceKind.error, 'falhou: ${e is HttpFailure ? e.message : e}');
+      trace.add(TraceKind.error, tr('falhou: {0}', ['${e is HttpFailure ? e.message : e}']));
       conv.messages.add(ChatMessage('assistant',
           'Não consegui responder: ${e is HttpFailure ? e.message : e}',
           error: true));
@@ -598,6 +672,23 @@ class ChatSession extends ChangeNotifier {
         if (!m.error)
           m.fromUser ? AgentMsg.user(m.text) : AgentMsg.assistant(m.text),
     ];
+    // Arquivos arrastados: o texto e as imagens vão junto com esta pergunta.
+    if (_sending.isNotEmpty && msgs.isNotEmpty) {
+      final files = _sending.where((a) => a.text != null);
+      final last = msgs.removeLast();
+      msgs.add(AgentMsg.user(
+          [
+            last.text,
+            for (final a in files) '\n--- Arquivo "${a.name}" ---\n${a.text}',
+          ].join('\n'),
+          images: [
+            for (final a in _sending)
+              if (a.image != null) AgentImage.fromBytes(a.image!)
+          ]));
+      trace.add(TraceKind.context, tr('{0} arquivo(s) anexado(s)', [_sending.length]),
+          detail: _sending.map((a) => a.name).join('\n'));
+      _sending = const [];
+    }
     var system = systemPrompt(name);
     final project = currentProject;
     if (project != null) {
@@ -608,21 +699,25 @@ class ChatSession extends ChangeNotifier {
     if (extra != null && extra.trim().isNotEmpty) {
       system = '$system\n\n$extra';
       trace.add(TraceKind.context,
-          'contexto: ${_contextSummary(extra)}',
+          tr('contexto: {0}', [_contextSummary(extra)]),
           detail: extra);
     }
     trace.add(TraceKind.info,
-        '${specs.length} ferramentas disponíveis',
+        tr('{0} ferramentas disponíveis', [specs.length]),
         detail: specs.map((s) => s.name).join(', '));
     final used = <String>[];
     String? servedBy;
     final shown = StringBuffer();
 
     for (var step = 0; step < 8; step++) {
+      if (_stopRequested) {
+        _stopRequested = false;
+        throw HttpFailure(tr('Parado pela pessoa.'));
+      }
       final stepStart = DateTime.now();
       trace.add(TraceKind.model,
-          'chamando ${model.model}${step == 0 ? '' : ' (passo ${step + 1})'}',
-          detail: '${msgs.length} mensagens no histórico enviado');
+          tr('chamando {0}', [model.model]) + (step == 0 ? '' : ' (${tr('passo {0}', [step + 1])})'),
+          detail: tr('{0} mensagens no histórico enviado', [msgs.length]));
       var thinkOpen = false;
       final result = await client.turn(
         msgs,
@@ -657,10 +752,11 @@ class ChatSession extends ChangeNotifier {
       );
       servedBy = result.servedBy ?? servedBy;
       trace.endThinking();
+      onUsage?.call(model, result.inputTokens, result.outputTokens);
       final ms = DateTime.now().difference(stepStart).inMilliseconds;
       trace.add(TraceKind.info,
-          'modelo respondeu em ${(ms / 1000).toStringAsFixed(1)} s'
-          '${result.calls.isEmpty ? '' : ' pedindo ${result.calls.map((c) => c.name).join(', ')}'}');
+          tr('modelo respondeu em {0} s', [(ms / 1000).toStringAsFixed(1)]) +
+              (result.calls.isEmpty ? '' : ' ${tr('pedindo {0}', [result.calls.map((c) => c.name).join(', ')])}'));
       if (result.calls.isEmpty) {
         speech?.add('', flush: true);
         return _Reply(shown.toString(), servedBy, used);
@@ -680,7 +776,7 @@ class ChatSession extends ChangeNotifier {
             '${call.name}${argsText.isEmpty ? '' : ' ${argsText.length > 90 ? '${argsText.substring(0, 90)}…' : argsText}'}',
             detail: argsText);
         if (spec == null) {
-          trace.add(TraceKind.error, 'ferramenta desconhecida: ${call.name}');
+          trace.add(TraceKind.error, tr('ferramenta desconhecida: {0}', [call.name]));
           outputs[i] = AgentMsg.tool(call.id, call.name, 'Ferramenta desconhecida.',
               isError: true);
           continue;
@@ -690,7 +786,7 @@ class ChatSession extends ChangeNotifier {
           final ok = await (confirm?.call(
                   'Permitir esta ação?', spec.confirm!(call.args)) ??
               Future.value(false));
-          trace.add(TraceKind.info, ok ? 'aprovado pela pessoa' : 'NÃO aprovado pela pessoa');
+          trace.add(TraceKind.info, ok ? tr('aprovado pela pessoa') : tr('NÃO aprovado pela pessoa'));
           if (!ok) {
             outputs[i] = AgentMsg.tool(
                 call.id, call.name, 'A pessoa não autorizou esta ação.',
@@ -727,7 +823,7 @@ class ChatSession extends ChangeNotifier {
       return AgentMsg.tool(call.id, call.name,
           out.length > 12000 ? '${out.substring(0, 12000)}…' : out);
     } catch (e) {
-      trace.add(TraceKind.error, '${call.name} falhou: ${e is HttpFailure ? e.message : e}');
+      trace.add(TraceKind.error, tr('{0} falhou: {1}', [call.name, '${e is HttpFailure ? e.message : e}']));
       return AgentMsg.tool(
           call.id, call.name, 'Erro: ${e is HttpFailure ? e.message : e}',
           isError: true);
@@ -736,39 +832,39 @@ class ChatSession extends ChangeNotifier {
 
   static String _contextSummary(String extra) {
     final parts = <String>[];
-    if (extra.contains('memória de conversas')) parts.add('memória');
+    if (extra.contains('memória de conversas')) parts.add(tr('memória'));
     final files = RegExp(r'^\[([^\]]+)\]', multiLine: true)
         .allMatches(extra)
         .map((m) => m[1]!)
         .toSet();
-    if (files.isNotEmpty) parts.add('documentos: ${files.join(', ')}');
-    return parts.isEmpty ? '${extra.length} caracteres' : parts.join(' · ');
+    if (files.isNotEmpty) parts.add(tr('documentos: {0}', [files.join(', ')]));
+    return parts.isEmpty ? tr('{0} caracteres', [extra.length]) : parts.join(' · ');
   }
 
   /// Frase curta mostrada enquanto uma ferramenta roda.
   static String toolActivity(String tool) => switch (tool) {
-        'ler_computador' => 'Lendo os sensores do computador…',
-        'ler_servidores' || 'ler_servidor' => 'Consultando o servidor…',
-        'executar_no_servidor' => 'Executando no servidor…',
+        'ler_computador' => tr('Lendo os sensores do computador…'),
+        'ler_servidores' || 'ler_servidor' => tr('Consultando o servidor…'),
+        'executar_no_servidor' => tr('Executando no servidor…'),
         'listar_tarefas' ||
         'adicionar_tarefa' ||
         'concluir_tarefa' =>
           'Mexendo nas tarefas…',
-        'ler_agenda' => 'Abrindo a agenda…',
-        'buscar_documentos' => 'Procurando nos documentos da Tech Lab…',
-        'ver_tela' => 'Olhando a tela…',
-        'ver_sites' => 'Verificando os sites…',
-        'ler_emails' || 'ler_email' => 'Lendo os e-mails…',
-        'criar_rascunho' => 'Escrevendo o rascunho…',
-        'criar_compromisso' || 'apagar_compromisso' => 'Mexendo na agenda…',
-        'lembrar' || 'esquecer' || 'listar_memorias' => 'Consultando a memória…',
-        'resumo_do_dia' => 'Montando o resumo do dia…',
-        'listar_arquivos_projeto' || 'ler_arquivo_projeto' => 'Abrindo os arquivos do projeto…',
-        'salvar_arquivo_projeto' => 'Salvando o arquivo…',
-        'delegar_ao_projeto' => 'Os projetos estão trabalhando…',
-        'listar_projetos' => 'Vendo os projetos…',
-        'emitir_recibo' || 'criar_orcamento' => 'Gerando o PDF…',
-        _ => 'Trabalhando…',
+        'ler_agenda' => tr('Abrindo a agenda…'),
+        'buscar_documentos' => tr('Procurando nos documentos da Tech Lab…'),
+        'ver_tela' => tr('Olhando a tela…'),
+        'ver_sites' => tr('Verificando os sites…'),
+        'ler_emails' || 'ler_email' => tr('Lendo os e-mails…'),
+        'criar_rascunho' => tr('Escrevendo o rascunho…'),
+        'criar_compromisso' || 'apagar_compromisso' => tr('Mexendo na agenda…'),
+        'lembrar' || 'esquecer' || 'listar_memorias' => tr('Consultando a memória…'),
+        'resumo_do_dia' => tr('Montando o resumo do dia…'),
+        'listar_arquivos_projeto' || 'ler_arquivo_projeto' => tr('Abrindo os arquivos do projeto…'),
+        'salvar_arquivo_projeto' => tr('Salvando o arquivo…'),
+        'delegar_ao_projeto' => tr('Os projetos estão trabalhando…'),
+        'listar_projetos' => tr('Vendo os projetos…'),
+        'emitir_recibo' || 'criar_orcamento' => tr('Gerando o PDF…'),
+        _ => tr('Trabalhando…'),
       };
 
   /// A última pergunta e o que veio depois dela (a resposta, se já chegou).

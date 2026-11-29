@@ -7,6 +7,8 @@
 #include <shellapi.h>
 
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "win32_window.h"
 
@@ -36,6 +38,8 @@ class FlutterWindow : public Win32Window {
   void ShowTrayMenu();
   void BringToFront();
   void Notify(const std::string& method, const std::string& arg = "");
+  void ShowToast(const std::wstring& title, const std::wstring& body);
+  void SetMini(bool on);
 
   // The project to run.
   flutter::DartProject project_;
@@ -49,6 +53,14 @@ class FlutterWindow : public Win32Window {
   bool tray_added_ = false;
   bool hotkey_registered_ = false;
   NOTIFYICONDATA tray_ = {};
+
+  // Modo mini: janelinha sempre por cima; guarda o tamanho normal.
+  bool mini_ = false;
+  RECT normal_rect_ = {};
+
+  // Textos do menu da bandeja (no idioma do app).
+  std::vector<std::wstring> menu_labels_ = {L"Abrir", L"Ouvir agora",
+                                            L"Resumo do dia", L"Sair"};
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

@@ -116,7 +116,8 @@ Future<bool> applyDesktopSettings(AppController app) async {
   final f = app.features;
   if (!DesktopShell.supported || !app.live) return true;
   if (f.trayEnabled) {
-    await DesktopShell.setupTray(app.assistantName);
+    await DesktopShell.setupTray(app.assistantName,
+        labels: [tr('Abrir'), tr('Ouvir agora'), tr('Resumo do dia'), tr('Sair')]);
   } else {
     await DesktopShell.removeTray();
   }
@@ -1567,37 +1568,62 @@ class _LanguageBox extends StatelessWidget {
           Text(tr('A interface, as respostas da {0}, a transcrição da fala e a voz passam para o idioma escolhido.', [app.assistantName]),
               style: TextStyle(color: p.mutedText, fontSize: 12, height: 1.4)),
           const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final l in AppLanguage.values)
-                Material(
-                  color: l == app.language ? p.accent.withValues(alpha: 0.14) : p.text.withValues(alpha: 0.03),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    side: BorderSide(color: l == app.language ? p.accent : p.border),
-                  ),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(12),
-                    onTap: () => app.setLanguage(l),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        FlagIcon(l),
-                        const SizedBox(width: 10),
-                        Text(l.nativeName,
-                            style: TextStyle(color: p.text, fontSize: 13, fontWeight: FontWeight.w600)),
-                        if (l == app.language) ...[
-                          const SizedBox(width: 8),
-                          Icon(Icons.check_rounded, size: 16, color: p.accent),
-                        ],
-                      ]),
+          // Todos do mesmo tamanho (o do maior), em linhas equilibradas que
+          // ocupam 100% da largura: 11 idiomas viram 4+4+3, 6+5…
+          LayoutBuilder(builder: (context, box) {
+            const gap = 8.0;
+            const style = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
+            var widest = 0.0;
+            for (final l in AppLanguage.values) {
+              final tp = TextPainter(text: TextSpan(text: l.nativeName, style: style), textDirection: TextDirection.ltr)
+                ..layout();
+              widest = widest < tp.width ? tp.width : widest;
+            }
+            // bandeira + espaço + texto + espaço + check + margens
+            final cell = 24 + 10 + widest + 8 + 16 + 28;
+            final n = AppLanguage.values.length;
+            var cols = ((box.maxWidth + gap) / (cell + gap)).floor().clamp(1, n);
+            final rows = (n / cols).ceil();
+            cols = (n / rows).ceil(); // equilibra as linhas
+            final w = (box.maxWidth - gap * (cols - 1)) / cols;
+            return Wrap(
+              spacing: gap,
+              runSpacing: gap,
+              children: [
+                for (final l in AppLanguage.values)
+                  SizedBox(
+                    width: w,
+                    child: Material(
+                      color: l == app.language ? p.accent.withValues(alpha: 0.14) : p.text.withValues(alpha: 0.03),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: BorderSide(color: l == app.language ? p.accent : p.border),
+                      ),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => app.setLanguage(l),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          child: Row(children: [
+                            FlagIcon(l),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(l.nativeName,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: style.copyWith(color: p.text)),
+                            ),
+                            SizedBox(
+                              width: 16,
+                              child: l == app.language ? Icon(Icons.check_rounded, size: 16, color: p.accent) : null,
+                            ),
+                          ]),
+                        ),
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
+              ],
+            );
+          }),
         ],
       ),
     );
@@ -1753,13 +1779,19 @@ class _ConnectorsBoxState extends State<_ConnectorsBox> {
   late final _c = AppScope.read(context).features.connectors;
   late final _url = TextEditingController(text: _c.graphiti.url);
   late final _group = TextEditingController(text: _c.graphiti.group);
-  String? _graphMsg, _codeMsg;
+  late final _mem0Key = TextEditingController(text: _c.mem0.apiKey);
+  late final _mem0User = TextEditingController(text: _c.mem0.userId);
+  late final _notion = TextEditingController(text: _c.notion.token);
+  String? _graphMsg, _codeMsg, _mem0Msg, _notionMsg;
   bool _busy = false;
 
   @override
   void dispose() {
     _url.dispose();
     _group.dispose();
+    _mem0Key.dispose();
+    _mem0User.dispose();
+    _notion.dispose();
     super.dispose();
   }
 
@@ -1899,7 +1931,109 @@ class _ConnectorsBoxState extends State<_ConnectorsBox> {
             ]),
           ]),
         ),
-        _note(p, tr('Também dá para ligar, numa próxima versão: Mem0 (memória em servidor), Logseq (notas locais, como o Obsidian) e Notion.')),
+        const SizedBox(height: 10),
+        // Logseq
+        _Box(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _header(p, const Icon(Icons.account_tree_outlined, size: 18, color: Color(0xFF4F9DDE)), 'Logseq', c.logseq.configured),
+            _note(p, tr('Aponte a pasta do grafo do Logseq. A {0} busca nas páginas e mantém a memória numa página "Stephanie Memória".', [app.assistantName])),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                  child: Text(c.logseq.vault.isEmpty ? tr('Nenhuma pasta escolhida.') : c.logseq.vault,
+                      style: TextStyle(color: p.mutedText, fontSize: 12))),
+              if (c.logseq.vault.isNotEmpty)
+                TextButton(
+                    onPressed: () => setState(() {
+                          c.logseq.vault = '';
+                          c.changed();
+                        }),
+                    child: Text(tr('Desconectar'), style: TextStyle(color: p.mutedText))),
+              FilledButton(
+                style: _primary(p),
+                onPressed: () async {
+                  final f = await pickFolder(tr('Escolha a pasta do grafo do Logseq'));
+                  if (f == null) return;
+                  setState(() => c.logseq.vault = f);
+                  c.changed();
+                  final m = app.features.memory;
+                  await c.logseq.mirrorMemory([for (final x in m.facts) x.text], m.instructions);
+                },
+                child: Text(tr('Escolher pasta…')),
+              ),
+            ]),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        // Mem0
+        _Box(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _header(p, const Icon(Icons.memory_rounded, size: 18, color: Color(0xFF9B87F5)), 'Mem0', c.mem0.configured),
+            _note(p, tr('Memória de longo prazo num servidor: cada fato novo vai também para o Mem0, e a {0} consulta quando precisar. Crie a chave em app.mem0.ai.', [app.assistantName])),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                  flex: 3,
+                  child: TextField(
+                      controller: _mem0Key,
+                      obscureText: true,
+                      style: TextStyle(color: p.text),
+                      decoration: _input(p, tr('Chave da API do Mem0')))),
+              const SizedBox(width: 8),
+              Expanded(
+                  child: TextField(
+                      controller: _mem0User, style: TextStyle(color: p.text), decoration: _input(p, tr('Usuário'), hint: 'stephanie'))),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: _primary(p),
+                onPressed: () async {
+                  c.mem0
+                    ..apiKey = _mem0Key.text.trim()
+                    ..userId = _mem0User.text.trim();
+                  c.changed();
+                  final err = c.mem0.configured ? await c.mem0.test() : null;
+                  if (mounted) {
+                    setState(() => _mem0Msg = !c.mem0.configured ? tr('Mem0 desligado.') : (err ?? tr('Conectado ao Mem0.')));
+                  }
+                },
+                child: Text(tr('Salvar e testar')),
+              ),
+            ]),
+            if (_mem0Msg != null) _note(p, _mem0Msg!),
+          ]),
+        ),
+        const SizedBox(height: 10),
+        // Notion
+        _Box(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            _header(p, Icon(Icons.article_outlined, size: 18, color: p.text), 'Notion', c.notion.configured),
+            _note(p, tr('Crie uma integração interna em notion.so/my-integrations, cole o token aqui e compartilhe com ela as páginas que a {0} pode ler.', [app.assistantName])),
+            const SizedBox(height: 8),
+            Row(children: [
+              Expanded(
+                  child: TextField(
+                      controller: _notion,
+                      obscureText: true,
+                      style: TextStyle(color: p.text),
+                      decoration: _input(p, tr('Token da integração do Notion')))),
+              const SizedBox(width: 8),
+              FilledButton(
+                style: _primary(p),
+                onPressed: () async {
+                  c.notion.token = _notion.text.trim();
+                  c.changed();
+                  final err = c.notion.configured ? await c.notion.test() : null;
+                  if (mounted) {
+                    setState(() =>
+                        _notionMsg = !c.notion.configured ? tr('Notion desligado.') : (err ?? tr('Conectado ao Notion.')));
+                  }
+                },
+                child: Text(tr('Salvar e testar')),
+              ),
+            ]),
+            if (_notionMsg != null) _note(p, _notionMsg!),
+          ]),
+        ),
       ],
     );
   }

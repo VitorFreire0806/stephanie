@@ -129,6 +129,32 @@ class Migration {
 }
 
 /// Escolher um arquivo .json (diálogo do Windows). Null se cancelar.
+/// Escolhe um ou mais arquivos quaisquer (para anexar à conversa).
+Future<List<String>> pickFiles(String title) async {
+  try {
+    if (Platform.isWindows) {
+      final r = await Process.run(
+          'powershell',
+          [
+            '-NoProfile',
+            '-STA',
+            '-Command',
+            "Add-Type -AssemblyName System.Windows.Forms; "
+                "\$f = New-Object System.Windows.Forms.OpenFileDialog; "
+                "\$f.Title = '${title.replaceAll("'", "''")}'; "
+                "\$f.Multiselect = \$true; "
+                "if (\$f.ShowDialog() -eq 'OK') { [Console]::OutputEncoding = [Text.Encoding]::UTF8; \$f.FileNames -join \"`n\" }",
+          ],
+          stdoutEncoding: utf8);
+      return (r.stdout as String).split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+    }
+    final r = await Process.run('zenity', ['--file-selection', '--multiple', '--separator=\n', '--title=$title']);
+    return (r.stdout as String).split('\n').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+  } catch (_) {
+    return const [];
+  }
+}
+
 Future<String?> pickJsonFile(String title) async {
   try {
     if (Platform.isWindows) {

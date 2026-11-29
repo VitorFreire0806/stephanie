@@ -10,6 +10,12 @@ import 'app_state.dart';
 import 'features/features.dart';
 import 'system/desktop_shell.dart';
 import 'widgets/memory_strip.dart';
+import 'widgets/command_palette.dart';
+import 'widgets/history_search.dart';
+import 'widgets/onboarding.dart';
+import 'widgets/chat_overlay.dart';
+import 'widgets/particle_network.dart';
+import 'system/migration.dart' show pickFiles;
 import 'theme.dart';
 import 'settings/settings_dialog.dart';
 import 'services/alerts.dart';
@@ -49,7 +55,14 @@ class StephanieApp extends StatelessWidget {
           key: ValueKey(controller.language),
           title: controller.assistantName,
           debugShowCheckedModeBanner: false,
-          theme: controller.palette.toThemeData(),
+          theme: controller.palette.toThemeData().copyWith(
+              visualDensity: controller.compact ? VisualDensity.compact : null),
+          // Tamanho da letra escolhido nas Configurações.
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+                textScaler: TextScaler.linear(controller.textScale * (controller.compact ? 0.94 : 1))),
+            child: child!,
+          ),
           home: const HomeScreen(),
         ),
       ),
@@ -64,15 +77,71 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   AppController? _app;
+
+  @override
+  void didChangePlatformBrightness() {
+    _app?.setSystemBrightness(WidgetsBinding.instance.platformDispatcher.platformBrightness);
+  }
+
+  /// Aviso no canto da tela do Windows (se ligado nas Configurações).
+  void _toast(String title, String body) {
+    final app = _app;
+    if (app == null || !app.desktopNotifications || !app.live) return;
+    DesktopShell.toast(title, body);
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _autoConnect();
       final app = AppScope.read(context);
+      app.setSystemBrightness(WidgetsBinding.instance.platformDispatcher.platformBrightness);
+      // Primeiros passos: na instalação nova e quando pedirem.
+      app.onboardingRequest.addListener(() {
+        if (mounted) showOnboarding(context);
+      });
+      if (!app.onboarded && app.live && app.persist) showOnboarding(context);
+      // Arquivos arrastados para a janela vão junto com a próxima pergunta.
+      DesktopShell.onFilesDropped = (paths) async {
+        final failed = await app.chat.attachFiles(paths);
+        if (failed.isNotEmpty && mounted) {
+          _notify(tr('Não consegui ler: {0}', [failed.join(', ')]));
+        }
+      };
+      app.chat.onWorkerDone = (label, ok) => _toast(
+          ok ? tr('{0} terminou', [label]) : tr('{0} parou com erro', [label]),
+          tr('Abra o painel Agentes para ver o resultado.'));
+      app.usage.onLimit = (spent, limit) {
+        final msg = tr('O gasto com IA deste mês chegou a US\$ {0} (limite: US\$ {1}).',
+            [spent.toStringAsFixed(2), limit.toStringAsFixed(2)]);
+        _toast(tr('Limite de gasto'), msg);
+        if (mounted) _notify(msg);
+      };
+      if (app.phoneAccess && app.live) app.phone.start();
+      // Só para testes de tela: STEPHANIE_OPEN=settings:custo, palette,
+      // onboarding, agents ou mini abre a tela sozinho (sem mexer no mouse).
+      final open = Platform.environment['STEPHANIE_OPEN'];
+      if (open != null) {
+        Future<void>.delayed(const Duration(seconds: 2), () {
+          if (!mounted) return;
+          if (open.startsWith('settings:')) {
+            final tab = SettingsTab.values.where((t) => t.name == open.substring(9)).firstOrNull;
+            showSettings(context, tab: tab ?? SettingsTab.geral);
+          } else if (open == 'palette') {
+            showCommandPalette(context);
+          } else if (open == 'onboarding') {
+            showOnboarding(context);
+          } else if (open == 'agents') {
+            if (app.leftPanel != LeftPanel.agents) app.toggleLeftPanel(LeftPanel.agents);
+          } else if (open == 'mini') {
+            app.setMini(true);
+          }
+        });
+      }
       if (app.live) {
         // Servidores e alertas seguem mesmo com o card escondido.
         app.serverMonitor.start();
@@ -165,6 +234,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _minuteTimer?.cancel();
     _app?.voice.error.removeListener(_onVoiceError);
     _app?.chat.voiceError.removeListener(_onSpeakError);
@@ -233,6 +303,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     ));
+    _toast(alert.title, alert.detail);
     final voice = app.conversationVoice;
     final busy = app.chat.thinking.value || app.chat.speaking.value;
     if (app.speakAlerts && voice != null && !busy) {
@@ -305,19 +376,89 @@ class _HomeScreenState extends State<HomeScreen> {
       bindings: {
         // Esc: para a fala na hora.
         const SingleActivator(LogicalKeyboardKey.escape): app.chat.stopSpeaking,
+        // Ctrl+K: paleta de comandos. Ctrl+M: modo mini. Ctrl+F: procurar.
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => showCommandPalette(context),
+        const SingleActivator(LogicalKeyboardKey.keyM, control: true): () => app.setMini(!app.mini),
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true): () => showHistorySearch(context),
       },
       child: Focus(
         autofocus: true,
-        child: _scaffold(app, palette),
+        child: app.mini ? _miniScaffold(app, palette) : _scaffold(app, palette),
       ),
     );
   }
 
+  /// Modo mini: só a rede, a conversa e a caixa de texto, numa janelinha.
+  Widget _miniScaffold(AppController app, StephaniePalette palette) {
+    return Scaffold(
+      body: Padding(
+        padding: const EdgeInsets.all(10),
+        child: Column(children: [
+          Row(children: [
+            const SizedBox(width: 6),
+            Text(app.assistantName.toUpperCase(),
+                style: TextStyle(color: palette.text, fontSize: 13, letterSpacing: 3, fontWeight: FontWeight.w600)),
+            const Spacer(),
+            IconButton(
+              tooltip: tr('Paleta de comandos (Ctrl+K)'),
+              onPressed: () => showCommandPalette(context),
+              icon: Icon(Icons.keyboard_command_key_rounded, size: 18, color: palette.mutedText),
+            ),
+            IconButton(
+              tooltip: tr('Voltar ao tamanho normal (Ctrl+M)'),
+              onPressed: () => app.setMini(false),
+              icon: Icon(Icons.open_in_full_rounded, size: 18, color: palette.accent),
+            ),
+          ]),
+          const SizedBox(height: 6),
+          Expanded(
+            child: ParticleNetwork(
+              palette: palette,
+              excited: app.chat.thinking,
+              pulse: app.voicePulse,
+              overlay: const ChatOverlay(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          _promptBar(app, palette),
+        ]),
+      ),
+    );
+  }
+
+  Widget _promptBar(AppController app, StephaniePalette palette) => ListenableBuilder(
+        listenable: Listenable.merge([app.voice, app.chat.attachments]),
+        builder: (context, _) => PromptBar(
+          palette: palette,
+          assistantName: app.assistantName,
+          hasModel: app.activeModel != null,
+          thinking: app.chat.thinking,
+          onSend: app.sendMessage,
+          micOn: app.voice.listening,
+          micLevel: app.voice.level,
+          micStatus: app.voice.status,
+          onMic: () => app.voice.toggle((msg) => _notify(msg, openVoices: true)),
+          conversationOn: app.voiceConversation,
+          onConversation: app.toggleConversation,
+          attachments: [for (final a in app.chat.attachments.value) a.name],
+          onRemoveAttachment: (i) => app.chat.removeAttachment(app.chat.attachments.value[i]),
+          onAttach: () async {
+            final files = await pickFiles(tr('Escolha os arquivos'));
+            if (files.isEmpty) return;
+            final failed = await app.chat.attachFiles(files);
+            if (failed.isNotEmpty && mounted) _notify(tr('Não consegui ler: {0}', [failed.join(', ')]));
+          },
+        ),
+      );
+
   Widget _scaffold(AppController app, StephaniePalette palette) {
+    final gap = app.compact ? 10.0 : 20.0;
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+          padding: app.compact
+              ? const EdgeInsets.fromLTRB(12, 8, 12, 12)
+              : const EdgeInsets.fromLTRB(24, 18, 24, 24),
           child: Column(
             children: [
               // Topo: nome, temas e configurações
@@ -363,7 +504,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: app.compact ? 8 : 16),
 
               // Meio: cards | rede | cards. Enquanto ela fala, o botão de
               // parar flutua sobre a rede (sem empurrar os cards).
@@ -401,26 +542,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: gap),
 
               // Base: caixa de texto
-              ListenableBuilder(
-                listenable: app.voice,
-                builder: (context, _) => PromptBar(
-                  palette: palette,
-                  assistantName: app.assistantName,
-                  hasModel: app.activeModel != null,
-                  thinking: app.chat.thinking,
-                  onSend: app.sendMessage,
-                  micOn: app.voice.listening,
-                  micLevel: app.voice.level,
-                  micStatus: app.voice.status,
-                  onMic: () =>
-                      app.voice.toggle((msg) => _notify(msg, openVoices: true)),
-                  conversationOn: app.voiceConversation,
-                  onConversation: app.toggleConversation,
-                ),
-              ),
+              _promptBar(app, palette),
             ],
           ),
         ),

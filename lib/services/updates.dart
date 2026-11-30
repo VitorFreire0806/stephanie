@@ -138,6 +138,10 @@ class UpdateInfo {
   bool get canInstall => hasUpdate && downloadUrl != null;
 }
 
+/// Versão da Microsoft Store (flutter build windows --dart-define=STEPHANIE_STORE=true).
+/// Na loja quem atualiza é a própria Store: o app não baixa nem troca os arquivos.
+const kStoreBuild = bool.fromEnvironment('STEPHANIE_STORE');
+
 /// Nome do pacote deste sistema nas releases.
 String get releaseAssetName => Platform.isWindows
     ? 'Stephanie-windows-x64.zip'

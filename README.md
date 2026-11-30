@@ -2,6 +2,20 @@
 
 A IA da **Tech Lab Development**. Este repositório guarda a interface de desktop da Stephanie, feita em Flutter para Windows e Linux.
 
+## ⬇️ Baixar · Download · Descargar
+
+| Sistema | Arquivo | Como instalar |
+| --- | --- | --- |
+| 🪟 **Windows** (10/11, 64 bits) | [**Stephanie-Setup-x64.exe**](https://github.com/VitorFreire0806/stephanie/releases/latest/download/Stephanie-Setup-x64.exe) | Baixe e abra. Não precisa de administrador. |
+| 🪟 Windows, sem instalador | [Stephanie-windows-x64.zip](https://github.com/VitorFreire0806/stephanie/releases/latest/download/Stephanie-windows-x64.zip) | Extraia e abra `stephanie.exe`. |
+| 🐧 **Linux** (x64) | [**Stephanie-linux-x64.tar.gz**](https://github.com/VitorFreire0806/stephanie/releases/latest/download/Stephanie-linux-x64.tar.gz) | `tar -xzf Stephanie-linux-x64.tar.gz && bash stephanie/install.sh` |
+
+Os links sempre apontam para a versão mais nova. O botão verde "Code > Download ZIP" do GitHub baixa só o código-fonte, não o programa pronto.
+
+**O Windows bloqueou?** Os arquivos ainda não têm assinatura digital, então o Windows pode avisar:
+- **"O Windows protegeu o seu PC" (SmartScreen):** clique em **Mais informações > Executar mesmo assim**.
+- **"O Controle Inteligente de Aplicativos bloqueou..." (Smart App Control):** esse bloqueio não tem botão para liberar. A versão da **Microsoft Store**, que está a caminho, resolve isso: lá a própria Microsoft assina o programa.
+
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
 ## Novidades da 1.3.2 · What's new in 1.3.2 · Novedades de la 1.3.2

@@ -853,5 +853,6 @@
  "{0} parados": "lib/cards/cards.dart",
  "Sexta-feira": "lib/settings/ai_tabs.dart",
  "principal": "lib/settings/ai_tabs.dart",
- "Sugestões": "lib/settings/ai_tabs.dart"
+ "Sugestões": "lib/settings/ai_tabs.dart",
+ "Atualizações chegam pela Microsoft Store.": "lib/settings/settings_dialog.dart"
 }

@@ -322,6 +322,7 @@ const _ptPT = <String, String>{
   'Sexta-feira': 'Sexta-feira',
   'principal': 'principal',
   'Sugestões': 'Sugestões',
+  'Atualizações chegam pela Microsoft Store.': 'As atualizações chegam pela Microsoft Store.',
 };
 
 const _en = <String, String>{
@@ -1180,6 +1181,7 @@ const _en = <String, String>{
   'Sexta-feira': 'Friday',
   'principal': 'main',
   'Sugestões': 'Suggestions',
+  'Atualizações chegam pela Microsoft Store.': 'Updates come through the Microsoft Store.',
 };
 
 const _es = <String, String>{
@@ -2038,6 +2040,7 @@ const _es = <String, String>{
   'Sexta-feira': 'Viernes',
   'principal': 'principal',
   'Sugestões': 'Sugerencias',
+  'Atualizações chegam pela Microsoft Store.': 'Las actualizaciones llegan por la Microsoft Store.',
 };
 
 const _fr = <String, String>{
@@ -2896,6 +2899,7 @@ const _fr = <String, String>{
   'Sexta-feira': 'Vendredi',
   'principal': 'principale',
   'Sugestões': 'Suggestions',
+  'Atualizações chegam pela Microsoft Store.': 'Les mises à jour arrivent par le Microsoft Store.',
 };
 
 const _it = <String, String>{
@@ -3754,6 +3758,7 @@ const _it = <String, String>{
   'Sexta-feira': 'Venerdì',
   'principal': 'principale',
   'Sugestões': 'Suggerimenti',
+  'Atualizações chegam pela Microsoft Store.': 'Gli aggiornamenti arrivano dal Microsoft Store.',
 };
 
 const _de = <String, String>{
@@ -4612,6 +4617,7 @@ const _de = <String, String>{
   'Sexta-feira': 'Friday',
   'principal': 'Hauptname',
   'Sugestões': 'Vorschläge',
+  'Atualizações chegam pela Microsoft Store.': 'Updates kommen über den Microsoft Store.',
 };
 
 const _uk = <String, String>{
@@ -5470,6 +5476,7 @@ const _uk = <String, String>{
   'Sexta-feira': 'П\'ятниця',
   'principal': 'основне',
   'Sugestões': 'Пропозиції',
+  'Atualizações chegam pela Microsoft Store.': 'Оновлення надходять через Microsoft Store.',
 };
 
 const _ru = <String, String>{
@@ -6328,6 +6335,7 @@ const _ru = <String, String>{
   'Sexta-feira': 'Пятница',
   'principal': 'основное',
   'Sugestões': 'Предложения',
+  'Atualizações chegam pela Microsoft Store.': 'Обновления приходят через Microsoft Store.',
 };
 
 const _ja = <String, String>{
@@ -7186,6 +7194,7 @@ const _ja = <String, String>{
   'Sexta-feira': 'フライデー',
   'principal': 'メイン',
   'Sugestões': '候補',
+  'Atualizações chegam pela Microsoft Store.': '更新は Microsoft Store から届きます。',
 };
 
 const _zh = <String, String>{
@@ -8044,6 +8053,7 @@ const _zh = <String, String>{
   'Sexta-feira': '星期五',
   'principal': '默认',
   'Sugestões': '建议',
+  'Atualizações chegam pela Microsoft Store.': '更新通过 Microsoft Store 提供。',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

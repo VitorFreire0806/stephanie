@@ -1251,17 +1251,23 @@ class _VersionTabState extends State<_VersionTab> {
                     child: Text(tr('Abrir no GitHub'),
                         style: TextStyle(color: p.text)),
                   ),
-                  FilledButton(
-                    style: _primary(p),
-                    onPressed: _checking ? null : _check,
-                    child: Text(
-                        _checking ? tr('Verificando…') : tr('Verificar atualizações')),
-                  ),
+                  if (!kStoreBuild)
+                    FilledButton(
+                      style: _primary(p),
+                      onPressed: _checking ? null : _check,
+                      child: Text(
+                          _checking ? tr('Verificando…') : tr('Verificar atualizações')),
+                    ),
                 ],
               ),
             ],
           ),
         ),
+        if (kStoreBuild) ...[
+          const SizedBox(height: 10),
+          Text(tr('Atualizações chegam pela Microsoft Store.'),
+              style: TextStyle(color: p.mutedText, fontSize: 12)),
+        ],
         if (info != null) ...[
           const SizedBox(height: 10),
           if (info.error != null)

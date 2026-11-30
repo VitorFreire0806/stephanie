@@ -74,14 +74,19 @@ void main() {
   test('Levar para outro computador: sem segredos, caminhos do usuário ajustados', () async {
     final here = await Directory.systemTemp.createTemp('mig_here');
     final there = await Directory.systemTemp.createTemp('mig_there');
-    final appData = Platform.environment['APPDATA']!;
+    // Pasta do usuário e o marcador que a substitui, conforme o sistema.
+    final win = Platform.isWindows;
+    final appData = win ? Platform.environment['APPDATA']! : Platform.environment['HOME']!;
+    final sep = win ? '\\' : '/';
+    final token = win ? '%APPDATA%' : r'$HOME';
+    String json(String s) => s.replaceAll('\\', '\\\\'); // como o caminho aparece no JSON
     try {
       final app = _offline()
         ..addModel(_cloud('claude-opus-5-5'))
         ..setAssistantName('Stephanie');
       app.features.memory.remember('O Raspberry fica na loja.');
-      app.chat.addProject('Site', folder: '$appData\\TechLab\\Site');
-      app.addKnowledgeFolder('$appData\\Docs');
+      app.chat.addProject('Site', folder: '$appData${sep}TechLab${sep}Site');
+      app.addKnowledgeFolder('$appData${sep}Docs');
       File('${here.path}/conversations.json').writeAsStringSync(jsonEncode({
         'projects': [for (final p in app.chat.projects) p.toJson()],
         'conversations': [],
@@ -90,8 +95,8 @@ void main() {
       final file = await Migration.export(app, into: here);
       final text = file.readAsStringSync();
       expect(text, isNot(contains('sk-secreta-123')));
-      expect(text, contains('%APPDATA%\\\\Docs')); // caminho vira marcador
-      expect(text, isNot(contains(appData.replaceAll('\\', '\\\\'))));
+      expect(text, contains(json('$token${sep}Docs'))); // caminho vira marcador
+      expect(text, isNot(contains(json(appData))));
       expect(text, contains('O Raspberry fica na loja.'));
 
       Migration.baseOverride = there;
@@ -99,10 +104,10 @@ void main() {
       expect(info['version'], kAppVersion);
       await Migration.import(file);
       final s = jsonDecode(File('${there.path}/settings.json').readAsStringSync()) as Map;
-      expect(s['knowledgeFolders'], ['$appData\\Docs']); // volta com a pasta deste usuário
+      expect(s['knowledgeFolders'], ['$appData${sep}Docs']); // volta com a pasta deste usuário
       expect((s['models'] as List).single['apiKey'], ''); // chave tem que ser digitada de novo
       final c = jsonDecode(File('${there.path}/conversations.json').readAsStringSync()) as Map;
-      expect((c['projects'] as List).single['folder'], '$appData\\TechLab\\Site');
+      expect((c['projects'] as List).single['folder'], '$appData${sep}TechLab${sep}Site');
       await expectLater(Migration.inspect(File('${here.path}/conversations.json')), throwsA(isA<FormatException>()));
     } finally {
       Migration.baseOverride = null;

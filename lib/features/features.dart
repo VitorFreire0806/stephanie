@@ -529,7 +529,9 @@ class Features {
   /// (ex.: "..\\..\\Windows").
   String? _projectPath(String relative, String folder) {
     final base = Directory(folder).absolute.path;
-    final rel = relative.trim().replaceAll('/', Platform.pathSeparator);
+    // As duas barras contam como separador em qualquer sistema: no Linux,
+    // "..\..\x" não pode virar um arquivo de nome estranho dentro da pasta.
+    final rel = relative.trim().replaceAll(RegExp(r'[\\/]'), Platform.pathSeparator);
     if (rel.isEmpty) return base;
     if (File(rel).isAbsolute || rel.contains(':')) return null;
     final full = File('$base${Platform.pathSeparator}$rel').absolute.path;
@@ -543,9 +545,10 @@ class Features {
     }
     final norm = parts.join(Platform.pathSeparator);
     final root = base.endsWith(Platform.pathSeparator) ? base : '$base${Platform.pathSeparator}';
-    return norm.toLowerCase().startsWith(root.toLowerCase()) || norm.toLowerCase() == base.toLowerCase()
-        ? norm
-        : null;
+    // Maiúsculas só se confundem onde o sistema de arquivos não as diferencia
+    // (Windows, macOS). No Linux "Projeto" e "projeto" são pastas diferentes.
+    final fold = Platform.isLinux ? (String s) => s : (String s) => s.toLowerCase();
+    return fold(norm).startsWith(fold(root)) || fold(norm) == fold(base) ? norm : null;
   }
 
   /// Modelo de IA de um projeto: o escolhido nele, senão o da assistente.

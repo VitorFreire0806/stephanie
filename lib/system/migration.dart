@@ -26,6 +26,9 @@ class Migration {
           '%LOCALAPPDATA%': Platform.environment['LOCALAPPDATA']!,
         if ((Platform.environment['USERPROFILE'] ?? '').isNotEmpty)
           '%USERPROFILE%': Platform.environment['USERPROFILE']!,
+        // Linux/macOS: a pasta do usuário (/home/fulano) vira $HOME.
+        if (!Platform.isWindows && (Platform.environment['HOME'] ?? '').length > 1)
+          r'$HOME': Platform.environment['HOME']!,
       };
 
   /// Tira segredos e troca os caminhos do usuário por marcadores.
@@ -42,9 +45,12 @@ class Migration {
       // Do mais longo para o mais curto (APPDATA fica dentro de USERPROFILE).
       final t = _tokens.entries.toList()..sort((a, b) => b.value.length.compareTo(a.value.length));
       for (final e in t) {
-        s = export
-            ? s.replaceAll(RegExp(RegExp.escape(e.value), caseSensitive: false), e.key)
-            : s.replaceAll(e.key, e.value);
+        // No Linux os nomes diferenciam maiúsculas, e /home/ana não pode pegar
+        // o começo de /home/anabela.
+        final pattern = Platform.isWindows
+            ? RegExp(RegExp.escape(e.value), caseSensitive: false)
+            : RegExp('${RegExp.escape(e.value)}(?=/|\$)');
+        s = export ? s.replaceAll(pattern, e.key) : s.replaceAll(e.key, e.value);
       }
       return s;
     }

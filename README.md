@@ -1,6 +1,6 @@
 # S.T.E.P.H.A.N.I.E
 
-A IA da **Tech Lab Development**. Este repositório guarda a interface de desktop da Stephanie, feita em Flutter para Windows.
+A IA da **Tech Lab Development**. Este repositório guarda a interface de desktop da Stephanie, feita em Flutter para Windows e Linux.
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
@@ -138,7 +138,7 @@ Notas completas / Full notes / Notas completas: [docs/releases/v1.2.0.md](docs/r
   - **Cards:** mostrar de novo os cards excluídos e restaurar a disposição padrão.
   - **Versão:** versão instalada, busca de atualizações no GitHub e histórico de versões.
 
-As chaves de API ficam criptografadas com a proteção de dados do Windows (DPAPI): só o mesmo usuário, no mesmo computador, consegue abrir. As configurações ficam salvas só no computador de cada pessoa: `%APPDATA%\TechLab\Stephanie\settings.json` no Windows e `~/.config/stephanie/settings.json` no Linux.
+As chaves de API ficam criptografadas com a proteção de dados do Windows (DPAPI), ou no chaveiro do sistema no Linux: só o mesmo usuário, no mesmo computador, consegue abrir. As configurações ficam salvas só no computador de cada pessoa: `%APPDATA%\TechLab\Stephanie\settings.json` no Windows e `~/.config/stephanie/settings.json` no Linux.
 
 ### Agente para servidores
 
@@ -248,13 +248,26 @@ flutter test
 
 ## Linux
 
-O código já está preparado para Linux, e a pasta `linux/` tem o projeto nativo. Ainda não foi compilado nem testado numa máquina Linux.
+A Stephanie roda no Linux (x64). Foi compilada e testada no Ubuntu 26.04, e o GitHub compila e testa a versão de Linux a cada envio (`.github/workflows/linux.yml`).
 
-Para compilar (Ubuntu/Debian):
+### Instalar
+
+1. Baixe `Stephanie-linux-x64.tar.gz` na [página da versão](https://github.com/VitorFreire0806/stephanie/releases/latest).
+2. Extraia e rode o instalador (só para o seu usuário, sem `sudo`):
 
 ```bash
-sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev
+tar -xzf Stephanie-linux-x64.tar.gz
+bash stephanie/install.sh
+```
+
+Ela aparece no menu de aplicativos. Para remover: `bash ~/.local/share/stephanie/install.sh --remover`. As configurações ficam em `~/.config/stephanie`.
+
+### Compilar
+
+```bash
+bash tools/linux_deps.sh          # pacotes de compilação e os opcionais (pede sudo)
 flutter build linux --release
+bash tools/package_linux.sh       # gera dist/Stephanie-linux-x64.tar.gz
 ```
 
 Programas usados em tempo de execução, todos opcionais:
@@ -265,8 +278,23 @@ Programas usados em tempo de execução, todos opcionais:
 | Voz do sistema | `espeak-ng` (ou `speech-dispatcher`, `spd-say`) |
 | Guardar chaves no chaveiro | `libsecret-tools` (`secret-tool`) |
 | Tocar áudio das vozes da nuvem | `pulseaudio-utils` (`paplay`) ou `alsa-utils` (`aplay`) |
+| Ler PDFs no conhecimento | `poppler-utils` (`pdftotext`) |
+| Gerar vídeos | `ffmpeg` |
+| Japonês e chinês na tela | `fonts-noto-cjk` |
 
-No Linux, a transcrição usa o whisper.cpp local ou o Whisper da OpenAI/Groq: a "fala do Windows" não existe lá. Os sensores do computador são lidos de `/proc` e `/sys`.
+### O que muda em relação ao Windows
+
+- A transcrição usa o whisper.cpp local ou o Whisper da OpenAI/Groq: a "fala do Windows" não existe lá.
+- Os sensores do computador são lidos de `/proc` e `/sys`.
+- Ainda só no Windows: ícone na bandeja, atalho global de teclado, abrir junto com o sistema, voz neural Piper e atualização automática (no Linux, a tela de atualizações avisa e leva à página da versão nova). O Ollama é instalado à mão (`curl -fsSL https://ollama.com/install.sh | sh`).
+
+### No WSL (Linux dentro do Windows)
+
+Sem aceleração, o WSL desenha tudo pelo processador e a Stephanie fica muito lenta. Para usar a placa de vídeo do Windows:
+
+```bash
+GALLIUM_DRIVER=d3d12 LD_LIBRARY_PATH=/usr/lib/wsl/lib ~/.local/share/stephanie/stephanie
+```
 
 ## Estrutura
 

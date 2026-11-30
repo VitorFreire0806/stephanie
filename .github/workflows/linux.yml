@@ -1,0 +1,59 @@
+# Compila a Stephanie para Linux (x64).
+# - Em cada release publicada: anexa Stephanie-linux-x64.tar.gz à release
+#   (o nome que a tela de atualizações procura).
+# - Em push/PR na main e quando rodado à mão: compila, roda os testes e guarda
+#   o pacote como artefato do workflow.
+name: Linux
+
+on:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths: ['lib/**', 'linux/**', 'pubspec.*', 'assets/**', '.github/workflows/linux.yml']
+  pull_request:
+    paths: ['lib/**', 'linux/**', 'pubspec.*', 'assets/**', '.github/workflows/linux.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.release.tag_name || github.ref }}
+
+      - name: Dependências de compilação
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev xvfb
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Testes
+        run: |
+          flutter pub get
+          xvfb-run -a flutter test --exclude-tags live
+
+      - name: Compilar
+        run: flutter build linux --release
+
+      - name: Empacotar
+        run: bash tools/package_linux.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Stephanie-linux-x64
+          path: dist/Stephanie-linux-x64.tar.gz
+
+      - name: Anexar à release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" dist/Stephanie-linux-x64.tar.gz --clobber

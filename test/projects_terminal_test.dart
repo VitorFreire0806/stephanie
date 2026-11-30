@@ -129,4 +129,17 @@ void main() {
     }
     dir.deleteSync(recursive: true);
   });
+
+  test('Linux: pasta vizinha com o mesmo nome em minúsculas continua fora', () async {
+    final parent = await Directory.systemTemp.createTemp('proj_case');
+    final proj = Directory('${parent.path}/Projeto')..createSync();
+    final vizinha = Directory('${parent.path}/projeto')..createSync();
+    File('${vizinha.path}/segredo.txt').writeAsStringSync('não pode ler');
+    final app = _offline();
+    final pr = app.chat.addProject('Caso', folder: proj.path);
+    app.chat.newConversation(projectId: pr.id);
+    final tools = {for (final t in app.features.tools()) t.name: t};
+    expect(await tools['ler_arquivo_projeto']!.run({'arquivo': '../projeto/segredo.txt'}), contains('fora da pasta'));
+    parent.deleteSync(recursive: true);
+  }, skip: !Platform.isLinux ? 'só no Linux as pastas diferenciam maiúsculas' : false);
 }

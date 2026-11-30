@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Stephanie
+GenericName=AI assistant
+GenericName[pt_BR]=Assistente de IA
+GenericName[es]=Asistente de IA
+Comment=Open source AI assistant by Tech Lab Development
+Comment[pt_BR]=Assistente de IA de código aberto da Tech Lab Development
+Comment[es]=Asistente de IA de código abierto de Tech Lab Development
+Exec=@STEPHANIE_DIR@/stephanie
+Icon=stephanie
+Terminal=false
+Categories=Utility;Office;
+Keywords=AI;assistant;IA;assistente;
+StartupWMClass=stephanie

@@ -4,6 +4,23 @@ A IA da **Tech Lab Development**. Este repositório guarda a interface de deskto
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.3.2 · What's new in 1.3.2 · Novedades de la 1.3.2
+
+![Stephanie 1.3.2 rodando no Linux (Ubuntu 26.04)](docs/media/stephanie-1.3.2-linux.png)
+
+- 🇬🇧 **English:**
+  - Stephanie now runs on Linux: `Stephanie-linux-x64.tar.gz` with an installer (no sudo, app menu entry and icon). See [Linux](#linux).
+  - GitHub builds and tests the Linux version on every change and attaches it to each release.
+  - Security fixes on Linux: the project folder lock can't be bypassed with case tricks or backslashes.
+- 🇧🇷 **Português:**
+  - A Stephanie agora roda no Linux: `Stephanie-linux-x64.tar.gz` com instalador (sem sudo, com atalho no menu e ícone). Veja [Linux](#linux).
+  - O GitHub compila e testa a versão de Linux a cada mudança e anexa o pacote em cada versão.
+  - Correções de segurança no Linux: a trava da pasta do projeto não pode ser contornada com maiúsculas/minúsculas nem com barras invertidas.
+- 🇪🇸 **Español:**
+  - Stephanie ahora funciona en Linux: `Stephanie-linux-x64.tar.gz` con instalador (sin sudo, con acceso en el menú e icono). Ver [Linux](#linux).
+  - GitHub compila y prueba la versión de Linux en cada cambio y la adjunta a cada versión.
+  - Correcciones de seguridad en Linux: el bloqueo de la carpeta del proyecto no se puede saltar con mayúsculas/minúsculas ni con barras invertidas.
+
 ## Novidades da 1.3.1 · What's new in 1.3.1 · Novedades de la 1.3.1
 
 ![Stephanie 1.3.1: logo da Tech Lab, nomes prontos e tema claro](docs/media/stephanie-1.3.1.gif)

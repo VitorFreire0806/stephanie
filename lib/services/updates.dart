@@ -7,6 +7,14 @@ import '../system/desktop_shell.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '1.3.2',
+    'A Stephanie agora roda no Linux: pacote Stephanie-linux-x64.tar.gz com instalador (sem sudo, com '
+        'atalho no menu e ícone), compilado e testado automaticamente no GitHub a cada versão. Correções '
+        'de segurança: no Linux, a trava da pasta do projeto não pode mais ser contornada por uma pasta '
+        'vizinha com o nome em maiúsculas diferentes nem com barras invertidas. "Levar para outro '
+        'computador" ajusta a pasta do usuário também no Linux.'
+  ),
+  (
     '1.3.1',
     'A Stephanie agora é uma plataforma para qualquer pessoa: saíram clientes, orçamentos e recibos, '
         'o vídeo narrado ficou genérico e os textos não citam mais uma empresa específica. A logo da '

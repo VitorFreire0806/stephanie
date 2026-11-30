@@ -115,12 +115,16 @@ $install = if ($assets -contains $setup) {
 - 🇪🇸 **Cómo instalar:** descarga ``Stephanie-windows-x64.zip``, extráelo y abre ``stephanie.exe``.
 "@
 }
+$linux = @"
+- 🐧 **Linux:** ``Stephanie-linux-x64.tar.gz`` (attached by GitHub Actions a few minutes after this release · anexado pelo GitHub em alguns minutos · adjuntado por GitHub en unos minutos): ``tar -xzf Stephanie-linux-x64.tar.gz && bash stephanie/install.sh``
+"@
 $body = @"
 $notes
 
 ---
 
 $install
+$linux
 - 🇬🇧 Already using Stephanie? Update in Settings > Version > Check for updates.
 - 🇧🇷 Já usa a Stephanie? Atualize em Configurações > Versão > Verificar atualizações.
 - 🇪🇸 ¿Ya usas Stephanie? Actualiza en Configuración > Versión > Buscar actualizaciones.

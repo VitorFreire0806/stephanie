@@ -18,6 +18,14 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.3.3 · What's new in 1.3.3 · Novedades de la 1.3.3
+
+![Exportar conversa no menu de cada chat](docs/media/stephanie-1.3.3-exportar.png)
+
+- 🇬🇧 **English:** export any chat as a Markdown file from its "..." menu (title, date, model, messages and tools used), with an **Open folder** button. Direct download links at the top of this README.
+- 🇧🇷 **Português:** exporte qualquer chat como arquivo Markdown pelo menu "..." (título, data, modelo, mensagens e ferramentas usadas), com o botão **Abrir pasta**. Links diretos de download no topo deste README.
+- 🇪🇸 **Español:** exporta cualquier chat como archivo Markdown desde su menú "..." (título, fecha, modelo, mensajes y herramientas usadas), con el botón **Abrir carpeta**. Enlaces directos de descarga al inicio de este README.
+
 ## Novidades da 1.3.2 · What's new in 1.3.2 · Novedades de la 1.3.2
 
 ![Stephanie 1.3.2 rodando no Linux (Ubuntu 26.04)](docs/media/stephanie-1.3.2-linux.png)

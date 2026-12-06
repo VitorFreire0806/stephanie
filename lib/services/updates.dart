@@ -7,6 +7,13 @@ import '../system/desktop_shell.dart';
 /// Histórico mostrado em Configurações > Versão.
 const kChangelog = <(String, String)>[
   (
+    '1.3.3',
+    'Exportar conversa: no menu "..." de cada chat, a conversa vira um arquivo Markdown (.md) em '
+        'Documentos\\Stephanie\\Conversas, com título, data, modelo, mensagens e ferramentas usadas, e '
+        'um botão para abrir a pasta. Links de download no topo do README e pacote para a Microsoft Store '
+        'em preparação.'
+  ),
+  (
     '1.3.2',
     'A Stephanie agora roda no Linux: pacote Stephanie-linux-x64.tar.gz com instalador (sem sudo, com '
         'atalho no menu e ícone), compilado e testado automaticamente no GitHub a cada versão. Correções '

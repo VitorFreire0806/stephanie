@@ -31,7 +31,7 @@ import 'voice/voice_pulse.dart';
 import 'voice/voices.dart';
 
 /// Versão mostrada em Configurações > Atualizações. Manter igual ao pubspec.yaml.
-const kAppVersion = '1.3.3';
+const kAppVersion = '1.3.4';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';

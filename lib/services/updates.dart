@@ -64,6 +64,13 @@ class UpdateWatcher {
 /// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
+    '1.3.4',
+    'Atualização dentro do app: a Stephanie procura versão nova no GitHub sozinha (a cada 15 minutos, '
+        'a cada hora ou nunca) e mostra o botão "Atualização" ao lado do nome. Um clique baixa, troca a '
+        'versão e reabre o app, sem perder configurações nem conversas. A aba Versão virou Atualizações, '
+        'com a escolha do intervalo e a hora da última verificação.'
+  ),
+  (
     '1.3.3',
     'Exportar conversa: no menu "..." de cada chat, a conversa vira um arquivo Markdown (.md) em '
         'Documentos\\Stephanie\\Conversas, com título, data, modelo, mensagens e ferramentas usadas, e '

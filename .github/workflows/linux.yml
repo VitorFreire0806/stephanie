@@ -22,7 +22,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: ${{ github.event.release.tag_name || github.ref }}
 
@@ -47,7 +47,7 @@ jobs:
       - name: Empacotar
         run: bash tools/package_linux.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: Stephanie-linux-x64
           path: dist/Stephanie-linux-x64.tar.gz

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../ai/chat_session.dart';
 import '../app_state.dart';
+import '../features/conversation_export.dart';
 import '../settings/settings_dialog.dart' show pickFolder;
 import '../theme.dart';
 import 'package:stephanie/i18n/i18n.dart';
@@ -275,6 +276,8 @@ class _ProjectsPanelState extends State<ProjectsPanel> {
                   onSelected: (v) {
                     if (v == '__model') {
                       _chooseChatModel(context, app, c);
+                    } else if (v == '__export') {
+                      _export(context, app, c);
                     } else if (v == '__delete') {
                       chat.deleteConversation(c.id);
                     } else if (v == '__none') {
@@ -285,6 +288,8 @@ class _ProjectsPanelState extends State<ProjectsPanel> {
                   },
                   itemBuilder: (_) => [
                     PopupMenuItem(value: '__model', child: Text(tr('Modelo de IA deste chat…'))),
+                    if (c.messages.isNotEmpty)
+                      PopupMenuItem(value: '__export', child: Text(tr('Exportar conversa'))),
                     for (final pr in chat.projects)
                       if (pr.id != c.projectId)
                         PopupMenuItem(value: pr.id, child: Text(tr('Mover para: {0}', [pr.name]))),
@@ -299,6 +304,29 @@ class _ProjectsPanelState extends State<ProjectsPanel> {
         ),
       ),
     );
+  }
+}
+
+/// Salva a conversa como .md e avisa, com um botão para abrir a pasta.
+Future<void> _export(BuildContext context, AppController app, Conversation c) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final f = await exportConversation(c,
+        assistantName: app.assistantName,
+        projectName: app.chat.projectById(c.projectId)?.name,
+        modelName: (id) => _modelName(app, id));
+    messenger.showSnackBar(SnackBar(
+      content: Text(tr('Conversa salva em {0}', [f.path])),
+      behavior: SnackBarBehavior.floating,
+      width: 620,
+      duration: const Duration(seconds: 8),
+      action: SnackBarAction(label: tr('Abrir pasta'), onPressed: () => openUrl(f.parent.path)),
+    ));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(
+        content: Text(tr('Não consegui exportar: {0}', [e])),
+        behavior: SnackBarBehavior.floating,
+        width: 620));
   }
 }
 

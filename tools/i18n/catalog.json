@@ -854,5 +854,11 @@
  "Sexta-feira": "lib/settings/ai_tabs.dart",
  "principal": "lib/settings/ai_tabs.dart",
  "Sugestões": "lib/settings/ai_tabs.dart",
- "Atualizações chegam pela Microsoft Store.": "lib/settings/settings_dialog.dart"
+ "Atualizações chegam pela Microsoft Store.": "lib/settings/settings_dialog.dart",
+ "Exportar conversa": "lib/widgets/projects_panel.dart",
+ "Conversa salva em {0}": "lib/widgets/projects_panel.dart",
+ "Abrir pasta": "lib/widgets/projects_panel.dart",
+ "Você": "lib/features/conversation_export.dart",
+ "Ferramentas usadas: {0}": "lib/features/conversation_export.dart",
+ "Exportada pela {0} em {1}.": "lib/features/conversation_export.dart"
 }

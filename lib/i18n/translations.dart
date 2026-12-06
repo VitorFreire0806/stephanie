@@ -323,6 +323,12 @@ const _ptPT = <String, String>{
   'principal': 'principal',
   'Sugestões': 'Sugestões',
   'Atualizações chegam pela Microsoft Store.': 'As atualizações chegam pela Microsoft Store.',
+  'Exportar conversa': 'Exportar conversa',
+  'Conversa salva em {0}': 'Conversa guardada em {0}',
+  'Abrir pasta': 'Abrir pasta',
+  'Você': 'Você',
+  'Ferramentas usadas: {0}': 'Ferramentas usadas: {0}',
+  'Exportada pela {0} em {1}.': 'Exportada pela {0} em {1}.',
 };
 
 const _en = <String, String>{
@@ -1182,6 +1188,12 @@ const _en = <String, String>{
   'principal': 'main',
   'Sugestões': 'Suggestions',
   'Atualizações chegam pela Microsoft Store.': 'Updates come through the Microsoft Store.',
+  'Exportar conversa': 'Export chat',
+  'Conversa salva em {0}': 'Chat saved to {0}',
+  'Abrir pasta': 'Open folder',
+  'Você': 'You',
+  'Ferramentas usadas: {0}': 'Tools used: {0}',
+  'Exportada pela {0} em {1}.': 'Exported by {0} on {1}.',
 };
 
 const _es = <String, String>{
@@ -2041,6 +2053,12 @@ const _es = <String, String>{
   'principal': 'principal',
   'Sugestões': 'Sugerencias',
   'Atualizações chegam pela Microsoft Store.': 'Las actualizaciones llegan por la Microsoft Store.',
+  'Exportar conversa': 'Exportar chat',
+  'Conversa salva em {0}': 'Chat guardado en {0}',
+  'Abrir pasta': 'Abrir carpeta',
+  'Você': 'Tú',
+  'Ferramentas usadas: {0}': 'Herramientas usadas: {0}',
+  'Exportada pela {0} em {1}.': 'Exportada por {0} el {1}.',
 };
 
 const _fr = <String, String>{
@@ -2900,6 +2918,12 @@ const _fr = <String, String>{
   'principal': 'principale',
   'Sugestões': 'Suggestions',
   'Atualizações chegam pela Microsoft Store.': 'Les mises à jour arrivent par le Microsoft Store.',
+  'Exportar conversa': 'Exporter la conversation',
+  'Conversa salva em {0}': 'Conversation enregistrée dans {0}',
+  'Abrir pasta': 'Ouvrir le dossier',
+  'Você': 'Vous',
+  'Ferramentas usadas: {0}': 'Outils utilisés : {0}',
+  'Exportada pela {0} em {1}.': 'Exportée par {0} le {1}.',
 };
 
 const _it = <String, String>{
@@ -3759,6 +3783,12 @@ const _it = <String, String>{
   'principal': 'principale',
   'Sugestões': 'Suggerimenti',
   'Atualizações chegam pela Microsoft Store.': 'Gli aggiornamenti arrivano dal Microsoft Store.',
+  'Exportar conversa': 'Esporta chat',
+  'Conversa salva em {0}': 'Chat salvata in {0}',
+  'Abrir pasta': 'Apri cartella',
+  'Você': 'Tu',
+  'Ferramentas usadas: {0}': 'Strumenti usati: {0}',
+  'Exportada pela {0} em {1}.': 'Esportata da {0} il {1}.',
 };
 
 const _de = <String, String>{
@@ -4618,6 +4648,12 @@ const _de = <String, String>{
   'principal': 'Hauptname',
   'Sugestões': 'Vorschläge',
   'Atualizações chegam pela Microsoft Store.': 'Updates kommen über den Microsoft Store.',
+  'Exportar conversa': 'Chat exportieren',
+  'Conversa salva em {0}': 'Chat gespeichert unter {0}',
+  'Abrir pasta': 'Ordner öffnen',
+  'Você': 'Du',
+  'Ferramentas usadas: {0}': 'Verwendete Werkzeuge: {0}',
+  'Exportada pela {0} em {1}.': 'Exportiert von {0} am {1}.',
 };
 
 const _uk = <String, String>{
@@ -5477,6 +5513,12 @@ const _uk = <String, String>{
   'principal': 'основне',
   'Sugestões': 'Пропозиції',
   'Atualizações chegam pela Microsoft Store.': 'Оновлення надходять через Microsoft Store.',
+  'Exportar conversa': 'Експортувати чат',
+  'Conversa salva em {0}': 'Чат збережено в {0}',
+  'Abrir pasta': 'Відкрити папку',
+  'Você': 'Ви',
+  'Ferramentas usadas: {0}': 'Використані інструменти: {0}',
+  'Exportada pela {0} em {1}.': 'Експортовано {0} {1}.',
 };
 
 const _ru = <String, String>{
@@ -6336,6 +6378,12 @@ const _ru = <String, String>{
   'principal': 'основное',
   'Sugestões': 'Предложения',
   'Atualizações chegam pela Microsoft Store.': 'Обновления приходят через Microsoft Store.',
+  'Exportar conversa': 'Экспортировать чат',
+  'Conversa salva em {0}': 'Чат сохранён в {0}',
+  'Abrir pasta': 'Открыть папку',
+  'Você': 'Вы',
+  'Ferramentas usadas: {0}': 'Использованные инструменты: {0}',
+  'Exportada pela {0} em {1}.': 'Экспортировано {0} {1}.',
 };
 
 const _ja = <String, String>{
@@ -7195,6 +7243,12 @@ const _ja = <String, String>{
   'principal': 'メイン',
   'Sugestões': '候補',
   'Atualizações chegam pela Microsoft Store.': '更新は Microsoft Store から届きます。',
+  'Exportar conversa': 'チャットを書き出す',
+  'Conversa salva em {0}': 'チャットを {0} に保存しました',
+  'Abrir pasta': 'フォルダーを開く',
+  'Você': 'あなた',
+  'Ferramentas usadas: {0}': '使用したツール: {0}',
+  'Exportada pela {0} em {1}.': '{0} が {1} に書き出しました。',
 };
 
 const _zh = <String, String>{
@@ -8054,6 +8108,12 @@ const _zh = <String, String>{
   'principal': '默认',
   'Sugestões': '建议',
   'Atualizações chegam pela Microsoft Store.': '更新通过 Microsoft Store 提供。',
+  'Exportar conversa': '导出对话',
+  'Conversa salva em {0}': '对话已保存到 {0}',
+  'Abrir pasta': '打开文件夹',
+  'Você': '你',
+  'Ferramentas usadas: {0}': '使用的工具：{0}',
+  'Exportada pela {0} em {1}.': '由 {0} 于 {1} 导出。',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

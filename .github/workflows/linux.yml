@@ -47,7 +47,7 @@ jobs:
       - name: Empacotar
         run: bash tools/package_linux.sh
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: Stephanie-linux-x64
           path: dist/Stephanie-linux-x64.tar.gz

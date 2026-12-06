@@ -323,5 +323,19 @@
  "859": "Abrir pasta",
  "860": "Você",
  "861": "Ferramentas usadas: {0}",
- "862": "Exportada pela {0} em {1}."
+ "862": "Exportada pela {0} em {1}.",
+ "863": "Atualização",
+ "864": "Atualizações",
+ "865": "Atualizar para a v{0}?",
+ "866": "Está na v{0}.",
+ "867": "{0} transfere a versão nova, fecha e volta a abrir sozinha. As suas definições e conversas ficam.",
+ "868": "Neste sistema, transfira a versão nova na página do GitHub.",
+ "869": "Agora não",
+ "870": "Atualizar agora",
+ "871": "Verificar automaticamente",
+ "872": "A cada 15 minutos",
+ "873": "A cada hora",
+ "874": "Nunca",
+ "875": "Quando houver versão nova no GitHub, aparece o botão \"Atualização\" ao lado do nome.",
+ "876": "Última verificação: {0}"
 }

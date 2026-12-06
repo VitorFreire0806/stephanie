@@ -125,9 +125,9 @@ $notes
 
 $install
 $linux
-- 🇬🇧 Already using Stephanie? Update in Settings > Version > Check for updates.
-- 🇧🇷 Já usa a Stephanie? Atualize em Configurações > Versão > Verificar atualizações.
-- 🇪🇸 ¿Ya usas Stephanie? Actualiza en Configuración > Versión > Buscar actualizaciones.
+- 🇬🇧 Already using Stephanie? Click **Update** next to her name, or go to Settings > Updates.
+- 🇧🇷 Já usa a Stephanie? Clique em **Atualização** ao lado do nome dela, ou vá em Configurações > Atualizações.
+- 🇪🇸 ¿Ya usas Stephanie? Haz clic en **Actualización** junto a su nombre, o ve a Configuración > Actualizaciones.
 "@
 # Notas por arquivo: o PowerShell 5.1 quebra aspas em argumentos de programas.
 $notesFile = Join-Path $env:TEMP "stephanie-release-notes.md"

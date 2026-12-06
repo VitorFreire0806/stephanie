@@ -222,7 +222,7 @@ void main() {
         .descendant(of: find.byType(SettingsDialog), matching: find.byType(Scrollable))
         .first;
     for (final label in ['Geral', 'Vozes', 'Agendas', 'Sites', 'E-mail', 'Conhecimento',
-        'Memória', 'Rotinas', 'Registro de ações', 'Cards', 'Versão']) {
+        'Memória', 'Rotinas', 'Registro de ações', 'Cards', 'Atualizações']) {
       final item = find.descendant(of: menu, matching: find.text(label));
       await tester.scrollUntilVisible(item, 80, scrollable: menu);
       await tester.tap(item);

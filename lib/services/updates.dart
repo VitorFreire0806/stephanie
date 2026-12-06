@@ -1,10 +1,67 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 
 import '../app_state.dart';
 import '../system/desktop_shell.dart';
 
-/// Histórico mostrado em Configurações > Versão.
+/// Opções de verificação automática, em minutos (0 = nunca).
+const kUpdateCheckChoices = [15, 60, 0];
+
+/// Procura versão nova no GitHub de tempos em tempos. Quando acha, [available]
+/// passa a ter a versão, e o selo "Atualização" aparece ao lado do nome.
+class UpdateWatcher {
+  UpdateWatcher({required this.minutes, Future<UpdateInfo> Function()? check})
+      : _check = check ?? checkForUpdates;
+
+  /// Intervalo escolhido nas configurações (0 = nunca).
+  final int Function() minutes;
+  final Future<UpdateInfo> Function() _check;
+
+  /// Versão nova encontrada (null = está em dia ou ainda não verificou).
+  final available = ValueNotifier<UpdateInfo?>(null);
+
+  /// Quando foi a última verificação que conseguiu falar com o GitHub.
+  final lastChecked = ValueNotifier<DateTime?>(null);
+
+  Timer? _first, _every;
+
+  /// Liga (ou religa, depois de mudar o intervalo) a verificação automática.
+  /// A primeira acontece pouco depois de abrir, para não atrasar a abertura.
+  void start({Duration firstDelay = const Duration(seconds: 20)}) {
+    stop();
+    final m = minutes();
+    if (kStoreBuild || m <= 0) return; // na loja quem atualiza é a Store
+    _first = Timer(firstDelay, checkNow);
+    _every = Timer.periodic(Duration(minutes: m), (_) => checkNow());
+  }
+
+  void stop() {
+    _first?.cancel();
+    _every?.cancel();
+    _first = _every = null;
+  }
+
+  /// Verifica agora (também usado pelo botão das configurações).
+  Future<UpdateInfo> checkNow() async {
+    final info = await _check();
+    if (info.error == null) {
+      lastChecked.value = DateTime.now();
+      available.value = info.hasUpdate ? info : null;
+    }
+    return info;
+  }
+
+  void dispose() {
+    stop();
+    available.dispose();
+    lastChecked.dispose();
+  }
+}
+
+/// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
     '1.3.3',

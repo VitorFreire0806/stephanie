@@ -80,7 +80,7 @@ extension SettingsTabInfo on SettingsTab {
         SettingsTab.registro => tr('Registro de ações'),
         SettingsTab.servicos => tr('Serviços'),
         SettingsTab.cards => tr('Cards'),
-        SettingsTab.versao => tr('Versão'),
+        SettingsTab.versao => tr('Atualizações'),
       };
 
   IconData get icon => switch (this) {
@@ -100,7 +100,7 @@ extension SettingsTabInfo on SettingsTab {
         SettingsTab.registro => Icons.receipt_long_outlined,
         SettingsTab.servicos => Icons.hub_rounded,
         SettingsTab.cards => Icons.dashboard_customize_rounded,
-        SettingsTab.versao => Icons.history_rounded,
+        SettingsTab.versao => Icons.system_update_alt_rounded,
       };
 }
 
@@ -1199,7 +1199,8 @@ class _VersionTabState extends State<_VersionTab> {
 
   Future<void> _check() async {
     setState(() => _checking = true);
-    final info = await checkForUpdates();
+    // Pelo vigia do app: se achar versão nova, o selo do topo também aparece.
+    final info = await AppScope.read(context).updates.checkNow();
     if (mounted) {
       setState(() {
         _info = info;
@@ -1216,7 +1217,7 @@ class _VersionTabState extends State<_VersionTab> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Title(tr('Versão'),
+        _Title(tr('Atualizações'),
             tr('Qual versão está instalada, se existe uma mais nova e o que mudou em cada uma.')),
         _Box(
           // Em janela estreita os botões descem para a linha de baixo.
@@ -1308,6 +1309,10 @@ class _VersionTabState extends State<_VersionTab> {
                 style:
                     const TextStyle(color: StephaniePalette.ok, fontSize: 12)),
         ],
+        if (!kStoreBuild) ...[
+          _Section(tr('Verificar automaticamente')),
+          _Box(child: _AutoCheck(palette: p)),
+        ],
         _Section(tr('Histórico de versões')),
         _Box(
           child: Column(
@@ -1342,6 +1347,56 @@ class _VersionTabState extends State<_VersionTab> {
         SelectableText(AppController.settingsFile.path,
             style: TextStyle(
                 color: p.mutedText, fontSize: 12, fontFamily: 'Consolas')),
+      ],
+    );
+  }
+}
+
+
+/// Quando procurar versão nova sozinha: a cada 15 minutos, a cada hora ou nunca.
+class _AutoCheck extends StatelessWidget {
+  const _AutoCheck({required this.palette});
+  final StephaniePalette palette;
+
+  String _label(int m) => switch (m) {
+        15 => tr('A cada 15 minutos'),
+        60 => tr('A cada hora'),
+        _ => tr('Nunca'),
+      };
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(tr('Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.'),
+            style: TextStyle(color: p.mutedText, fontSize: 12)),
+        const SizedBox(height: 10),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final m in kUpdateCheckChoices)
+            ChoiceChip(
+              label: Text(_label(m)),
+              selected: app.updateCheckMinutes == m,
+              onSelected: (_) => app.setUpdateCheckMinutes(m),
+              selectedColor: p.accent.withValues(alpha: 0.22),
+              side: BorderSide(color: app.updateCheckMinutes == m ? p.accent : p.border),
+              labelStyle: TextStyle(color: p.text, fontSize: 12.5),
+              showCheckmark: false,
+            ),
+        ]),
+        const SizedBox(height: 8),
+        ValueListenableBuilder<DateTime?>(
+          valueListenable: app.updates.lastChecked,
+          builder: (_, t, __) => t == null
+              ? const SizedBox.shrink()
+              : Text(
+                  tr('Última verificação: {0}', [
+                    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}'
+                  ]),
+                  style: TextStyle(color: p.mutedText, fontSize: 11.5)),
+        ),
       ],
     );
   }

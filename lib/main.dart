@@ -20,6 +20,8 @@ import 'system/migration.dart' show pickFiles;
 import 'theme.dart';
 import 'settings/settings_dialog.dart';
 import 'services/alerts.dart';
+import 'services/updates.dart';
+import 'widgets/update_badge.dart';
 import 'voice/voices.dart';
 import 'voice/windows_dictation.dart';
 import 'widgets/alert_bell.dart';
@@ -146,6 +148,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       if (app.live) {
         // Servidores e alertas seguem mesmo com o card escondido.
         app.serverMonitor.start();
+        app.updates.start(); // procura versão nova no GitHub de tempos em tempos
         app.alertCenter
           ..onAlert = _onAlert
           ..start();
@@ -468,13 +471,31 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Text(
-                      app.dottedName,
-                      style: TextStyle(
-                        color: palette.text,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w600,
-                        letterSpacing: 6,
+                    // O nome, e ao lado o selo "Atualização" quando há versão
+                    // nova (uma cópia invisível do outro lado mantém o nome no centro).
+                    ValueListenableBuilder<UpdateInfo?>(
+                      valueListenable: app.updates.available,
+                      builder: (context, update, _) => Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (update != null) ...[
+                            UpdateBadge(info: update, palette: palette, ghost: true),
+                            const SizedBox(width: 16),
+                          ],
+                          Text(
+                            app.dottedName,
+                            style: TextStyle(
+                              color: palette.text,
+                              fontSize: 26,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: 6,
+                            ),
+                          ),
+                          if (update != null) ...[
+                            const SizedBox(width: 16),
+                            UpdateBadge(info: update, palette: palette),
+                          ],
+                        ],
                       ),
                     ),
                     // Canto oposto aos temas: a logo da Tech Lab, depois a

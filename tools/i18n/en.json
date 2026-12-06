@@ -860,5 +860,19 @@
  "859": "Open folder",
  "860": "You",
  "861": "Tools used: {0}",
- "862": "Exported by {0} on {1}."
+ "862": "Exported by {0} on {1}.",
+ "863": "Update",
+ "864": "Updates",
+ "865": "Update to v{0}?",
+ "866": "You are on v{0}.",
+ "867": "{0} downloads the new version, closes and opens again by herself. Your settings and chats stay.",
+ "868": "On this system, download the new version from the GitHub page.",
+ "869": "Not now",
+ "870": "Update now",
+ "871": "Check automatically",
+ "872": "Every 15 minutes",
+ "873": "Every hour",
+ "874": "Never",
+ "875": "When GitHub has a new version, an \"Update\" button appears next to the name.",
+ "876": "Last check: {0}"
 }

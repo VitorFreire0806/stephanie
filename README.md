@@ -211,7 +211,7 @@ Depois, em **Configurações > Servidores**, informe `http://SEU_SERVIDOR:8787/m
   - **Novo orçamento:** PDF com o logo, número sequencial, itens e total, salvo em `Documentos\TechLab\Orçamentos`.
   - **Gerar vídeo:** a assistente abre se apresentando e narra o roteiro, que pode ser escrito pela IA. Com o ffmpeg, sai um MP4 em Full HD; o app instala o ffmpeg pelo `winget`.
   - **Publicar site** e **Fazer backup:** rodam o comando configurado em cada servidor, depois da sua aprovação.
-- **Atualização automática:** `tools/release.ps1` publica uma release com `Stephanie-windows-x64.zip`. Em Configurações > Versão, o botão "Baixar e instalar" troca a versão e reabre o app.
+- **Atualização automática:** `tools/release.ps1` publica uma release com `Stephanie-windows-x64.zip`. A Stephanie procura versão nova sozinha (a cada 15 minutos, a cada hora ou nunca, em Configurações > Atualizações). Quando acha, aparece o botão "Atualização" ao lado do nome: um clique baixa, troca a versão e reabre o app.
 - **Acordar a assistente:** "Ei, Stephanie", **duas palmas** ou **dois estalos de dedo**.
   - Palmas e estalos são detectados no próprio computador, com uma área de calibração.
   - A palavra de ativação usa só a transcrição local: o áudio de espera não sai do PC.

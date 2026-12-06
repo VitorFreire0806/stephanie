@@ -16,6 +16,7 @@ import 'i18n/i18n.dart';
 import 'system/secret_store.dart';
 import 'services/alerts.dart';
 import 'services/server_monitor.dart';
+import 'services/updates.dart';
 import 'knowledge/knowledge_base.dart';
 import 'features/self_config.dart';
 import 'features/usage.dart';
@@ -29,7 +30,7 @@ import 'voice/whisper_installer.dart';
 import 'voice/voice_pulse.dart';
 import 'voice/voices.dart';
 
-/// Versão mostrada em Configurações > Versão. Manter igual ao pubspec.yaml.
+/// Versão mostrada em Configurações > Atualizações. Manter igual ao pubspec.yaml.
 const kAppVersion = '1.3.3';
 const kRepoOwner = 'VitorFreire0806';
 const kRepoName = 'stephanie';
@@ -618,6 +619,18 @@ class AppController extends ChangeNotifier {
   /// Acesso pelo celular (servidor na rede local).
   late final phone = PhoneServer(this);
 
+  /// A cada quantos minutos procurar versão nova no GitHub (0 = nunca).
+  int updateCheckMinutes = 60;
+
+  /// Procura atualizações sozinho; o selo "Atualização" do topo lê daqui.
+  late final updates = UpdateWatcher(minutes: () => updateCheckMinutes);
+
+  void setUpdateCheckMinutes(int minutes) {
+    updateCheckMinutes = minutes;
+    if (live) updates.start(firstDelay: const Duration(seconds: 2));
+    _changed();
+  }
+
   /// Modo mini: janelinha sempre por cima, só com a rede e a conversa.
   bool mini = false;
 
@@ -687,6 +700,7 @@ class AppController extends ChangeNotifier {
       compact = j['compact'] as bool? ?? false;
       desktopNotifications = j['desktopNotifications'] as bool? ?? true;
       phoneAccess = j['phoneAccess'] as bool? ?? false;
+      updateCheckMinutes = j['updateCheckMinutes'] as int? ?? 60;
       phoneToken = j['phoneToken'] as String? ?? '';
       phonePort = j['phonePort'] as int? ?? 8765;
       usage.load(j['usage'] as Map<String, dynamic>?);
@@ -780,6 +794,7 @@ class AppController extends ChangeNotifier {
         'compact': compact,
         'desktopNotifications': desktopNotifications,
         'phoneAccess': phoneAccess,
+        'updateCheckMinutes': updateCheckMinutes,
         'phoneToken': phoneToken,
         'phonePort': phonePort,
         'usage': usage.toJson(),
@@ -1161,6 +1176,7 @@ class AppController extends ChangeNotifier {
 
   @override
   void dispose() {
+    updates.dispose();
     features.dispose();
     wake.dispose();
     alertCenter.dispose();

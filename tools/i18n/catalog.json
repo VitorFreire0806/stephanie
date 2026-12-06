@@ -860,5 +860,19 @@
  "Abrir pasta": "lib/widgets/projects_panel.dart",
  "Você": "lib/features/conversation_export.dart",
  "Ferramentas usadas: {0}": "lib/features/conversation_export.dart",
- "Exportada pela {0} em {1}.": "lib/features/conversation_export.dart"
+ "Exportada pela {0} em {1}.": "lib/features/conversation_export.dart",
+ "Atualização": "lib/widgets/update_badge.dart",
+ "Atualizações": "lib/settings/settings_dialog.dart",
+ "Atualizar para a v{0}?": "lib/widgets/update_badge.dart",
+ "Você está na v{0}.": "lib/widgets/update_badge.dart",
+ "{0} baixa a versão nova, fecha e abre de novo sozinha. As suas configurações e conversas ficam.": "lib/widgets/update_badge.dart",
+ "Neste sistema, baixe a versão nova na página do GitHub.": "lib/widgets/update_badge.dart",
+ "Agora não": "lib/widgets/update_badge.dart",
+ "Atualizar agora": "lib/widgets/update_badge.dart",
+ "Verificar automaticamente": "lib/settings/settings_dialog.dart",
+ "A cada 15 minutos": "lib/settings/settings_dialog.dart",
+ "A cada hora": "lib/settings/settings_dialog.dart",
+ "Nunca": "lib/settings/settings_dialog.dart",
+ "Quando houver versão nova no GitHub, aparece o botão \"Atualização\" ao lado do nome.": "lib/settings/settings_dialog.dart",
+ "Última verificação: {0}": "lib/settings/settings_dialog.dart"
 }

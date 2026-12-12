@@ -64,6 +64,14 @@ class UpdateWatcher {
 /// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
+    '1.3.6',
+    'Card Tempo no lugar de Ações rápidas (que continua em Configurações > Cards): relógio local, '
+        'relógios mundiais com busca de cidades e horário de verão, cronômetro e timer de 5, 15 ou 25 '
+        'minutos que avisa quando acaba. Modo notch (beta, Windows): o ícone ao lado do sininho transforma '
+        'a Stephanie numa pílula no topo da tela que cresce para conversar. Cards com tamanho ajustável: '
+        'arraste a alça entre dois cards; duplo clique iguala.'
+  ),
+  (
     '1.3.5',
     'Copiar mensagem: cada mensagem tem um botão de copiar (fica mais forte com o mouse em cima e '
         'mostra um ✓ ao copiar). Fixar conversa: no menu "..." de cada chat, "Fixar no topo" deixa a '

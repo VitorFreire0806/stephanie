@@ -18,6 +18,14 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.3.6 · What's new in 1.3.6 · Novedades de la 1.3.6
+
+![Modo notch, card Tempo e cards com tamanho ajustável](docs/media/stephanie-1.3.6.png)
+
+- 🇬🇧 **English:** a **Time** card (local and world clocks, stopwatch and timer) in place of Quick actions, **notch mode (beta)** that turns Stephanie into a pill at the top of the screen, and **resizable cards** (drag the handle between two cards).
+- 🇧🇷 **Português:** card **Tempo** (relógio local e mundiais, cronômetro e timer) no lugar de Ações rápidas, **modo notch (beta)** que transforma a Stephanie numa pílula no topo da tela e **cards com tamanho ajustável** (arraste a alça entre dois cards).
+- 🇪🇸 **Español:** tarjeta **Tiempo** (reloj local y mundiales, cronómetro y temporizador) en lugar de Acciones rápidas, **modo notch (beta)** que convierte a Stephanie en una píldora arriba de la pantalla y **tarjetas de tamaño ajustable** (arrastra la barra entre dos tarjetas).
+
 ## Novidades da 1.3.5 · What's new in 1.3.5 · Novedades de la 1.3.5
 
 ![Fixar conversa e copiar mensagem](docs/media/stephanie-1.3.5.png)

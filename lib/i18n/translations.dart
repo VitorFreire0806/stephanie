@@ -343,6 +343,10 @@ const _ptPT = <String, String>{
   'Nunca': 'Nunca',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.',
   'Última verificação: {0}': 'Última verificação: {0}',
+  'Copiar': 'Copiar',
+  'Copiado': 'Copiado',
+  'Fixar no topo': 'Fixar no topo',
+  'Desafixar': 'Desafixar',
 };
 
 const _en = <String, String>{
@@ -1222,6 +1226,10 @@ const _en = <String, String>{
   'Nunca': 'Never',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'When GitHub has a new version, an "Update" button appears next to the name.',
   'Última verificação: {0}': 'Last check: {0}',
+  'Copiar': 'Copy',
+  'Copiado': 'Copied',
+  'Fixar no topo': 'Pin to top',
+  'Desafixar': 'Unpin',
 };
 
 const _es = <String, String>{
@@ -2101,6 +2109,10 @@ const _es = <String, String>{
   'Nunca': 'Nunca',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'Cuando haya una versión nueva en GitHub, aparece el botón "Actualización" junto al nombre.',
   'Última verificação: {0}': 'Última comprobación: {0}',
+  'Copiar': 'Copiar',
+  'Copiado': 'Copiado',
+  'Fixar no topo': 'Fijar arriba',
+  'Desafixar': 'Desfijar',
 };
 
 const _fr = <String, String>{
@@ -2980,6 +2992,10 @@ const _fr = <String, String>{
   'Nunca': 'Jamais',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'Quand GitHub a une nouvelle version, un bouton « Mise à jour » apparaît à côté du nom.',
   'Última verificação: {0}': 'Dernière vérification : {0}',
+  'Copiar': 'Copier',
+  'Copiado': 'Copié',
+  'Fixar no topo': 'Épingler en haut',
+  'Desafixar': 'Désépingler',
 };
 
 const _it = <String, String>{
@@ -3859,6 +3875,10 @@ const _it = <String, String>{
   'Nunca': 'Mai',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'Quando su GitHub c\'è una nuova versione, accanto al nome compare il pulsante "Aggiornamento".',
   'Última verificação: {0}': 'Ultimo controllo: {0}',
+  'Copiar': 'Copia',
+  'Copiado': 'Copiato',
+  'Fixar no topo': 'Fissa in alto',
+  'Desafixar': 'Sblocca',
 };
 
 const _de = <String, String>{
@@ -4738,6 +4758,10 @@ const _de = <String, String>{
   'Nunca': 'Nie',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'Wenn es auf GitHub eine neue Version gibt, erscheint neben dem Namen die Schaltfläche „Update“.',
   'Última verificação: {0}': 'Zuletzt geprüft: {0}',
+  'Copiar': 'Kopieren',
+  'Copiado': 'Kopiert',
+  'Fixar no topo': 'Oben anheften',
+  'Desafixar': 'Lösen',
 };
 
 const _uk = <String, String>{
@@ -5617,6 +5641,10 @@ const _uk = <String, String>{
   'Nunca': 'Ніколи',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'Коли на GitHub є нова версія, поруч з іменем з’являється кнопка «Оновлення».',
   'Última verificação: {0}': 'Остання перевірка: {0}',
+  'Copiar': 'Копіювати',
+  'Copiado': 'Скопійовано',
+  'Fixar no topo': 'Закріпити вгорі',
+  'Desafixar': 'Відкріпити',
 };
 
 const _ru = <String, String>{
@@ -6496,6 +6524,10 @@ const _ru = <String, String>{
   'Nunca': 'Никогда',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'Когда на GitHub есть новая версия, рядом с именем появляется кнопка «Обновление».',
   'Última verificação: {0}': 'Последняя проверка: {0}',
+  'Copiar': 'Копировать',
+  'Copiado': 'Скопировано',
+  'Fixar no topo': 'Закрепить вверху',
+  'Desafixar': 'Открепить',
 };
 
 const _ja = <String, String>{
@@ -7375,6 +7407,10 @@ const _ja = <String, String>{
   'Nunca': 'しない',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'GitHub に新しいバージョンがあると、名前の横に「アップデート」ボタンが表示されます。',
   'Última verificação: {0}': '最終確認: {0}',
+  'Copiar': 'コピー',
+  'Copiado': 'コピーしました',
+  'Fixar no topo': '上部に固定',
+  'Desafixar': '固定を解除',
 };
 
 const _zh = <String, String>{
@@ -8254,6 +8290,10 @@ const _zh = <String, String>{
   'Nunca': '从不',
   'Quando houver versão nova no GitHub, aparece o botão "Atualização" ao lado do nome.': 'GitHub 有新版本时，名字旁边会出现“更新”按钮。',
   'Última verificação: {0}': '上次检查：{0}',
+  'Copiar': '复制',
+  'Copiado': '已复制',
+  'Fixar no topo': '置顶',
+  'Desafixar': '取消置顶',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

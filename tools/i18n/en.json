@@ -874,5 +874,9 @@
  "873": "Every hour",
  "874": "Never",
  "875": "When GitHub has a new version, an \"Update\" button appears next to the name.",
- "876": "Last check: {0}"
+ "876": "Last check: {0}",
+ "877": "Copy",
+ "878": "Copied",
+ "879": "Pin to top",
+ "880": "Unpin"
 }

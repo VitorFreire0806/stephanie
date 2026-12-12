@@ -337,5 +337,9 @@
  "873": "A cada hora",
  "874": "Nunca",
  "875": "Quando houver versão nova no GitHub, aparece o botão \"Atualização\" ao lado do nome.",
- "876": "Última verificação: {0}"
+ "876": "Última verificação: {0}",
+ "877": "Copiar",
+ "878": "Copiado",
+ "879": "Fixar no topo",
+ "880": "Desafixar"
 }

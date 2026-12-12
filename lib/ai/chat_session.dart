@@ -151,6 +151,9 @@ class Conversation {
   DateTime updated = DateTime.now();
   final List<ChatMessage> messages;
 
+  /// Fixada no topo da lista de chats.
+  bool pinned = false;
+
   String get title {
     if (agentName != null) return 'Agente $agentName';
     if (delegated) return 'Tarefas da assistente';
@@ -168,6 +171,7 @@ class Conversation {
         if (delegated) 'delegated': true,
         if (agentName != null) 'agent': agentName,
         if (mission != null) 'mission': mission,
+        if (pinned) 'pinned': true,
         'messages': [for (final m in messages) m.toJson()],
       };
 
@@ -185,6 +189,7 @@ class Conversation {
         ..delegated = j['delegated'] as bool? ?? false
         ..agentName = j['agent'] as String?
         ..mission = j['mission'] as String?
+        ..pinned = j['pinned'] as bool? ?? false
         ..updated =
             DateTime.tryParse(j['updated'] as String? ?? '') ?? DateTime.now();
 }
@@ -409,12 +414,22 @@ class ChatSession extends ChangeNotifier {
     unawaited(_save());
   }
 
-  /// Conversas de um projeto (null = sem projeto), mais recentes primeiro.
+  /// Fixa (ou solta) uma conversa no topo da lista.
+  void togglePin(String conversationId) {
+    for (final c in [...saved, current]) {
+      if (c.id == conversationId) c.pinned = !c.pinned;
+    }
+    notifyListeners();
+    unawaited(_save());
+  }
+
+  /// Conversas de um projeto (null = sem projeto): as fixadas primeiro, depois
+  /// as mais recentes.
   List<Conversation> conversationsOf(String? projectId) {
     final all = [
       ...saved,
       if (current.messages.isNotEmpty && !saved.contains(current)) current,
-    ]..sort((a, b) => b.updated.compareTo(a.updated));
+    ]..sort((a, b) => a.pinned != b.pinned ? (a.pinned ? -1 : 1) : b.updated.compareTo(a.updated));
     return [for (final c in all) if (c.projectId == projectId) c];
   }
 

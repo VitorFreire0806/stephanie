@@ -36,7 +36,7 @@ List<PaletteCommand> paletteCommands(AppController app) {
         StephanieTheme.personalizado => tr('Personalizável'),
       };
   return [
-    PaletteCommand(tr('Nova conversa'), Icons.add_comment_outlined, (_) => app.chat.newConversation()),
+    PaletteCommand(tr('Nova conversa'), Icons.add_comment_outlined, (_) => app.chat.newConversation(), hint: 'Ctrl+N'),
     PaletteCommand(tr('Procurar nas conversas'), Icons.search_rounded, showHistorySearch, hint: 'Ctrl+F'),
     PaletteCommand(tr('Anexar arquivos'), Icons.attach_file_rounded, (_) async {
       final files = await pickFiles(tr('Escolha os arquivos'));

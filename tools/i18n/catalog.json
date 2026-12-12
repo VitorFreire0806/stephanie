@@ -874,5 +874,9 @@
  "A cada hora": "lib/settings/settings_dialog.dart",
  "Nunca": "lib/settings/settings_dialog.dart",
  "Quando houver versão nova no GitHub, aparece o botão \"Atualização\" ao lado do nome.": "lib/settings/settings_dialog.dart",
- "Última verificação: {0}": "lib/settings/settings_dialog.dart"
+ "Última verificação: {0}": "lib/settings/settings_dialog.dart",
+ "Copiar": "lib/widgets/chat_overlay.dart",
+ "Copiado": "lib/widgets/chat_overlay.dart",
+ "Fixar no topo": "lib/widgets/projects_panel.dart",
+ "Desafixar": "lib/widgets/projects_panel.dart"
 }

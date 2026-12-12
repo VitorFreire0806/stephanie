@@ -381,7 +381,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         // Esc: para a fala na hora.
         const SingleActivator(LogicalKeyboardKey.escape): app.chat.stopSpeaking,
         // Ctrl+K: paleta de comandos. Ctrl+M: modo mini. Ctrl+F: procurar.
+        // Ctrl+N: conversa nova.
         const SingleActivator(LogicalKeyboardKey.keyK, control: true): () => showCommandPalette(context),
+        const SingleActivator(LogicalKeyboardKey.keyN, control: true): () => app.chat.newConversation(),
         const SingleActivator(LogicalKeyboardKey.keyM, control: true): () => app.setMini(!app.mini),
         const SingleActivator(LogicalKeyboardKey.keyF, control: true): () => showHistorySearch(context),
       },

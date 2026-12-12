@@ -251,7 +251,8 @@ class _ProjectsPanelState extends State<ProjectsPanel> {
             padding: const EdgeInsets.fromLTRB(10, 6, 0, 6),
             child: Row(
               children: [
-                Icon(Icons.chat_bubble_outline_rounded, size: 14, color: active ? p.accent : p.mutedText),
+                Icon(c.pinned ? Icons.push_pin_rounded : Icons.chat_bubble_outline_rounded,
+                    size: 14, color: active || c.pinned ? p.accent : p.mutedText),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -276,6 +277,8 @@ class _ProjectsPanelState extends State<ProjectsPanel> {
                   onSelected: (v) {
                     if (v == '__model') {
                       _chooseChatModel(context, app, c);
+                    } else if (v == '__pin') {
+                      chat.togglePin(c.id);
                     } else if (v == '__export') {
                       _export(context, app, c);
                     } else if (v == '__delete') {
@@ -287,6 +290,8 @@ class _ProjectsPanelState extends State<ProjectsPanel> {
                     }
                   },
                   itemBuilder: (_) => [
+                    PopupMenuItem(
+                        value: '__pin', child: Text(c.pinned ? tr('Desafixar') : tr('Fixar no topo'))),
                     PopupMenuItem(value: '__model', child: Text(tr('Modelo de IA deste chat…'))),
                     if (c.messages.isNotEmpty)
                       PopupMenuItem(value: '__export', child: Text(tr('Exportar conversa'))),

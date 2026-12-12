@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/chat_session.dart';
@@ -75,7 +78,7 @@ class ChatOverlay extends StatelessWidget {
   }
 }
 
-class ChatBubble extends StatelessWidget {
+class ChatBubble extends StatefulWidget {
   const ChatBubble({
     super.key,
     required this.message,
@@ -92,52 +95,118 @@ class ChatBubble extends StatelessWidget {
   final StephaniePalette palette;
 
   @override
+  State<ChatBubble> createState() => _ChatBubbleState();
+}
+
+class _ChatBubbleState extends State<ChatBubble> {
+  bool _hover = false;
+  bool _copied = false;
+  Timer? _reset;
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.message.text));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _reset?.cancel();
+    _reset = Timer(const Duration(milliseconds: 1600), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final p = palette, m = message;
+    final p = widget.palette, m = widget.message;
+    final compact = widget.compact, maxWidth = widget.maxWidth;
     final user = m.fromUser;
-    return Align(
-      alignment: user ? Alignment.centerRight : Alignment.centerLeft,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: Container(
-          margin: const EdgeInsets.only(top: 8),
-          padding: EdgeInsets.symmetric(
-              horizontal: compact ? 12 : 14, vertical: compact ? 8 : 10),
-          decoration: BoxDecoration(
-            color: user
-                ? p.accent.withValues(alpha: 0.16)
-                : p.surface.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.only(
-              topLeft: const Radius.circular(16),
-              topRight: const Radius.circular(16),
-              bottomLeft: Radius.circular(user ? 16 : 4),
-              bottomRight: Radius.circular(user ? 4 : 16),
-            ),
-            border: Border.all(
-              color: m.error
-                  ? StephaniePalette.bad.withValues(alpha: 0.5)
-                  : (user ? p.accent.withValues(alpha: 0.35) : p.border),
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SelectableText(
-                m.text,
-                style: TextStyle(
-                  color: m.error ? StephaniePalette.bad : p.text,
-                  fontSize: compact ? 13 : 14,
-                  height: 1.45,
-                ),
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Align(
+        alignment: user ? Alignment.centerRight : Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: EdgeInsets.symmetric(
+                horizontal: compact ? 12 : 14, vertical: compact ? 8 : 10),
+            decoration: BoxDecoration(
+              color: user
+                  ? p.accent.withValues(alpha: 0.16)
+                  : p.surface.withValues(alpha: 0.92),
+              borderRadius: BorderRadius.only(
+                topLeft: const Radius.circular(16),
+                topRight: const Radius.circular(16),
+                bottomLeft: Radius.circular(user ? 16 : 4),
+                bottomRight: Radius.circular(user ? 4 : 16),
               ),
-              if (m.model != null)
+              border: Border.all(
+                color: m.error
+                    ? StephaniePalette.bad.withValues(alpha: 0.5)
+                    : (user ? p.accent.withValues(alpha: 0.35) : p.border),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SelectableText(
+                  m.text,
+                  style: TextStyle(
+                    color: m.error ? StephaniePalette.bad : p.text,
+                    fontSize: compact ? 13 : 14,
+                    height: 1.45,
+                  ),
+                ),
+                // Rodapé: o modelo que respondeu e o botão de copiar (mais forte
+                // quando o mouse está em cima da mensagem).
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(m.model!,
-                      style: TextStyle(color: p.mutedText, fontSize: 10)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (m.model != null) ...[
+                        Flexible(
+                          child: Text(m.model!,
+                              overflow: TextOverflow.ellipsis,
+                              style:
+                                  TextStyle(color: p.mutedText, fontSize: 10)),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      AnimatedOpacity(
+                        duration: const Duration(milliseconds: 120),
+                        opacity: _hover || _copied ? 1 : 0.35,
+                        child: Tooltip(
+                          message: _copied ? tr('Copiado') : tr('Copiar'),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(6),
+                            onTap: _copy,
+                            child: Padding(
+                              padding: const EdgeInsets.all(3),
+                              child: Icon(
+                                  _copied
+                                      ? Icons.check_rounded
+                                      : Icons.content_copy_rounded,
+                                  size: 13,
+                                  semanticLabel: tr('Copiar'),
+                                  color: _copied
+                                      ? StephaniePalette.ok
+                                      : p.mutedText),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -198,7 +267,8 @@ class _ThinkingBubbleState extends State<ThinkingBubble>
           mainAxisSize: MainAxisSize.min,
           children: [
             Flexible(
-              child: Text(widget.activity ?? tr('{0} está pensando', [widget.name]),
+              child: Text(
+                  widget.activity ?? tr('{0} está pensando', [widget.name]),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: p.mutedText, fontSize: 13)),

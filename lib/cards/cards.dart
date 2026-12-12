@@ -11,6 +11,7 @@ import '../system/system_monitor.dart';
 import '../theme.dart';
 import '../widgets/panels.dart';
 import 'feature_cards.dart';
+import 'time_card.dart';
 import 'package:stephanie/i18n/i18n.dart';
 
 /// Conteúdo de cada card (o cabeçalho e a moldura ficam no DashboardCard).
@@ -23,6 +24,7 @@ Widget buildCardBody(CardKind kind) => switch (kind) {
       CardKind.actions => const ActionsCard(),
       CardKind.sites => const SitesCard(),
       CardKind.email => const EmailCard(),
+      CardKind.time => const TimeCard(),
     };
 
 // ---------------------------------------------------------------------------

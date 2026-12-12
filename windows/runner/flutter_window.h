@@ -40,6 +40,7 @@ class FlutterWindow : public Win32Window {
   void Notify(const std::string& method, const std::string& arg = "");
   void ShowToast(const std::wstring& title, const std::wstring& body);
   void SetMini(bool on);
+  void SetNotch(bool on, bool expanded);
 
   // The project to run.
   flutter::DartProject project_;
@@ -57,6 +58,11 @@ class FlutterWindow : public Win32Window {
   // Modo mini: janelinha sempre por cima; guarda o tamanho normal.
   bool mini_ = false;
   RECT normal_rect_ = {};
+
+  // Modo notch (beta): pílula sem moldura no topo da tela, sempre por cima.
+  bool notch_ = false;
+  LONG_PTR notch_saved_style_ = 0;
+  RECT notch_saved_rect_ = {};
 
   // Textos do menu da bandeja (no idioma do app).
   std::vector<std::wstring> menu_labels_ = {L"Abrir", L"Ouvir agora",

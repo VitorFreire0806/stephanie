@@ -5,9 +5,11 @@ import '../app_state.dart';
 import '../i18n/flags.dart';
 import '../i18n/i18n.dart';
 import '../settings/settings_dialog.dart';
+import '../system/desktop_shell.dart';
 import '../system/migration.dart';
 import '../theme.dart';
 import 'history_search.dart';
+import 'notch_view.dart';
 
 /// Um comando da paleta.
 class PaletteCommand {
@@ -37,6 +39,9 @@ List<PaletteCommand> paletteCommands(AppController app) {
       };
   return [
     PaletteCommand(tr('Nova conversa'), Icons.add_comment_outlined, (_) => app.chat.newConversation(), hint: 'Ctrl+N'),
+    if (DesktopShell.supported)
+      PaletteCommand(tr('Modo notch (beta)'), Icons.vertical_align_top_rounded, (_) => app.setNotch(true),
+          leading: NotchIcon(color: app.palette.mutedText, size: 18)),
     PaletteCommand(tr('Procurar nas conversas'), Icons.search_rounded, showHistorySearch, hint: 'Ctrl+F'),
     PaletteCommand(tr('Anexar arquivos'), Icons.attach_file_rounded, (_) async {
       final files = await pickFiles(tr('Escolha os arquivos'));

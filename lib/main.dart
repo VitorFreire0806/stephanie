@@ -10,6 +10,7 @@ import 'app_state.dart';
 import 'features/features.dart';
 import 'system/desktop_shell.dart';
 import 'widgets/memory_strip.dart';
+import 'widgets/notch_view.dart';
 import 'widgets/techlab_logo.dart';
 import 'widgets/command_palette.dart';
 import 'widgets/history_search.dart';
@@ -114,6 +115,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (failed.isNotEmpty && mounted) {
           _notify(tr('Não consegui ler: {0}', [failed.join(', ')]));
         }
+      };
+      // Timer do card Tempo: som, aviso na tela e notificação do Windows.
+      app.focusTimers.onTimerDone = () {
+        SystemSound.play(SystemSoundType.alert);
+        _notify(tr('O tempo do timer acabou.'));
+        _toast(tr('Timer'), tr('O tempo do timer acabou.'));
       };
       app.chat.onWorkerDone = (label, ok) => _toast(
           ok ? tr('{0} terminou', [label]) : tr('{0} parou com erro', [label]),
@@ -389,7 +396,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       },
       child: Focus(
         autofocus: true,
-        child: app.mini ? _miniScaffold(app, palette) : _scaffold(app, palette),
+        child: app.notch
+            ? NotchView(promptBar: _promptBar(app, palette))
+            : app.mini
+                ? _miniScaffold(app, palette)
+                : _scaffold(app, palette),
       ),
     );
   }
@@ -521,6 +532,13 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           const AlertBell(),
+                          // Modo notch (beta): só no Windows por enquanto.
+                          if (DesktopShell.supported)
+                            IconButton(
+                              tooltip: tr('Modo notch (beta): a {0} vira uma pílula no topo da tela', [app.assistantName]),
+                              onPressed: () => app.setNotch(true),
+                              icon: NotchIcon(color: palette.mutedText),
+                            ),
                           const SizedBox(width: 4),
                           ThemePicker(
                             current: app.theme,

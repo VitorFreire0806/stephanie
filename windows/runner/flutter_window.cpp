@@ -1,6 +1,7 @@
 #include "flutter_window.h"
 
 #include <flutter/standard_method_codec.h>
+#include <dwmapi.h>
 #include <objidl.h>
 #include <gdiplus.h>
 #include <shlwapi.h>
@@ -269,6 +270,16 @@ void FlutterWindow::SetupDesktopChannel() {
           }
           SetMini(on);
           result->Success();
+        } else if (name == "setNotch") {
+          bool on = false, expanded = false;
+          if (auto v = get("on")) {
+            if (auto b = std::get_if<bool>(v)) on = *b;
+          }
+          if (auto v = get("expanded")) {
+            if (auto b = std::get_if<bool>(v)) expanded = *b;
+          }
+          SetNotch(on, expanded);
+          result->Success();
         } else if (name == "quit") {
           close_to_tray_ = false;
           PostMessage(GetHandle(), WM_CLOSE, 0, 0);
@@ -386,6 +397,51 @@ void FlutterWindow::SetMini(bool on) {
                  normal_rect_.bottom - normal_rect_.top, SWP_SHOWWINDOW);
   }
   mini_ = on;
+}
+
+// Modo notch (beta): a janela vira uma pílula sem moldura no topo, no centro
+// da tela onde está, sempre por cima. Encolhida mostra só a rede e o nome;
+// crescida mostra a conversa. Ao sair, volta a moldura, o tamanho e o lugar.
+void FlutterWindow::SetNotch(bool on, bool expanded) {
+  HWND hwnd = GetHandle();
+  if (!on) {
+    if (!notch_) return;
+    SetWindowLongPtr(hwnd, GWL_STYLE, notch_saved_style_);
+    SetWindowPos(hwnd, HWND_NOTOPMOST, notch_saved_rect_.left,
+                 notch_saved_rect_.top,
+                 notch_saved_rect_.right - notch_saved_rect_.left,
+                 notch_saved_rect_.bottom - notch_saved_rect_.top,
+                 SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+    notch_ = false;
+    return;
+  }
+  if (!notch_) {
+    if (mini_) SetMini(false);
+    if (IsZoomed(hwnd)) ShowWindow(hwnd, SW_RESTORE);
+    GetWindowRect(hwnd, &notch_saved_rect_);
+    notch_saved_style_ = GetWindowLongPtr(hwnd, GWL_STYLE);
+    SetWindowLongPtr(hwnd, GWL_STYLE,
+                     (notch_saved_style_ & ~(WS_CAPTION | WS_THICKFRAME |
+                                             WS_MINIMIZEBOX | WS_MAXIMIZEBOX |
+                                             WS_SYSMENU)) |
+                         WS_POPUP);
+    // Cantos arredondados do Windows 11 (no 10 a pílula desenha os dela).
+    const DWORD round = 2;  // DWMWCP_ROUND
+    DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */,
+                          &round, sizeof(round));
+    notch_ = true;
+  }
+  MONITORINFO mi = {sizeof(mi)};
+  GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi);
+  const RECT work = mi.rcWork;
+  const UINT dpi = GetDpiForWindow(hwnd);
+  const int w = MulDiv(expanded ? 620 : 360, dpi, 96);
+  const int h = MulDiv(expanded ? 440 : 48, dpi, 96);
+  const int x = work.left + ((work.right - work.left) - w) / 2;
+  const int y = work.top + MulDiv(6, dpi, 96);
+  SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h,
+               SWP_FRAMECHANGED | SWP_SHOWWINDOW);
+  if (expanded) SetForegroundWindow(hwnd);
 }
 
 void FlutterWindow::Notify(const std::string& method, const std::string& arg) {

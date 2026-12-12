@@ -72,10 +72,12 @@ void main() {
     final app = _offline();
     await _pumpApp(tester, app);
 
-    app.hideCard(CardKind.actions);
+    // Ações rápidas começa escondida (o card Tempo fica no lugar dela).
+    expect(app.hidden.first, CardKind.actions);
+    app.hideCard(CardKind.time);
     await tester.pump();
     expect(find.byType(DashboardCard), findsNWidgets(5));
-    expect(app.hidden.first, CardKind.actions);
+    expect(app.hidden, contains(CardKind.time));
     // Os cards novos (sites, clientes, e-mail) começam escondidos.
     expect(app.hidden, contains(CardKind.sites));
 
@@ -108,7 +110,8 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(StephanieApp(controller: _offline()));
+      // Ações rápidas é opcional: liga em Configurações > Cards.
+      await tester.pumpWidget(StephanieApp(controller: _offline()..showCard(CardKind.actions)));
       await tester.pump(const Duration(milliseconds: 100));
 
       final sizes = [
@@ -131,14 +134,14 @@ void main() {
     app.moveCard(CardKind.status, toLeft: false, onto: CardKind.tasks);
     expect(app.left, [CardKind.pc, CardKind.server]);
     expect(app.right,
-        [CardKind.agenda, CardKind.status, CardKind.tasks, CardKind.actions]);
+        [CardKind.agenda, CardKind.status, CardKind.tasks, CardKind.time]);
 
     app.moveCard(CardKind.agenda, toLeft: false, onto: CardKind.tasks);
     expect(app.right,
-        [CardKind.status, CardKind.tasks, CardKind.agenda, CardKind.actions]);
+        [CardKind.status, CardKind.tasks, CardKind.agenda, CardKind.time]);
 
-    app.moveCard(CardKind.actions, toLeft: true);
-    expect(app.left.last, CardKind.actions);
+    app.moveCard(CardKind.time, toLeft: true);
+    expect(app.left.last, CardKind.time);
   });
 
   test('Tema azul royal existe', () {

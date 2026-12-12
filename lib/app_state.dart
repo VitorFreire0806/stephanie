@@ -19,6 +19,7 @@ import 'services/server_monitor.dart';
 import 'services/updates.dart';
 import 'knowledge/knowledge_base.dart';
 import 'features/self_config.dart';
+import 'features/time_tools.dart';
 import 'features/usage.dart';
 import 'system/desktop_shell.dart';
 import 'system/phone_server.dart';
@@ -37,7 +38,7 @@ const kRepoName = 'stephanie';
 const kDefaultAssistantName = 'Stephanie';
 
 /// Os cards disponíveis na tela.
-enum CardKind { status, pc, server, agenda, tasks, actions, sites, email }
+enum CardKind { status, pc, server, agenda, tasks, actions, sites, email, time }
 
 extension CardKindInfo on CardKind {
   String get title => titleFor(kDefaultAssistantName);
@@ -51,6 +52,7 @@ extension CardKindInfo on CardKind {
         CardKind.actions => tr('Ações rápidas'),
         CardKind.sites => tr('Sites'),
         CardKind.email => tr('E-mail'),
+        CardKind.time => tr('Tempo'),
       };
 
   IconData get icon => switch (this) {
@@ -62,6 +64,7 @@ extension CardKindInfo on CardKind {
         CardKind.actions => Icons.bolt_rounded,
         CardKind.sites => Icons.language_rounded,
         CardKind.email => Icons.mail_outline_rounded,
+        CardKind.time => Icons.schedule_rounded,
       };
 }
 
@@ -259,11 +262,55 @@ class TaskItem {
 /// Tudo o que o usuário configura, salvo num JSON só deste computador.
 class AppController extends ChangeNotifier {
   static const defaultLeft = [CardKind.status, CardKind.pc, CardKind.server];
+  // Ações rápidas continua disponível em Configurações > Cards; no lugar
+  // dela fica o card Tempo (relógios, cronômetro e timer).
   static const defaultRight = [
     CardKind.agenda,
     CardKind.tasks,
-    CardKind.actions
+    CardKind.time
   ];
+
+  /// Versão do arranjo dos cards (2 = card Tempo no lugar de Ações rápidas).
+  static const layoutVersion = 2;
+
+  /// Altura de cada card na coluna, como peso (1 = tamanho igual aos outros).
+  /// Muda arrastando a alça entre dois cards.
+  Map<CardKind, double> cardWeights = {};
+
+  /// O Tempo começa um pouco maior (relógios, cronômetro e timer cabem sem rolar).
+  static const _defaultWeights = {CardKind.time: 1.4};
+
+  double cardWeight(CardKind k) => cardWeights[k] ?? _defaultWeights[k] ?? 1.0;
+
+  /// Troca altura entre dois cards vizinhos (o total da coluna não muda).
+  void resizeCards(CardKind upper, CardKind lower, double upperWeight, double lowerWeight) {
+    cardWeights = {...cardWeights, upper: upperWeight, lower: lowerWeight};
+    _changed();
+  }
+
+  /// Volta os cards de uma coluna ao mesmo tamanho.
+  void resetCardSizes(List<CardKind> column) {
+    cardWeights = {...cardWeights}..removeWhere((k, _) => column.contains(k));
+    _changed();
+  }
+
+  /// Relógios mundiais do card Tempo (fusos IANA, ex.: "Europe/Lisbon").
+  /// O relógio local sempre aparece e não entra nesta lista.
+  List<String> worldClocks = [];
+
+  void addWorldClock(String zone) {
+    if (worldClocks.contains(zone)) return;
+    worldClocks = [...worldClocks, zone];
+    _changed();
+  }
+
+  void removeWorldClock(String zone) {
+    worldClocks = [...worldClocks]..remove(zone);
+    _changed();
+  }
+
+  /// Cronômetro e timer (continuam contando com o card escondido).
+  final focusTimers = FocusTimers();
 
   StephanieTheme theme = StephanieTheme.limao;
   List<CardKind> left = [...defaultLeft];
@@ -636,8 +683,33 @@ class AppController extends ChangeNotifier {
 
   void setMini(bool on) {
     if (on == mini) return;
+    if (on && notch) setNotch(false);
     mini = on;
     DesktopShell.setMini(on);
+    notifyListeners();
+  }
+
+  /// Modo notch (beta, só no Windows): a Stephanie vira uma pílula no topo da
+  /// tela, sempre por cima; cresce para conversar e volta a encolher.
+  bool notch = false;
+  bool notchExpanded = false;
+
+  void setNotch(bool on) {
+    if (on == notch) return;
+    if (on && mini) {
+      mini = false;
+      DesktopShell.setMini(false);
+    }
+    notch = on;
+    notchExpanded = false;
+    DesktopShell.setNotch(on);
+    notifyListeners();
+  }
+
+  void setNotchExpanded(bool expanded) {
+    if (!notch || expanded == notchExpanded) return;
+    notchExpanded = expanded;
+    DesktopShell.setNotch(true, expanded: expanded);
     notifyListeners();
   }
 
@@ -715,6 +787,23 @@ class AppController extends ChangeNotifier {
       if (j.containsKey('left')) left = cards(j['left']);
       if (j.containsKey('right')) right = cards(j['right']);
       right.removeWhere(left.contains);
+      // Quem vem de uma versão antiga ganha o card Tempo no lugar de Ações
+      // rápidas, uma vez só (Ações rápidas volta em Configurações > Cards).
+      if ((j['layoutVersion'] as int? ?? 1) < 2 && !left.contains(CardKind.time) && !right.contains(CardKind.time)) {
+        final col = left.contains(CardKind.actions) ? left : right;
+        final i = col.indexOf(CardKind.actions);
+        if (i >= 0) {
+          col[i] = CardKind.time;
+        } else {
+          right.add(CardKind.time);
+        }
+      }
+      worldClocks = [for (final z in (j['worldClocks'] as List? ?? const [])) '$z'];
+      cardWeights = {
+        for (final e in ((j['cardSizes'] as Map?) ?? const {}).entries)
+          for (final k in CardKind.values.where((k) => k.name == e.key))
+            k: ((e.value as num?)?.toDouble() ?? 1.0).clamp(0.2, 5.0),
+      };
       servers = [
         for (final s in (j['servers'] as List? ?? const []))
           ServerConfig.fromJson(s as Map<String, dynamic>, SecretStore.reveal),
@@ -798,6 +887,9 @@ class AppController extends ChangeNotifier {
         'phoneToken': phoneToken,
         'phonePort': phonePort,
         'usage': usage.toJson(),
+        'layoutVersion': layoutVersion,
+        'worldClocks': worldClocks,
+        'cardSizes': {for (final e in cardWeights.entries) e.key.name: e.value},
         'left': [for (final k in left) k.name],
         'right': [for (final k in right) k.name],
         'servers': [for (final s in servers) s.toJson(SecretStore.protect)],
@@ -844,13 +936,19 @@ class AppController extends ChangeNotifier {
 
   Timer? _saveTimer;
 
+  /// Rodando em `flutter test`: nunca grava no arquivo real de configurações.
+  static final bool _isTest = Platform.environment.containsKey('FLUTTER_TEST');
+
   void _changed() {
     notifyListeners();
     if (!persist) return;
     _saveTimer?.cancel();
+    // O arquivo é escolhido agora, não daqui a 400 ms: assim um teste que troca
+    // o arquivo e depois o devolve nunca grava no arquivo de quem usa o app.
+    final f = settingsFile;
+    if (_isTest && settingsFileOverride == null) return;
     _saveTimer = Timer(const Duration(milliseconds: 400), () async {
       try {
-        final f = settingsFile;
         await f.parent.create(recursive: true);
         await f.writeAsString(
             const JsonEncoder.withIndent('  ').convert(toJson()));
@@ -1177,6 +1275,7 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     updates.dispose();
+    focusTimers.dispose();
     features.dispose();
     wake.dispose();
     alertCenter.dispose();

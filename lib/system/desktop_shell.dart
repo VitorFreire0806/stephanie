@@ -84,6 +84,11 @@ class DesktopShell {
   /// Modo mini: janelinha no canto, sempre por cima das outras.
   static Future<void> setMini(bool on) => _call('setMini', {'on': on});
 
+  /// Modo notch (beta): pílula no topo da tela, sempre por cima; [expanded]
+  /// mostra a conversa, encolhida fica só a pílula.
+  static Future<void> setNotch(bool on, {bool expanded = false}) =>
+      _call('setNotch', {'on': on, 'expanded': expanded});
+
   static Future<void> removeTray() => _call('removeTray');
 
   static Future<void> setCloseToTray(bool enabled) =>

@@ -177,14 +177,36 @@ class _CardBoardState extends State<CardBoard> {
               active: candidates.isNotEmpty,
               dragging: _dragging != null);
         }
-        return Column(
-          children: [
-            for (var i = 0; i < cards.length; i++) ...[
-              if (i > 0) const SizedBox(height: 16),
-              Expanded(child: _slot(app, p, cards[i], isLeft)),
+        // Cada card ocupa a altura do seu peso; a alça entre dois cards
+        // passa altura de um para o outro (duplo clique iguala a coluna).
+        return LayoutBuilder(builder: (context, box) {
+          final total = cards.fold<double>(0, (a, k) => a + app.cardWeight(k));
+          final usable = box.maxHeight - 16.0 * (cards.length - 1);
+          return Column(
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0)
+                  _ResizeHandle(
+                    palette: p,
+                    onDrag: (dy) {
+                      final up = cards[i - 1], down = cards[i];
+                      final wUp = app.cardWeight(up), wDown = app.cardWeight(down);
+                      final dw = dy / usable * total;
+                      // Nenhum card fica com menos de ~80 pixels.
+                      final minW = 80 / usable * total;
+                      final newUp = (wUp + dw).clamp(minW, wUp + wDown - minW);
+                      app.resizeCards(up, down, newUp, wUp + wDown - newUp);
+                    },
+                    onReset: () => app.resetCardSizes(cards),
+                  ),
+                Expanded(
+                  flex: (app.cardWeight(cards[i]) * 1000).round(),
+                  child: _slot(app, p, cards[i], isLeft),
+                ),
+              ],
             ],
-          ],
-        );
+          );
+        });
       },
     );
   }
@@ -207,6 +229,58 @@ class _CardBoardState extends State<CardBoard> {
           onDragEnded: () => _setDragging(null),
           onClose: () => app.hideCard(kind),
           child: buildCardBody(kind),
+        ),
+      ),
+    );
+  }
+}
+
+/// Alça entre dois cards: arrastar para cima ou para baixo muda o tamanho
+/// deles; duplo clique deixa a coluna toda com o mesmo tamanho.
+class _ResizeHandle extends StatefulWidget {
+  const _ResizeHandle({required this.palette, required this.onDrag, required this.onReset});
+  final StephaniePalette palette;
+  final ValueChanged<double> onDrag;
+  final VoidCallback onReset;
+
+  @override
+  State<_ResizeHandle> createState() => _ResizeHandleState();
+}
+
+class _ResizeHandleState extends State<_ResizeHandle> {
+  bool _hover = false, _drag = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = widget.palette;
+    final on = _hover || _drag;
+    return MouseRegion(
+      cursor: SystemMouseCursors.resizeRow,
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: Tooltip(
+        message: tr('Arraste para mudar o tamanho (duplo clique iguala)'),
+        waitDuration: const Duration(milliseconds: 800),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onVerticalDragStart: (_) => setState(() => _drag = true),
+          onVerticalDragUpdate: (d) => widget.onDrag(d.delta.dy),
+          onVerticalDragEnd: (_) => setState(() => _drag = false),
+          onDoubleTap: widget.onReset,
+          child: SizedBox(
+            height: 16,
+            child: Center(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                width: on ? 48 : 28,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: on ? p.accent.withValues(alpha: 0.7) : p.border,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

@@ -18,6 +18,14 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.3.5 · What's new in 1.3.5 · Novedades de la 1.3.5
+
+![Fixar conversa e copiar mensagem](docs/media/stephanie-1.3.5.png)
+
+- 🇬🇧 **English:** a copy button on every message, **Pin to top** in each chat's "..." menu, and **Ctrl+N** for a new chat.
+- 🇧🇷 **Português:** botão de copiar em cada mensagem, **Fixar no topo** no menu "..." de cada chat e **Ctrl+N** para uma conversa nova.
+- 🇪🇸 **Español:** botón de copiar en cada mensaje, **Fijar arriba** en el menú "..." de cada chat y **Ctrl+N** para un chat nuevo.
+
 ## Novidades da 1.3.4 · What's new in 1.3.4 · Novedades de la 1.3.4
 
 ![Selo "Atualização" ao lado do nome e a aba Atualizações](docs/media/stephanie-1.3.4-atualizacao.png)

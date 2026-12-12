@@ -64,6 +64,12 @@ class UpdateWatcher {
 /// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
+    '1.3.5',
+    'Copiar mensagem: cada mensagem tem um botão de copiar (fica mais forte com o mouse em cima e '
+        'mostra um ✓ ao copiar). Fixar conversa: no menu "..." de cada chat, "Fixar no topo" deixa a '
+        'conversa sempre em cima da lista, com um alfinete. Ctrl+N abre uma conversa nova.'
+  ),
+  (
     '1.3.4',
     'Atualização dentro do app: a Stephanie procura versão nova no GitHub sozinha (a cada 15 minutos, '
         'a cada hora ou nunca) e mostra o botão "Atualização" ao lado do nome. Um clique baixa, troca a '

@@ -191,6 +191,7 @@ void main() {
     app.focusTimers.dispose();
   });
 
+  // O modo notch é só do Windows (a janela da ilha é do programa nativo).
   group('Modo notch (ilha)', () {
     // Os pedidos que a ilha faz ao Windows (recorte da janela).
     late List<MethodCall> calls;
@@ -343,5 +344,5 @@ void main() {
       tester.view.physicalSize = const Size(1440, 900);
       await frames(tester, 300);
     });
-  });
+  }, skip: !Platform.isWindows);
 }

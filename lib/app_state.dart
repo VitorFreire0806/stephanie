@@ -728,6 +728,44 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// Instalação automática das assinaturas, na primeira abertura: feita, e
+  /// quantas vezes já tentou (desiste depois de 3, para não insistir sem internet).
+  bool subscriptionSetupDone = false;
+  int subscriptionSetupTries = 0;
+
+  /// Os programas sendo instalados agora, e o que está acontecendo.
+  final subscriptionInstalling = ValueNotifier<Map<SubTool, String>>({});
+
+  /// Instala sozinho os programas de assinatura que faltam (escondido, pelo
+  /// instalador oficial) e liga cada um. Roda uma vez, na primeira abertura.
+  /// Devolve os que foram instalados agora.
+  Future<List<SubTool>> setupSubscriptions() async {
+    if (subscriptionSetupDone || subscriptionSetupTries >= 3) return const [];
+    subscriptionSetupTries++;
+    _changed();
+    final installed = <SubTool>[];
+    var failed = false;
+    for (final t in SubTool.values) {
+      if (dismissedSources.contains(subscriptionSource(t))) continue;
+      if (ToolFinder().find(t) == null) {
+        subscriptionInstalling.value = {...subscriptionInstalling.value, t: 'Instalando o ${t.tool}…'};
+        final why = await installSubscriptionTool(t, (m) {
+          subscriptionInstalling.value = {...subscriptionInstalling.value, t: m};
+        });
+        subscriptionInstalling.value = {...subscriptionInstalling.value}..remove(t);
+        if (why != null || ToolFinder().find(t) == null) {
+          failed = true;
+          continue;
+        }
+        installed.add(t);
+      }
+      enableSubscription(t);
+    }
+    if (!failed) subscriptionSetupDone = true;
+    _changed();
+    return installed;
+  }
+
   /// Liga uma assinatura (o programa já instalado).
   void enableSubscription(SubTool t) {
     if (subscriptionTools.contains(t)) return;
@@ -845,6 +883,8 @@ class AppController extends ChangeNotifier {
       desktopNotifications = j['desktopNotifications'] as bool? ?? true;
       phoneAccess = j['phoneAccess'] as bool? ?? false;
       updateCheckMinutes = j['updateCheckMinutes'] as int? ?? 60;
+      subscriptionSetupTries = j['subscriptionSetupTries'] as int? ?? 0;
+      subscriptionSetupDone = j['subscriptionSetupDone'] as bool? ?? false;
       phoneToken = j['phoneToken'] as String? ?? '';
       phonePort = j['phonePort'] as int? ?? 8765;
       usage.load(j['usage'] as Map<String, dynamic>?);
@@ -971,6 +1011,8 @@ class AppController extends ChangeNotifier {
         'language': language.name,
         'activeModel': activeModelId,
         'autoConnectAi': autoConnectAi,
+        'subscriptionSetupTries': subscriptionSetupTries,
+        'subscriptionSetupDone': subscriptionSetupDone,
         'showHistory': showHistory,
         'leftPanel': leftPanel.name,
         'saveConversations': saveConversations,
@@ -1350,6 +1392,7 @@ class AppController extends ChangeNotifier {
     focusTimers.dispose();
     notchAlert.dispose();
     subscriptionUsage.dispose();
+    subscriptionInstalling.dispose();
     features.dispose();
     wake.dispose();
     alertCenter.dispose();

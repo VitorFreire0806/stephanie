@@ -936,5 +936,6 @@
  "935": "Téléchargement de Claude Code…",
  "936": "Installation de Node.js… Windows peut demander une autorisation.",
  "937": "Utilisation du forfait : pas encore lue.",
- "938": "{0} n'indique pas l'utilisation du forfait."
+ "938": "{0} n'indique pas l'utilisation du forfait.",
+ "939": "Installé : {0}. Connectez-vous avec votre compte pour discuter via votre abonnement."
 }

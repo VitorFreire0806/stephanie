@@ -1740,6 +1740,26 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
+    return ValueListenableBuilder<Map<SubTool, String>>(
+      valueListenable: app.subscriptionInstalling,
+      builder: (context, installing, _) {
+        if (installing.isEmpty && _wasInstalling) {
+          // Terminou a instalação automática: procura de novo.
+          _wasInstalling = false;
+          _scan();
+        }
+        if (installing.isNotEmpty) _wasInstalling = true;
+        return _content(app, installing);
+      },
+    );
+  }
+
+  bool _wasInstalling = false;
+
+  String _installText(SubTool t, String m) =>
+      m.startsWith('Instalando o ') ? tr('Instalando o {0}…', [t.tool]) : tr(m);
+
+  Widget _content(AppController app, Map<SubTool, String> installing) {
     final p = app.palette;
     return _Box(
       child: Column(
@@ -1766,7 +1786,7 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
                         onPressed: () => _signIn(t),
                         child: Text(tr('Entrar com a conta'), style: TextStyle(color: p.accent, fontSize: 12)),
                       ),
-                    if (_busy.contains(t))
+                    if (_busy.contains(t) || installing.containsKey(t))
                       const Padding(
                         padding: EdgeInsets.all(12),
                         child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
@@ -1779,10 +1799,10 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
                       ),
                   ],
                 )),
-            if (_status[t] != null)
+            if ((installing[t] ?? _status[t]) != null)
               Padding(
                 padding: const EdgeInsets.only(left: 32, bottom: 6),
-                child: Text(_status[t]!, style: TextStyle(color: p.mutedText, fontSize: 11.5, height: 1.4)),
+                child: Text(installing[t] != null ? _installText(t, installing[t]!) : _status[t]!, style: TextStyle(color: p.mutedText, fontSize: 11.5, height: 1.4)),
               ),
             if (_help == t) _installHelp(p, t),
             if (t == SubTool.codex && app.subscriptionTools.contains(t)) _codexUsage(app, p),

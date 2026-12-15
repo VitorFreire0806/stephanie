@@ -405,6 +405,7 @@ const _ptPT = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': 'A instalar o Node.js… O Windows pode pedir permissão.',
   'Uso do plano: ainda não lido.': 'Uso do plano: ainda não lido.',
   'O {0} não informa o uso do plano.': 'O {0} não informa o uso do plano.',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Instalei: {0}. Inicie sessão com a sua conta para conversar pela sua assinatura.',
 };
 
 const _en = <String, String>{
@@ -1346,6 +1347,7 @@ const _en = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': 'Installing Node.js… Windows may ask for permission.',
   'Uso do plano: ainda não lido.': 'Plan usage: not read yet.',
   'O {0} não informa o uso do plano.': '{0} does not report plan usage.',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Installed: {0}. Sign in with your account to chat through your subscription.',
 };
 
 const _es = <String, String>{
@@ -2287,6 +2289,7 @@ const _es = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': 'Instalando Node.js… Windows puede pedir permiso.',
   'Uso do plano: ainda não lido.': 'Uso del plan: aún no leído.',
   'O {0} não informa o uso do plano.': '{0} no informa el uso del plan.',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Instalé: {0}. Inicia sesión con tu cuenta para conversar con tu suscripción.',
 };
 
 const _fr = <String, String>{
@@ -3228,6 +3231,7 @@ const _fr = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': 'Installation de Node.js… Windows peut demander une autorisation.',
   'Uso do plano: ainda não lido.': 'Utilisation du forfait : pas encore lue.',
   'O {0} não informa o uso do plano.': '{0} n\'indique pas l\'utilisation du forfait.',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Installé : {0}. Connectez-vous avec votre compte pour discuter via votre abonnement.',
 };
 
 const _it = <String, String>{
@@ -4169,6 +4173,7 @@ const _it = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': 'Installazione di Node.js… Windows potrebbe chiedere il permesso.',
   'Uso do plano: ainda não lido.': 'Utilizzo del piano: non ancora letto.',
   'O {0} não informa o uso do plano.': '{0} non indica l\'utilizzo del piano.',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Installato: {0}. Accedi con il tuo account per chattare con il tuo abbonamento.',
 };
 
 const _de = <String, String>{
@@ -5110,6 +5115,7 @@ const _de = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': 'Node.js wird installiert… Windows fragt eventuell nach einer Erlaubnis.',
   'Uso do plano: ainda não lido.': 'Plan-Nutzung: noch nicht gelesen.',
   'O {0} não informa o uso do plano.': '{0} meldet die Plan-Nutzung nicht.',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Installiert: {0}. Melde dich mit deinem Konto an, um über dein Abo zu chatten.',
 };
 
 const _uk = <String, String>{
@@ -6051,6 +6057,7 @@ const _uk = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': 'Встановлення Node.js… Windows може попросити дозвіл.',
   'Uso do plano: ainda não lido.': 'Використання плану: ще не прочитано.',
   'O {0} não informa o uso do plano.': '{0} не повідомляє використання плану.',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Встановлено: {0}. Увійдіть у свій обліковий запис, щоб спілкуватися через підписку.',
 };
 
 const _ru = <String, String>{
@@ -6992,6 +6999,7 @@ const _ru = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': 'Установка Node.js… Windows может запросить разрешение.',
   'Uso do plano: ainda não lido.': 'Использование плана: ещё не прочитано.',
   'O {0} não informa o uso do plano.': '{0} не сообщает использование плана.',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Установлено: {0}. Войдите в свою учётную запись, чтобы общаться через подписку.',
 };
 
 const _ja = <String, String>{
@@ -7933,6 +7941,7 @@ const _ja = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': 'Node.js をインストール中… Windows が許可を求めることがあります。',
   'Uso do plano: ainda não lido.': 'プランの使用量: まだ読み込んでいません。',
   'O {0} não informa o uso do plano.': '{0} はプランの使用量を報告しません。',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'インストールしました: {0}。サブスクリプションで会話するにはアカウントでサインインしてください。',
 };
 
 const _zh = <String, String>{
@@ -8874,6 +8883,7 @@ const _zh = <String, String>{
   'Instalando o Node.js… O Windows pode pedir permissão.': '正在安装 Node.js… Windows 可能会请求权限。',
   'Uso do plano: ainda não lido.': '套餐用量：尚未读取。',
   'O {0} não informa o uso do plano.': '{0} 不提供套餐用量。',
+  'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': '已安装：{0}。登录你的账户即可通过订阅聊天。',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

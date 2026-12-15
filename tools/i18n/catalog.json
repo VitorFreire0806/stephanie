@@ -936,5 +936,6 @@
  "Baixando o Claude Code…": "lib/settings/ai_tabs.dart",
  "Instalando o Node.js… O Windows pode pedir permissão.": "lib/settings/ai_tabs.dart",
  "Uso do plano: ainda não lido.": "lib/settings/ai_tabs.dart",
- "O {0} não informa o uso do plano.": "lib/settings/ai_tabs.dart"
+ "O {0} não informa o uso do plano.": "lib/settings/ai_tabs.dart",
+ "Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.": "lib/settings/ai_tabs.dart"
 }

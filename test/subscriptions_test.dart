@@ -250,5 +250,36 @@ void main() {
       expect(find.byType(UsageRing), findsNWidgets(2));
       await tester.pumpWidget(const SizedBox());
     });
+
+    test('na primeira abertura instala sozinho o que falta e liga tudo, uma vez só', () async {
+      final have = <SubTool>{SubTool.claude};
+      var calls = 0;
+      ToolFinder.override = (t) => have.contains(t) ? FoundTool('C:/x/${t.name}.cmd') : null;
+      subscriptionInstallOverride = (t, status) async {
+        calls++;
+        status('Instalando o ${t.tool}…');
+        if (t == SubTool.copilot) return 'sem internet';
+        have.add(t);
+        return null;
+      };
+      addTearDown(() {
+        ToolFinder.override = null;
+        subscriptionInstallOverride = null;
+      });
+      final app = AppController()
+        ..persist = false
+        ..live = false;
+      final first = await app.setupSubscriptions();
+      expect(first, [SubTool.codex, SubTool.gemini]);
+      expect(app.subscriptionTools, [SubTool.claude, SubTool.codex, SubTool.gemini]);
+      expect(app.subscriptionSetupDone, isFalse); // o Copilot falhou: tenta na próxima abertura
+      expect(app.subscriptionInstalling.value, isEmpty);
+      await app.setupSubscriptions();
+      await app.setupSubscriptions();
+      expect(app.subscriptionSetupTries, 3);
+      final before = calls;
+      expect(await app.setupSubscriptions(), isEmpty); // desiste depois de 3 tentativas
+      expect(calls, before);
+    });
   });
 }

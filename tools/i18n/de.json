@@ -936,5 +936,6 @@
  "935": "Claude Code wird heruntergeladen…",
  "936": "Node.js wird installiert… Windows fragt eventuell nach einer Erlaubnis.",
  "937": "Plan-Nutzung: noch nicht gelesen.",
- "938": "{0} meldet die Plan-Nutzung nicht."
+ "938": "{0} meldet die Plan-Nutzung nicht.",
+ "939": "Installiert: {0}. Melde dich mit deinem Konto an, um über dein Abo zu chatten."
 }

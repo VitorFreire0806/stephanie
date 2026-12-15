@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ai/chat_session.dart';
 import 'ai/discovery.dart';
+import 'ai/subscriptions.dart';
 import 'app_state.dart';
 import 'features/features.dart';
 import 'system/desktop_shell.dart';
@@ -345,7 +346,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final found = await discoverAi();
     if (!mounted) return;
     final added = app.applyDiscovery(found);
-    if (added.isEmpty) return;
+    if (added.isEmpty) {
+      await _setupSubscriptions();
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       behavior: SnackBarBehavior.floating,
       width: 520,
@@ -355,6 +359,27 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           : tr('Conectei automaticamente {0} IAs encontradas neste computador.', [added.length])),
       action: SnackBarAction(
         label: tr('Ver'),
+        onPressed: () => showSettings(context, tab: SettingsTab.modelos),
+      ),
+    ));
+    await _setupSubscriptions();
+  }
+
+  /// Na primeira abertura: instala sozinho o Claude Code, o Codex, o Gemini CLI
+  /// e o Copilot CLI e liga as assinaturas. No fim, avisa para entrar com a conta.
+  Future<void> _setupSubscriptions() async {
+    final app = AppScope.read(context);
+    if (!app.live) return;
+    final installed = await app.setupSubscriptions();
+    if (!mounted || installed.isEmpty) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+      behavior: SnackBarBehavior.floating,
+      width: 560,
+      duration: const Duration(seconds: 12),
+      content: Text(tr('Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.',
+          [installed.map((t) => t.tool).join(', ')])),
+      action: SnackBarAction(
+        label: tr('Entrar com a conta'),
         onPressed: () => showSettings(context, tab: SettingsTab.modelos),
       ),
     ));

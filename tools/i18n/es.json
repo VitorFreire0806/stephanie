@@ -936,5 +936,6 @@
  "935": "Descargando Claude Code…",
  "936": "Instalando Node.js… Windows puede pedir permiso.",
  "937": "Uso del plan: aún no leído.",
- "938": "{0} no informa el uso del plan."
+ "938": "{0} no informa el uso del plan.",
+ "939": "Instalé: {0}. Inicia sesión con tu cuenta para conversar con tu suscripción."
 }

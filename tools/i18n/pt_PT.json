@@ -399,5 +399,6 @@
  "935": "A transferir o Claude Code…",
  "936": "A instalar o Node.js… O Windows pode pedir permissão.",
  "937": "Uso do plano: ainda não lido.",
- "938": "O {0} não informa o uso do plano."
+ "938": "O {0} não informa o uso do plano.",
+ "939": "Instalei: {0}. Inicie sessão com a sua conta para conversar pela sua assinatura."
 }

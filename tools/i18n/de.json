@@ -926,5 +926,15 @@
  "925": "Claude (Abo)",
  "926": "ChatGPT (Abo)",
  "927": "Gemini (Abo)",
- "928": "Copilot (Abo)"
+ "928": "Copilot (Abo)",
+ "929": "{0} wird installiert…",
+ "930": "Automatische Installation fehlgeschlagen: {0}",
+ "931": "Melde dich im geöffneten Fenster mit deinem Konto an. Danach einfach chatten.",
+ "932": "Öffne ein Terminal und gib ein: {0}",
+ "933": "Anmelden",
+ "934": "Erneut versuchen",
+ "935": "Claude Code wird heruntergeladen…",
+ "936": "Node.js wird installiert… Windows fragt eventuell nach einer Erlaubnis.",
+ "937": "Plan-Nutzung: noch nicht gelesen.",
+ "938": "{0} meldet die Plan-Nutzung nicht."
 }

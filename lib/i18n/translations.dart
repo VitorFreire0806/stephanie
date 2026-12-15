@@ -395,6 +395,16 @@ const _ptPT = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT (assinatura)',
   'Gemini (assinatura)': 'Gemini (assinatura)',
   'Copilot (assinatura)': 'Copilot (assinatura)',
+  'Instalando o {0}…': 'A instalar o {0}…',
+  'Não deu para instalar sozinho: {0}': 'Não foi possível instalar sozinho: {0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': 'Inicie sessão com a sua conta na janela que abriu. Depois é só conversar.',
+  'Abra um terminal e digite: {0}': 'Abra um terminal e escreva: {0}',
+  'Entrar com a conta': 'Iniciar sessão',
+  'Tentar de novo': 'Tentar de novo',
+  'Baixando o Claude Code…': 'A transferir o Claude Code…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': 'A instalar o Node.js… O Windows pode pedir permissão.',
+  'Uso do plano: ainda não lido.': 'Uso do plano: ainda não lido.',
+  'O {0} não informa o uso do plano.': 'O {0} não informa o uso do plano.',
 };
 
 const _en = <String, String>{
@@ -1326,6 +1336,16 @@ const _en = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT (subscription)',
   'Gemini (assinatura)': 'Gemini (subscription)',
   'Copilot (assinatura)': 'Copilot (subscription)',
+  'Instalando o {0}…': 'Installing {0}…',
+  'Não deu para instalar sozinho: {0}': 'Could not install it automatically: {0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': 'Sign in with your account in the window that opened. Then just chat.',
+  'Abra um terminal e digite: {0}': 'Open a terminal and type: {0}',
+  'Entrar com a conta': 'Sign in',
+  'Tentar de novo': 'Try again',
+  'Baixando o Claude Code…': 'Downloading Claude Code…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': 'Installing Node.js… Windows may ask for permission.',
+  'Uso do plano: ainda não lido.': 'Plan usage: not read yet.',
+  'O {0} não informa o uso do plano.': '{0} does not report plan usage.',
 };
 
 const _es = <String, String>{
@@ -2257,6 +2277,16 @@ const _es = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT (suscripción)',
   'Gemini (assinatura)': 'Gemini (suscripción)',
   'Copilot (assinatura)': 'Copilot (suscripción)',
+  'Instalando o {0}…': 'Instalando {0}…',
+  'Não deu para instalar sozinho: {0}': 'No se pudo instalar automáticamente: {0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': 'Inicia sesión con tu cuenta en la ventana que se abrió. Después, solo conversa.',
+  'Abra um terminal e digite: {0}': 'Abre una terminal y escribe: {0}',
+  'Entrar com a conta': 'Iniciar sesión',
+  'Tentar de novo': 'Intentar de nuevo',
+  'Baixando o Claude Code…': 'Descargando Claude Code…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': 'Instalando Node.js… Windows puede pedir permiso.',
+  'Uso do plano: ainda não lido.': 'Uso del plan: aún no leído.',
+  'O {0} não informa o uso do plano.': '{0} no informa el uso del plan.',
 };
 
 const _fr = <String, String>{
@@ -3188,6 +3218,16 @@ const _fr = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT (abonnement)',
   'Gemini (assinatura)': 'Gemini (abonnement)',
   'Copilot (assinatura)': 'Copilot (abonnement)',
+  'Instalando o {0}…': 'Installation de {0}…',
+  'Não deu para instalar sozinho: {0}': 'Impossible d\'installer automatiquement : {0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': 'Connectez-vous avec votre compte dans la fenêtre ouverte. Ensuite, il n\'y a plus qu\'à discuter.',
+  'Abra um terminal e digite: {0}': 'Ouvrez un terminal et tapez : {0}',
+  'Entrar com a conta': 'Se connecter',
+  'Tentar de novo': 'Réessayer',
+  'Baixando o Claude Code…': 'Téléchargement de Claude Code…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': 'Installation de Node.js… Windows peut demander une autorisation.',
+  'Uso do plano: ainda não lido.': 'Utilisation du forfait : pas encore lue.',
+  'O {0} não informa o uso do plano.': '{0} n\'indique pas l\'utilisation du forfait.',
 };
 
 const _it = <String, String>{
@@ -4119,6 +4159,16 @@ const _it = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT (abbonamento)',
   'Gemini (assinatura)': 'Gemini (abbonamento)',
   'Copilot (assinatura)': 'Copilot (abbonamento)',
+  'Instalando o {0}…': 'Installazione di {0}…',
+  'Não deu para instalar sozinho: {0}': 'Impossibile installarlo da solo: {0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': 'Accedi con il tuo account nella finestra che si è aperta. Poi basta chattare.',
+  'Abra um terminal e digite: {0}': 'Apri un terminale e digita: {0}',
+  'Entrar com a conta': 'Accedi',
+  'Tentar de novo': 'Riprova',
+  'Baixando o Claude Code…': 'Download di Claude Code…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': 'Installazione di Node.js… Windows potrebbe chiedere il permesso.',
+  'Uso do plano: ainda não lido.': 'Utilizzo del piano: non ancora letto.',
+  'O {0} não informa o uso do plano.': '{0} non indica l\'utilizzo del piano.',
 };
 
 const _de = <String, String>{
@@ -5050,6 +5100,16 @@ const _de = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT (Abo)',
   'Gemini (assinatura)': 'Gemini (Abo)',
   'Copilot (assinatura)': 'Copilot (Abo)',
+  'Instalando o {0}…': '{0} wird installiert…',
+  'Não deu para instalar sozinho: {0}': 'Automatische Installation fehlgeschlagen: {0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': 'Melde dich im geöffneten Fenster mit deinem Konto an. Danach einfach chatten.',
+  'Abra um terminal e digite: {0}': 'Öffne ein Terminal und gib ein: {0}',
+  'Entrar com a conta': 'Anmelden',
+  'Tentar de novo': 'Erneut versuchen',
+  'Baixando o Claude Code…': 'Claude Code wird heruntergeladen…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': 'Node.js wird installiert… Windows fragt eventuell nach einer Erlaubnis.',
+  'Uso do plano: ainda não lido.': 'Plan-Nutzung: noch nicht gelesen.',
+  'O {0} não informa o uso do plano.': '{0} meldet die Plan-Nutzung nicht.',
 };
 
 const _uk = <String, String>{
@@ -5981,6 +6041,16 @@ const _uk = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT (підписка)',
   'Gemini (assinatura)': 'Gemini (підписка)',
   'Copilot (assinatura)': 'Copilot (підписка)',
+  'Instalando o {0}…': 'Встановлення {0}…',
+  'Não deu para instalar sozinho: {0}': 'Не вдалося встановити автоматично: {0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': 'Увійдіть у свій обліковий запис у вікні, що відкрилося. Далі просто спілкуйтеся.',
+  'Abra um terminal e digite: {0}': 'Відкрийте термінал і введіть: {0}',
+  'Entrar com a conta': 'Увійти',
+  'Tentar de novo': 'Спробувати ще',
+  'Baixando o Claude Code…': 'Завантаження Claude Code…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': 'Встановлення Node.js… Windows може попросити дозвіл.',
+  'Uso do plano: ainda não lido.': 'Використання плану: ще не прочитано.',
+  'O {0} não informa o uso do plano.': '{0} не повідомляє використання плану.',
 };
 
 const _ru = <String, String>{
@@ -6912,6 +6982,16 @@ const _ru = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT (подписка)',
   'Gemini (assinatura)': 'Gemini (подписка)',
   'Copilot (assinatura)': 'Copilot (подписка)',
+  'Instalando o {0}…': 'Установка {0}…',
+  'Não deu para instalar sozinho: {0}': 'Не удалось установить автоматически: {0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': 'Войдите в свою учётную запись в открывшемся окне. Дальше просто общайтесь.',
+  'Abra um terminal e digite: {0}': 'Откройте терминал и введите: {0}',
+  'Entrar com a conta': 'Войти',
+  'Tentar de novo': 'Попробовать снова',
+  'Baixando o Claude Code…': 'Загрузка Claude Code…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': 'Установка Node.js… Windows может запросить разрешение.',
+  'Uso do plano: ainda não lido.': 'Использование плана: ещё не прочитано.',
+  'O {0} não informa o uso do plano.': '{0} не сообщает использование плана.',
 };
 
 const _ja = <String, String>{
@@ -7843,6 +7923,16 @@ const _ja = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT（サブスク）',
   'Gemini (assinatura)': 'Gemini（サブスク）',
   'Copilot (assinatura)': 'Copilot（サブスク）',
+  'Instalando o {0}…': '{0} をインストール中…',
+  'Não deu para instalar sozinho: {0}': '自動でインストールできませんでした: {0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': '開いたウィンドウでアカウントにサインインしてください。あとは会話するだけです。',
+  'Abra um terminal e digite: {0}': 'ターミナルを開いて入力してください: {0}',
+  'Entrar com a conta': 'サインイン',
+  'Tentar de novo': 'もう一度試す',
+  'Baixando o Claude Code…': 'Claude Code をダウンロード中…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': 'Node.js をインストール中… Windows が許可を求めることがあります。',
+  'Uso do plano: ainda não lido.': 'プランの使用量: まだ読み込んでいません。',
+  'O {0} não informa o uso do plano.': '{0} はプランの使用量を報告しません。',
 };
 
 const _zh = <String, String>{
@@ -8774,6 +8864,16 @@ const _zh = <String, String>{
   'ChatGPT (assinatura)': 'ChatGPT（订阅）',
   'Gemini (assinatura)': 'Gemini（订阅）',
   'Copilot (assinatura)': 'Copilot（订阅）',
+  'Instalando o {0}…': '正在安装 {0}…',
+  'Não deu para instalar sozinho: {0}': '无法自动安装：{0}',
+  'Entre com a sua conta na janela que abriu. Depois é só conversar.': '在打开的窗口中登录你的账户。之后直接聊天即可。',
+  'Abra um terminal e digite: {0}': '打开终端并输入：{0}',
+  'Entrar com a conta': '登录',
+  'Tentar de novo': '重试',
+  'Baixando o Claude Code…': '正在下载 Claude Code…',
+  'Instalando o Node.js… O Windows pode pedir permissão.': '正在安装 Node.js… Windows 可能会请求权限。',
+  'Uso do plano: ainda não lido.': '套餐用量：尚未读取。',
+  'O {0} não informa o uso do plano.': '{0} 不提供套餐用量。',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

@@ -9,6 +9,7 @@ import 'ai/discovery.dart';
 import 'app_state.dart';
 import 'features/features.dart';
 import 'system/desktop_shell.dart';
+import 'widgets/subscription_rings.dart';
 import 'widgets/memory_strip.dart';
 import 'widgets/notch_view.dart';
 import 'widgets/techlab_logo.dart';
@@ -535,6 +536,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
+                          // Uso das assinaturas ligadas (Claude, ChatGPT, Gemini, Copilot).
+                          SubscriptionRings(
+                              onOpen: () => showSettings(context, tab: SettingsTab.modelos)),
                           const AlertBell(),
                           // Modo notch (beta): só no Windows por enquanto.
                           if (DesktopShell.supported)

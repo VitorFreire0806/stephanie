@@ -81,6 +81,10 @@ extension SubToolInfo on SubTool {
       };
 }
 
+/// A origem de um modelo de assinatura na lista de modelos (para não voltar
+/// sozinho depois que a pessoa desligar).
+String subscriptionSource(SubTool t) => 'sub:${t.name}';
+
 SubTool? subToolByName(String name) {
   for (final t in SubTool.values) {
     if (t.name == name) return t;
@@ -115,6 +119,8 @@ class ToolFinder {
     for (final dir in _dirs()) {
       for (final name in tool.binaries) {
         for (final file in _candidates(dir, name)) {
+          // O "copilot-shim" do VS Code só oferece instalar o Copilot CLI: não conta.
+          if (file.toLowerCase().contains('copilot-shim')) continue;
           if (File(file).existsSync()) return FoundTool(file);
         }
       }
@@ -508,5 +514,108 @@ Future<PlanUsage?> readCodexUsage({Duration timeout = const Duration(seconds: 15
       await p.stdin.close();
     } catch (_) {}
     await _killTree(p);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Instalar e entrar com a conta, com um clique
+
+/// O npm do Node.js, se houver.
+String? _npm() {
+  final dirs = [
+    ...?(Platform.environment['PATH'] ?? Platform.environment['Path'])?.split(Platform.isWindows ? ';' : ':'),
+    if (Platform.isWindows) ...[
+      '${Platform.environment['ProgramFiles'] ?? r'C:\Program Files'}\\nodejs',
+    ] else ...['/usr/local/bin', '/usr/bin'],
+  ];
+  for (final d in dirs) {
+    if (d.trim().isEmpty) continue;
+    final c = Platform.isWindows ? '${d.trim()}\\npm.cmd' : '${d.trim()}/npm';
+    if (File(c).existsSync()) return c;
+  }
+  return null;
+}
+
+/// Para os testes: troca a instalação de verdade.
+Future<String?> Function(SubTool tool, void Function(String) status)? subscriptionInstallOverride;
+
+/// Instala o programa oficial pelo instalador da própria empresa, escondido.
+/// Sem o Node.js, instala o Node.js antes (winget, no Windows). Devolve null
+/// quando deu certo, ou o motivo.
+Future<String?> installSubscriptionTool(SubTool tool, void Function(String) status) async {
+  if (subscriptionInstallOverride != null) return subscriptionInstallOverride!(tool, status);
+  try {
+    if (tool == SubTool.claude) {
+      status('Baixando o Claude Code…');
+      final r = Platform.isWindows
+          ? await Process.run('powershell',
+              ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', 'irm https://claude.ai/install.ps1 | iex'])
+          : await Process.run('bash', ['-c', 'curl -fsSL https://claude.ai/install.sh | bash']);
+      if (r.exitCode != 0) return _why(r);
+    } else {
+      var npm = _npm();
+      if (npm == null) {
+        if (!Platform.isWindows) return 'Instale o Node.js primeiro (nodejs.org).';
+        status('Instalando o Node.js… O Windows pode pedir permissão.');
+        final r = await Process.run('winget', [
+          'install', '--id', 'OpenJS.NodeJS.LTS', '-e', '--silent',
+          '--accept-package-agreements', '--accept-source-agreements',
+        ]);
+        npm = _npm();
+        if (npm == null) return r.exitCode == 0 ? 'Reinicie a Stephanie para terminar.' : _why(r);
+      }
+      status('Instalando o ${tool.tool}…');
+      final pkg = tool.install.split(' ').last;
+      final r = await Process.run(npm, ['install', '-g', pkg], runInShell: Platform.isWindows);
+      if (r.exitCode != 0) return _why(r);
+    }
+  } catch (e) {
+    return '$e';
+  }
+  return ToolFinder().find(tool) == null ? 'A instalação terminou, mas o ${tool.tool} não foi encontrado.' : null;
+}
+
+String _why(ProcessResult r) {
+  final t = _lastLine('${r.stderr}'.trim().isNotEmpty ? '${r.stderr}' : '${r.stdout}');
+  return t.isEmpty ? 'código ${r.exitCode}' : t;
+}
+
+/// Para os testes: não abre janela nenhuma.
+Future<bool> Function(SubTool tool)? subscriptionSignInOverride;
+
+/// Abre um terminal com o login do programa (a pessoa entra no navegador uma vez).
+Future<bool> openSubscriptionSignIn(SubTool tool) async {
+  if (subscriptionSignInOverride != null) return subscriptionSignInOverride!(tool);
+  final exe = ToolFinder().find(tool);
+  if (exe == null) return false;
+  final cmd = tool.signIn.split(' ');
+  final args = [exe.path, ...cmd.skip(1)];
+  try {
+    if (Platform.isWindows) {
+      // Start-Process abre uma janela de terminal própria para o login.
+      String q(String v) => "'${v.replaceAll("'", "''")}'";
+      final argList = args.skip(1).toList();
+      await Process.run('powershell', [
+        '-NoProfile',
+        '-WindowStyle',
+        'Hidden',
+        '-Command',
+        'Start-Process -FilePath ${q(exe.path)} -WorkingDirectory ${q(subscriptionWorkdir().path)}'
+            '${argList.isEmpty ? '' : ' -ArgumentList ${argList.map(q).join(',')}'}',
+      ]);
+    } else {
+      final line = args.map((a) => "'${a.replaceAll("'", "'\\''")}'").join(' ');
+      for (final term in const ['x-terminal-emulator', 'gnome-terminal', 'konsole', 'xterm']) {
+        try {
+          await Process.start(term, term == 'gnome-terminal' ? ['--', 'sh', '-c', line] : ['-e', 'sh', '-c', line],
+              mode: ProcessStartMode.detached);
+          return true;
+        } catch (_) {}
+      }
+      return false;
+    }
+    return true;
+  } catch (_) {
+    return false;
   }
 }

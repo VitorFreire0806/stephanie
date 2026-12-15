@@ -1661,7 +1661,8 @@ class _SubscriptionsBox extends StatefulWidget {
 class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
   final _found = <SubTool, FoundTool?>{};
   SubTool? _help;
-  PlanUsage? _codex;
+  final _busy = <SubTool>{};
+  final _status = <SubTool, String>{};
   bool _readingCodex = false;
   String? _codexMessage;
 
@@ -1678,47 +1679,61 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
     }
   }
 
-  AiModelConfig? _model(AppController app, SubTool t) {
-    for (final m in app.models) {
-      if (m.provider == AiProvider.subscription && m.model == t.name) return m;
-    }
-    return null;
-  }
-
-  void _toggle(AppController app, SubTool t, bool on) {
-    final m = _model(app, t);
+  /// Ligar: se o programa não estiver instalado, instala sozinho e abre o login.
+  Future<void> _toggle(AppController app, SubTool t, bool on) async {
     if (!on) {
-      if (m != null) app.removeModel(m.id);
-      setState(() {});
+      app.disableSubscription(t);
+      setState(() => _status.remove(t));
       return;
     }
     setState(_scan);
     if (_found[t] == null) {
-      setState(() => _help = t);
+      setState(() {
+        _busy.add(t);
+        _help = null;
+        _status[t] = tr('Instalando o {0}…', [t.tool]);
+      });
+      final why = await installSubscriptionTool(t, (m) {
+        if (mounted) setState(() => _status[t] = tr(m));
+      });
+      if (!mounted) return;
+      setState(() {
+        _busy.remove(t);
+        _scan();
+      });
+      if (why != null || _found[t] == null) {
+        setState(() {
+          _status[t] = tr('Não deu para instalar sozinho: {0}', [why ?? '']);
+          _help = t;
+        });
+        return;
+      }
+      app.enableSubscription(t);
+      await _signIn(t);
       return;
     }
-    if (m == null) {
-      app.addModel(AiModelConfig(
-          id: newId(),
-          name: tr(t.modelName),
-          provider: AiProvider.subscription,
-          baseUrl: '',
-          model: t.name));
-    }
-    setState(() => _help = null);
+    app.enableSubscription(t);
+    setState(() => _status.remove(t));
   }
 
-  Future<void> _readCodex() async {
+  Future<void> _signIn(SubTool t) async {
+    final ok = await openSubscriptionSignIn(t);
+    if (!mounted) return;
+    setState(() => _status[t] = ok
+        ? tr('Entre com a sua conta na janela que abriu. Depois é só conversar.')
+        : tr('Abra um terminal e digite: {0}', [t.signIn]));
+  }
+
+  Future<void> _readCodex(AppController app) async {
     setState(() {
       _readingCodex = true;
       _codexMessage = null;
     });
-    final u = await readCodexUsage();
+    final ok = await app.refreshSubscriptionUsage();
     if (!mounted) return;
     setState(() {
       _readingCodex = false;
-      _codex = u;
-      _codexMessage = u == null ? tr('O Codex não respondeu. Confira se você entrou com "codex login".') : null;
+      _codexMessage = ok ? null : tr('O Codex não respondeu. Confira se você entrou com "codex login".');
     });
   }
 
@@ -1743,13 +1758,34 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
                     size: 20),
                 title: '${t.plan} · ${t.tool}',
                 subtitle: _found[t] != null ? tr('Instalado') : tr('Não instalado'),
-                trailing: Switch(
-                  value: _model(app, t) != null,
-                  activeThumbColor: p.accent,
-                  onChanged: (v) => _toggle(app, t, v),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (_found[t] != null && app.subscriptionTools.contains(t))
+                      TextButton(
+                        onPressed: () => _signIn(t),
+                        child: Text(tr('Entrar com a conta'), style: TextStyle(color: p.accent, fontSize: 12)),
+                      ),
+                    if (_busy.contains(t))
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+                      )
+                    else
+                      Switch(
+                        value: app.subscriptionTools.contains(t),
+                        activeThumbColor: p.accent,
+                        onChanged: (v) => _toggle(app, t, v),
+                      ),
+                  ],
                 )),
+            if (_status[t] != null)
+              Padding(
+                padding: const EdgeInsets.only(left: 32, bottom: 6),
+                child: Text(_status[t]!, style: TextStyle(color: p.mutedText, fontSize: 11.5, height: 1.4)),
+              ),
             if (_help == t) _installHelp(p, t),
-            if (t == SubTool.codex && _found[t] != null) _codexUsage(p),
+            if (t == SubTool.codex && app.subscriptionTools.contains(t)) _codexUsage(app, p),
           ],
           const SizedBox(height: 6),
           Text(
@@ -1801,7 +1837,7 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
                 ),
                 TextButton(
                   onPressed: () => _toggle(AppScope.read(context), t, true),
-                  child: Text(tr('Já instalei'), style: TextStyle(color: p.text)),
+                  child: Text(tr('Tentar de novo'), style: TextStyle(color: p.text)),
                 ),
               ],
             ),
@@ -1809,7 +1845,8 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
         ),
       );
 
-  Widget _codexUsage(StephaniePalette p) {
+  Widget _codexUsage(AppController app, StephaniePalette p) {
+    final codex = app.subscriptionUsage.value[SubTool.codex];
     String reset(DateTime d) {
       final now = DateTime.now();
       final hm = '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -1858,21 +1895,21 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
           Row(
             children: [
               Text(tr('Uso do plano'), style: TextStyle(color: p.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
-              if (_codex?.planType != null) ...[
+              if (codex?.planType != null) ...[
                 const SizedBox(width: 6),
-                StatusPill(_codex!.planType!, tone: PillTone.neutral, palette: p),
+                StatusPill(codex!.planType!, tone: PillTone.neutral, palette: p),
               ],
               const Spacer(),
               TextButton.icon(
-                onPressed: _readingCodex ? null : _readCodex,
+                onPressed: _readingCodex ? null : () => _readCodex(app),
                 icon: Icon(Icons.refresh_rounded, size: 16, color: p.accent),
                 label: Text(_readingCodex ? tr('Perguntando ao Codex…') : tr('Ver uso'),
                     style: TextStyle(color: p.accent, fontSize: 12)),
               ),
             ],
           ),
-          if (_codex?.fiveHour != null) bar(tr('5 horas'), _codex!.fiveHour!),
-          if (_codex?.week != null) bar(tr('Semana'), _codex!.week!),
+          if (codex?.fiveHour != null) bar(tr('5 horas'), codex!.fiveHour!),
+          if (codex?.week != null) bar(tr('Semana'), codex!.week!),
           if (_codexMessage != null)
             Padding(
               padding: const EdgeInsets.only(top: 6),

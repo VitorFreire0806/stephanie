@@ -926,5 +926,15 @@
  "Claude (assinatura)": "lib/settings/ai_tabs.dart",
  "ChatGPT (assinatura)": "lib/settings/ai_tabs.dart",
  "Gemini (assinatura)": "lib/settings/ai_tabs.dart",
- "Copilot (assinatura)": "lib/settings/ai_tabs.dart"
+ "Copilot (assinatura)": "lib/settings/ai_tabs.dart",
+ "Instalando o {0}…": "lib/settings/ai_tabs.dart",
+ "Não deu para instalar sozinho: {0}": "lib/settings/ai_tabs.dart",
+ "Entre com a sua conta na janela que abriu. Depois é só conversar.": "lib/settings/ai_tabs.dart",
+ "Abra um terminal e digite: {0}": "lib/settings/ai_tabs.dart",
+ "Entrar com a conta": "lib/settings/ai_tabs.dart",
+ "Tentar de novo": "lib/settings/ai_tabs.dart",
+ "Baixando o Claude Code…": "lib/settings/ai_tabs.dart",
+ "Instalando o Node.js… O Windows pode pedir permissão.": "lib/settings/ai_tabs.dart",
+ "Uso do plano: ainda não lido.": "lib/settings/ai_tabs.dart",
+ "O {0} não informa o uso do plano.": "lib/settings/ai_tabs.dart"
 }

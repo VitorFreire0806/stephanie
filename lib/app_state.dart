@@ -10,6 +10,7 @@ import 'ai/ai_models.dart';
 import 'ai/chat_session.dart';
 import 'ai/discovery.dart';
 import 'ai/ollama_manager.dart';
+import 'ai/subscriptions.dart';
 import 'ai/tools.dart';
 import 'features/features.dart';
 import 'i18n/i18n.dart';
@@ -700,6 +701,59 @@ class AppController extends ChangeNotifier {
   /// Aviso que abre a ilha por alguns segundos (timer, agente, resposta).
   final notchAlert = ValueNotifier<NotchAlert?>(null);
 
+  // ---- Assinaturas (Claude Code, Codex, Gemini CLI, Copilot CLI)
+
+  /// As assinaturas ligadas, na ordem da lista.
+  List<SubTool> get subscriptionTools => [
+        for (final t in SubTool.values)
+          if (models.any((m) => m.provider == AiProvider.subscription && m.model == t.name)) t,
+      ];
+
+  /// O último uso do plano lido de cada assinatura (hoje só o Codex informa).
+  final subscriptionUsage = ValueNotifier<Map<SubTool, PlanUsage>>({});
+  bool _readingUsage = false;
+
+  /// Pergunta o uso do plano às assinaturas ligadas que informam. Devolve
+  /// false quando o Codex não respondeu.
+  Future<bool> refreshSubscriptionUsage() async {
+    if (_readingUsage || !subscriptionTools.contains(SubTool.codex)) return true;
+    _readingUsage = true;
+    try {
+      final u = await readCodexUsage();
+      if (u == null) return false;
+      subscriptionUsage.value = {...subscriptionUsage.value, SubTool.codex: u};
+      return true;
+    } finally {
+      _readingUsage = false;
+    }
+  }
+
+  /// Liga uma assinatura (o programa já instalado).
+  void enableSubscription(SubTool t) {
+    if (subscriptionTools.contains(t)) return;
+    dismissedSources.remove(subscriptionSource(t));
+    final cfg = AiModelConfig(
+        id: newId(),
+        name: t.modelName,
+        provider: AiProvider.subscription,
+        baseUrl: '',
+        model: t.name,
+        sourceId: subscriptionSource(t));
+    models.add(cfg);
+    activeModelId ??= cfg.id;
+    _changed();
+  }
+
+  /// Desliga: sai da lista e não volta sozinha na próxima busca.
+  void disableSubscription(SubTool t) {
+    for (final m in [...models]) {
+      if (m.provider == AiProvider.subscription && m.model == t.name) removeModel(m.id);
+    }
+    dismissedSources.add(subscriptionSource(t));
+    subscriptionUsage.value = {...subscriptionUsage.value}..remove(t);
+    _changed();
+  }
+
   void showNotchAlert(String title, String body, {IconData icon = Icons.notifications_rounded, int page = 0}) {
     if (!notch) return;
     notchAlert.value = NotchAlert(title, body, icon, page, DateTime.now());
@@ -1295,6 +1349,7 @@ class AppController extends ChangeNotifier {
     updates.dispose();
     focusTimers.dispose();
     notchAlert.dispose();
+    subscriptionUsage.dispose();
     features.dispose();
     wake.dispose();
     alertCenter.dispose();

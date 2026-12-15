@@ -3,6 +3,7 @@ import 'dart:io';
 import '../app_state.dart';
 import 'ai_models.dart';
 import 'http_json.dart';
+import 'subscriptions.dart';
 
 /// Uma IA encontrada neste computador.
 class DiscoveredAi {
@@ -40,7 +41,7 @@ class DiscoveredAi {
 
   AiModelConfig toConfig({String? model}) => AiModelConfig(
         id: newId(),
-        name: '$label · ${model ?? suggestedModel}',
+        name: provider == AiProvider.subscription ? label : '$label · ${model ?? suggestedModel}',
         provider: provider,
         baseUrl: baseUrl,
         model: model ?? suggestedModel ?? '',
@@ -158,7 +159,28 @@ Future<List<DiscoveredAi>> discoverAi(
       ));
     }
   }
+  // 4. Assinaturas: o programa oficial (Claude Code, Codex, Gemini CLI,
+  // Copilot CLI) instalado. Já entra ligado; quem desligar não volta sozinho.
+  results.addAll(discoverSubscriptions());
   return results;
+}
+
+/// Os programas de assinatura instalados, prontos para conversar.
+List<DiscoveredAi> discoverSubscriptions() {
+  final finder = ToolFinder();
+  return [
+    for (final t in SubTool.values)
+      if (finder.find(t) != null)
+        DiscoveredAi(
+          sourceId: subscriptionSource(t),
+          label: t.modelName,
+          origin: t.tool,
+          provider: AiProvider.subscription,
+          baseUrl: '',
+          models: [t.name],
+          ready: true,
+        ),
+  ];
 }
 
 Future<DiscoveredAi?> _checkCloud(String variable, String label,

@@ -926,5 +926,15 @@
  "925": "Claude (subscription)",
  "926": "ChatGPT (subscription)",
  "927": "Gemini (subscription)",
- "928": "Copilot (subscription)"
+ "928": "Copilot (subscription)",
+ "929": "Installing {0}…",
+ "930": "Could not install it automatically: {0}",
+ "931": "Sign in with your account in the window that opened. Then just chat.",
+ "932": "Open a terminal and type: {0}",
+ "933": "Sign in",
+ "934": "Try again",
+ "935": "Downloading Claude Code…",
+ "936": "Installing Node.js… Windows may ask for permission.",
+ "937": "Plan usage: not read yet.",
+ "938": "{0} does not report plan usage."
 }

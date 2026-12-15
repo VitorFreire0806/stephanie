@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stephanie/ai/ai_models.dart';
+import 'package:stephanie/ai/discovery.dart';
 import 'package:stephanie/ai/subscriptions.dart';
 import 'package:stephanie/app_state.dart';
 import 'package:stephanie/settings/settings_dialog.dart';
+import 'package:stephanie/widgets/subscription_rings.dart';
 
 void main() {
   group('Assinaturas pelos programas oficiais', () {
@@ -125,7 +127,11 @@ void main() {
     testWidgets('Configurações > Modelos de IA: ligar a assinatura instalada e ver como instalar a outra',
         (tester) async {
       ToolFinder.override = (t) => t == SubTool.claude ? const FoundTool('C:/x/claude.exe') : null;
-      addTearDown(() => ToolFinder.override = null);
+      subscriptionInstallOverride = (t, status) async => 'sem internet';
+      addTearDown(() {
+        ToolFinder.override = null;
+        subscriptionInstallOverride = null;
+      });
       final app = AppController()
         ..persist = false
         ..live = false;
@@ -151,8 +157,10 @@ void main() {
       await tester.pump();
       expect(app.models.where((m) => m.provider == AiProvider.subscription).map((m) => m.model), ['claude']);
 
-      await tester.tap(switchOf('Google / Gemini · Gemini CLI')); // não está instalado
+      await tester.tap(switchOf('Google / Gemini · Gemini CLI')); // não está instalado: tenta instalar sozinho
       await tester.pump();
+      await tester.pump();
+      expect(find.text('Não deu para instalar sozinho: sem internet'), findsOneWidget);
       expect(find.text('npm install -g @google/gemini-cli'), findsOneWidget);
       expect(app.models.where((m) => m.model == 'gemini'), isEmpty);
 
@@ -160,6 +168,87 @@ void main() {
       await tester.pump();
       expect(app.models.where((m) => m.provider == AiProvider.subscription), isEmpty);
       expect(tester.takeException(), isNull);
+    });
+
+    test('instalado já entra ligado; desligado não volta sozinho', () {
+      ToolFinder.override = (t) => t == SubTool.codex ? const FoundTool('C:/x/codex.cmd') : null;
+      addTearDown(() => ToolFinder.override = null);
+      final app = AppController()
+        ..persist = false
+        ..live = false;
+      final found = discoverSubscriptions();
+      expect(found.map((d) => d.sourceId), ['sub:codex']);
+      expect(app.applyDiscovery(found), ['ChatGPT (assinatura)']);
+      expect(app.subscriptionTools, [SubTool.codex]);
+      expect(app.activeModel!.provider, AiProvider.subscription);
+      app.disableSubscription(SubTool.codex);
+      expect(app.subscriptionTools, isEmpty);
+      expect(app.applyDiscovery(discoverSubscriptions()), isEmpty);
+      app.enableSubscription(SubTool.codex);
+      expect(app.subscriptionTools, [SubTool.codex]);
+    });
+
+    testWidgets('um clique instala, liga e abre o login', (tester) async {
+      var installed = false;
+      final signIns = <SubTool>[];
+      ToolFinder.override = (t) => t == SubTool.gemini && installed ? const FoundTool('C:/x/gemini.cmd') : null;
+      subscriptionInstallOverride = (t, status) async {
+        status('Instalando o Gemini CLI…');
+        installed = true;
+        return null;
+      };
+      subscriptionSignInOverride = (t) async {
+        signIns.add(t);
+        return true;
+      };
+      addTearDown(() {
+        ToolFinder.override = null;
+        subscriptionInstallOverride = null;
+        subscriptionSignInOverride = null;
+      });
+      final app = AppController()
+        ..persist = false
+        ..live = false;
+      tester.view.physicalSize = const Size(1400, 2600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+          home: AppScope(
+              controller: app, child: const Scaffold(body: SettingsDialog(initialTab: SettingsTab.modelos)))));
+      await tester.pump(const Duration(milliseconds: 300));
+      final row = find.text('Google / Gemini · Gemini CLI');
+      await tester.scrollUntilVisible(row, 150, scrollable: find.byType(Scrollable).last);
+      await tester.tap(find.descendant(
+          of: find.ancestor(of: row, matching: find.byType(Row)).first, matching: find.byType(Switch)));
+      await tester.pump();
+      await tester.pump();
+      expect(app.subscriptionTools, [SubTool.gemini]);
+      expect(signIns, [SubTool.gemini]);
+      expect(find.text('Entre com a sua conta na janela que abriu. Depois é só conversar.'), findsOneWidget);
+      expect(find.text('Entrar com a conta'), findsOneWidget);
+    });
+
+    testWidgets('anéis de uso no topo: sigla sem dado, porcentagem com dado', (tester) async {
+      final app = AppController()
+        ..persist = false
+        ..live = false;
+      app.enableSubscription(SubTool.claude);
+      app.enableSubscription(SubTool.codex);
+      await tester.pumpWidget(MaterialApp(
+          home: AppScope(controller: app, child: const Scaffold(body: Center(child: SubscriptionRings())))));
+      expect(find.text('CL'), findsOneWidget);
+      expect(find.text('GPT'), findsOneWidget);
+      app.subscriptionUsage.value = {
+        SubTool.codex: PlanUsage(
+            fiveHour: PlanWindow(42, DateTime.now().add(const Duration(hours: 2))),
+            week: PlanWindow(70, DateTime.now().add(const Duration(days: 3))),
+            at: DateTime.now()),
+      };
+      await tester.pump();
+      expect(find.text('42'), findsOneWidget);
+      expect(find.text('GPT'), findsNothing);
+      expect(find.byType(UsageRing), findsNWidgets(2));
+      await tester.pumpWidget(const SizedBox());
     });
   });
 }

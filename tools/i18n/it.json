@@ -926,5 +926,15 @@
  "925": "Claude (abbonamento)",
  "926": "ChatGPT (abbonamento)",
  "927": "Gemini (abbonamento)",
- "928": "Copilot (abbonamento)"
+ "928": "Copilot (abbonamento)",
+ "929": "Installazione di {0}…",
+ "930": "Impossibile installarlo da solo: {0}",
+ "931": "Accedi con il tuo account nella finestra che si è aperta. Poi basta chattare.",
+ "932": "Apri un terminale e digita: {0}",
+ "933": "Accedi",
+ "934": "Riprova",
+ "935": "Download di Claude Code…",
+ "936": "Installazione di Node.js… Windows potrebbe chiedere il permesso.",
+ "937": "Utilizzo del piano: non ancora letto.",
+ "938": "{0} non indica l'utilizzo del piano."
 }

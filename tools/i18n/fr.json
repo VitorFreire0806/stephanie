@@ -926,5 +926,15 @@
  "925": "Claude (abonnement)",
  "926": "ChatGPT (abonnement)",
  "927": "Gemini (abonnement)",
- "928": "Copilot (abonnement)"
+ "928": "Copilot (abonnement)",
+ "929": "Installation de {0}…",
+ "930": "Impossible d'installer automatiquement : {0}",
+ "931": "Connectez-vous avec votre compte dans la fenêtre ouverte. Ensuite, il n'y a plus qu'à discuter.",
+ "932": "Ouvrez un terminal et tapez : {0}",
+ "933": "Se connecter",
+ "934": "Réessayer",
+ "935": "Téléchargement de Claude Code…",
+ "936": "Installation de Node.js… Windows peut demander une autorisation.",
+ "937": "Utilisation du forfait : pas encore lue.",
+ "938": "{0} n'indique pas l'utilisation du forfait."
 }

@@ -64,6 +64,14 @@ class UpdateWatcher {
 /// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
+    '1.4.0',
+    'Modo notch virou uma ilha, como o notch do MacBook: janela transparente no topo da tela, animação '
+        'de mola, e os cliques fora da ilha passam para os programas de baixo. Fechada, mostra a hora (ou o '
+        'timer, ou "Pensando…"); com o mouse parado em cima, abre em três páginas: Conversa, Painel (Meu PC, '
+        'Foco e Agentes) e Relógios, com Ctrl+1, 2 e 3. Avisos abrem a ilha sozinhos: fim do timer, agente '
+        'que terminou e resposta pronta.'
+  ),
+  (
     '1.3.6',
     'Card Tempo no lugar de Ações rápidas (que continua em Configurações > Cards): relógio local, '
         'relógios mundiais com busca de cidades e horário de verão, cronômetro e timer de 5, 15 ou 25 '

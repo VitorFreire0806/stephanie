@@ -18,6 +18,14 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.4.0 · What's new in 1.4.0 · Novedades de la 1.4.0
+
+![A ilha do modo notch: fechada, Conversa, Painel e Relógios](docs/media/stephanie-1.4.0-ilha.png)
+
+- 🇬🇧 **English:** **notch mode (beta, Windows) becomes an island** at the top of the screen: a transparent window with a spring animation, where clicks outside the island reach the apps below. Three pages (**Chat**, **Dashboard** and **Clocks**, Ctrl+1/2/3) and live alerts (timer done, agent finished, reply ready). Inspired by [Coucou](https://github.com/Louis-CFM/coucou) (MIT).
+- 🇧🇷 **Português:** **o modo notch (beta, Windows) virou uma ilha** no topo da tela: janela transparente com animação de mola, e os cliques fora da ilha vão para os programas de baixo. Três páginas (**Conversa**, **Painel** e **Relógios**, Ctrl+1/2/3) e avisos ao vivo (fim do timer, agente que terminou, resposta pronta). Inspirado no [Coucou](https://github.com/Louis-CFM/coucou) (MIT).
+- 🇪🇸 **Español:** **el modo notch (beta, Windows) se convierte en una isla** arriba de la pantalla: ventana transparente con animación de muelle, y los clics fuera de la isla llegan a los programas de abajo. Tres páginas (**Chat**, **Panel** y **Relojes**, Ctrl+1/2/3) y avisos en vivo (fin del temporizador, agente que terminó, respuesta lista). Inspirado en [Coucou](https://github.com/Louis-CFM/coucou) (MIT).
+
 ## Novidades da 1.3.6 · What's new in 1.3.6 · Novedades de la 1.3.6
 
 ![Modo notch, card Tempo e cards com tamanho ajustável](docs/media/stephanie-1.3.6.png)

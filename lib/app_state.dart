@@ -695,6 +695,14 @@ class AppController extends ChangeNotifier {
   bool notch = false;
   bool notchExpanded = false;
 
+  /// Abrir já no modo notch (o padrão). Desligado, abre a janela normal.
+  bool startInNotch = true;
+
+  void setStartInNotch(bool v) {
+    startInNotch = v;
+    _changed();
+  }
+
   /// Página da ilha aberta: 0 conversa, 1 painel, 2 relógios.
   int notchPage = 0;
 
@@ -915,6 +923,7 @@ class AppController extends ChangeNotifier {
       customColor = Color(j['customColor'] as int? ?? 0xFFFF4FA3);
       // Quem já tinha configurações não passa pelos primeiros passos.
       onboarded = j['onboarded'] as bool? ?? true;
+      startInNotch = j['startInNotch'] as bool? ?? true;
       followSystemTheme = j['followSystemTheme'] as bool? ?? false;
       textScale = (j['textScale'] as num?)?.toDouble() ?? 1.0;
       compact = j['compact'] as bool? ?? false;
@@ -1028,6 +1037,7 @@ class AppController extends ChangeNotifier {
         'theme': theme.name,
         'customColor': customColor.toARGB32(),
         'onboarded': onboarded,
+        'startInNotch': startInNotch,
         'followSystemTheme': followSystemTheme,
         'textScale': textScale,
         'compact': compact,

@@ -942,5 +942,7 @@
  "941": "Installé · connexion requise",
  "942": "Mois",
  "943": "Forfait : {0}",
- "944": "Google n'accepte plus Gemini CLI sur les comptes personnels gratuits. Utilisez une clé API Gemini dans Paramètres > Modèles d'IA."
+ "944": "Google n'accepte plus Gemini CLI sur les comptes personnels gratuits. Utilisez une clé API Gemini dans Paramètres > Modèles d'IA.",
+ "945": "Ouvrir en mode encoche",
+ "946": "{0} s'ouvre sous forme d'île en haut de l'écran. Désactivé, la fenêtre normale s'ouvre."
 }

@@ -110,7 +110,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       app.onboardingRequest.addListener(() {
         if (mounted) showOnboarding(context);
       });
-      if (!app.onboarded && app.live && app.persist) showOnboarding(context);
+      if (!app.onboarded && app.live && app.persist) {
+        showOnboarding(context);
+      } else if (app.live && app.startInNotch && DesktopShell.supported) {
+        // O modo padrão é o notch: a ilha no topo da tela.
+        app.setNotch(true);
+      }
       // Arquivos arrastados para a janela vão junto com a próxima pergunta.
       DesktopShell.onFilesDropped = (paths) async {
         final failed = await app.chat.attachFiles(paths);

@@ -57,6 +57,28 @@ void main() {
     off.dispose();
   });
 
+  test('Abre no modo notch por padrão; desligado fica salvo', () async {
+    final dir = await Directory.systemTemp.createTemp('notch_settings');
+    final f = File('${dir.path}/settings.json');
+    try {
+      final app = _offline();
+      expect(app.startInNotch, isTrue);
+      f.writeAsStringSync(jsonEncode({}));
+      AppController.settingsFileOverride = f;
+      final fresh = AppController()..live = false;
+      await fresh.load();
+      expect(fresh.startInNotch, isTrue); // quem já usava também passa a abrir no notch
+      app.setStartInNotch(false);
+      f.writeAsStringSync(jsonEncode(app.toJson()));
+      final again = AppController()..live = false;
+      await again.load();
+      expect(again.startInNotch, isFalse);
+    } finally {
+      AppController.settingsFileOverride = null;
+      dir.deleteSync(recursive: true);
+    }
+  });
+
   test('Intervalo de verificação é salvo nas configurações', () async {
     final dir = await Directory.systemTemp.createTemp('upd_settings');
     final f = File('${dir.path}/settings.json');

@@ -411,6 +411,8 @@ const _ptPT = <String, String>{
   'Mês': 'Mês',
   'Plano: {0}': 'Plano: {0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'A Google já não aceita o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Definições > Modelos de IA.',
+  'Abrir no modo notch': 'Abrir no modo notch',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': 'A {0} abre como a ilha no topo do ecrã. Desligado, abre a janela normal.',
 };
 
 const _en = <String, String>{
@@ -1358,6 +1360,8 @@ const _en = <String, String>{
   'Mês': 'Month',
   'Plano: {0}': 'Plan: {0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google no longer accepts Gemini CLI on free personal accounts. Use a Gemini API key in Settings > AI models.',
+  'Abrir no modo notch': 'Open in notch mode',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': '{0} opens as the island at the top of the screen. When off, it opens the normal window.',
 };
 
 const _es = <String, String>{
@@ -2305,6 +2309,8 @@ const _es = <String, String>{
   'Mês': 'Mes',
   'Plano: {0}': 'Plan: {0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google ya no acepta Gemini CLI en cuentas personales gratuitas. Usa una clave de API de Gemini en Configuración > Modelos de IA.',
+  'Abrir no modo notch': 'Abrir en modo notch',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': '{0} se abre como la isla en la parte superior de la pantalla. Apagado, abre la ventana normal.',
 };
 
 const _fr = <String, String>{
@@ -3252,6 +3258,8 @@ const _fr = <String, String>{
   'Mês': 'Mois',
   'Plano: {0}': 'Forfait : {0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google n\'accepte plus Gemini CLI sur les comptes personnels gratuits. Utilisez une clé API Gemini dans Paramètres > Modèles d\'IA.',
+  'Abrir no modo notch': 'Ouvrir en mode encoche',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': '{0} s\'ouvre sous forme d\'île en haut de l\'écran. Désactivé, la fenêtre normale s\'ouvre.',
 };
 
 const _it = <String, String>{
@@ -4199,6 +4207,8 @@ const _it = <String, String>{
   'Mês': 'Mese',
   'Plano: {0}': 'Piano: {0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google non accetta più Gemini CLI sugli account personali gratuiti. Usa una chiave API di Gemini in Impostazioni > Modelli di IA.',
+  'Abrir no modo notch': 'Apri in modalità notch',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': '{0} si apre come l\'isola in cima allo schermo. Se disattivato, si apre la finestra normale.',
 };
 
 const _de = <String, String>{
@@ -5146,6 +5156,8 @@ const _de = <String, String>{
   'Mês': 'Monat',
   'Plano: {0}': 'Plan: {0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google akzeptiert Gemini CLI nicht mehr für kostenlose private Konten. Nutze einen Gemini-API-Schlüssel unter Einstellungen > KI-Modelle.',
+  'Abrir no modo notch': 'Im Notch-Modus öffnen',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': '{0} öffnet sich als Insel oben am Bildschirm. Aus: Das normale Fenster öffnet sich.',
 };
 
 const _uk = <String, String>{
@@ -6093,6 +6105,8 @@ const _uk = <String, String>{
   'Mês': 'Місяць',
   'Plano: {0}': 'План: {0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google більше не приймає Gemini CLI для безкоштовних особистих акаунтів. Використайте ключ API Gemini у Налаштування > Моделі ШІ.',
+  'Abrir no modo notch': 'Відкривати в режимі notch',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': '{0} відкривається як острівець угорі екрана. Якщо вимкнено — звичайне вікно.',
 };
 
 const _ru = <String, String>{
@@ -7040,6 +7054,8 @@ const _ru = <String, String>{
   'Mês': 'Месяц',
   'Plano: {0}': 'План: {0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google больше не принимает Gemini CLI для бесплатных личных аккаунтов. Используйте ключ API Gemini в Настройки > Модели ИИ.',
+  'Abrir no modo notch': 'Открывать в режиме notch',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': '{0} открывается как островок вверху экрана. Если выключено — обычное окно.',
 };
 
 const _ja = <String, String>{
@@ -7987,6 +8003,8 @@ const _ja = <String, String>{
   'Mês': '月',
   'Plano: {0}': 'プラン: {0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google は無料の個人アカウントでの Gemini CLI を受け付けなくなりました。設定 > AI モデルで Gemini の API キーを使ってください。',
+  'Abrir no modo notch': 'ノッチモードで開く',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': '{0} は画面上部のアイランドとして開きます。オフにすると通常のウィンドウで開きます。',
 };
 
 const _zh = <String, String>{
@@ -8934,6 +8952,8 @@ const _zh = <String, String>{
   'Mês': '月',
   'Plano: {0}': '套餐：{0}',
   'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google 不再支持免费个人账户使用 Gemini CLI。请在 设置 > AI 模型 中使用 Gemini API 密钥。',
+  'Abrir no modo notch': '以刘海模式打开',
+  'A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.': '{0} 以屏幕顶部的灵动岛打开。关闭后打开普通窗口。',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

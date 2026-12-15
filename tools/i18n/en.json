@@ -942,5 +942,7 @@
  "941": "Installed · not signed in yet",
  "942": "Month",
  "943": "Plan: {0}",
- "944": "Google no longer accepts Gemini CLI on free personal accounts. Use a Gemini API key in Settings > AI models."
+ "944": "Google no longer accepts Gemini CLI on free personal accounts. Use a Gemini API key in Settings > AI models.",
+ "945": "Open in notch mode",
+ "946": "{0} opens as the island at the top of the screen. When off, it opens the normal window."
 }

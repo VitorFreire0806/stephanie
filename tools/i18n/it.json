@@ -942,5 +942,7 @@
  "941": "Installato · accesso mancante",
  "942": "Mese",
  "943": "Piano: {0}",
- "944": "Google non accetta più Gemini CLI sugli account personali gratuiti. Usa una chiave API di Gemini in Impostazioni > Modelli di IA."
+ "944": "Google non accetta più Gemini CLI sugli account personali gratuiti. Usa una chiave API di Gemini in Impostazioni > Modelli di IA.",
+ "945": "Apri in modalità notch",
+ "946": "{0} si apre come l'isola in cima allo schermo. Se disattivato, si apre la finestra normale."
 }

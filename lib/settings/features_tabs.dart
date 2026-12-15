@@ -72,6 +72,9 @@ class _DesktopBoxState extends State<_DesktopBox> {
             f.update((x) => x.closeToTray = v);
             applyDesktopSettings(app);
           }),
+          if (DesktopShell.supported)
+            _switchRow(p, tr('Abrir no modo notch'), tr('A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.', [app.assistantName]),
+                app.startInNotch, (v) => setState(() => app.setStartInNotch(v))),
           _switchRow(p, tr('Iniciar com o Windows'), tr('Abre escondida na bandeja quando o computador liga.'),
               _autostart ?? false, (v) async {
             final ok = await Autostart.set(v);

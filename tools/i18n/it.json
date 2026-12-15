@@ -939,5 +939,8 @@
  "938": "{0} non indica l'utilizzo del piano.",
  "939": "Installato: {0}. Accedi con il tuo account per chattare con il tuo abbonamento.",
  "940": "Non hai ancora effettuato l’accesso. Clicca per accedere.",
- "941": "Installato · accesso mancante"
+ "941": "Installato · accesso mancante",
+ "942": "Mese",
+ "943": "Piano: {0}",
+ "944": "Google non accetta più Gemini CLI sugli account personali gratuiti. Usa una chiave API di Gemini in Impostazioni > Modelli di IA."
 }

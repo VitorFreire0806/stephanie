@@ -939,5 +939,8 @@
  "O {0} não informa o uso do plano.": "lib/settings/ai_tabs.dart",
  "Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.": "lib/settings/ai_tabs.dart",
  "Ainda não entrou com a conta. Clique para entrar.": "lib/settings/ai_tabs.dart",
- "Instalado · falta entrar com a conta": "lib/settings/ai_tabs.dart"
+ "Instalado · falta entrar com a conta": "lib/settings/ai_tabs.dart",
+ "Mês": "lib/settings/ai_tabs.dart",
+ "Plano: {0}": "lib/settings/ai_tabs.dart",
+ "O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.": "lib/settings/ai_tabs.dart"
 }

@@ -68,7 +68,7 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
     final tools = app.subscriptionTools;
     if (tools.isEmpty) return const SizedBox.shrink();
     return ListenableBuilder(
-      listenable: Listenable.merge([app.subscriptionUsage, app.subscriptionLogin]),
+      listenable: Listenable.merge([app.subscriptionUsage, app.subscriptionLogin, app.subscriptionProblem]),
       builder: (context, _) {
         final usage = app.subscriptionUsage.value;
         final login = app.subscriptionLogin.value;
@@ -82,9 +82,10 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
                 tool: t,
                 usage: usage[t],
                 loggedIn: login[t],
+                problem: app.subscriptionProblem.value[t],
                 palette: app.palette,
                 onTap: () {
-                  if (login[t] == false) {
+                  if (login[t] == false && app.subscriptionProblem.value[t] == null) {
                     _signIn(t);
                     return;
                   }
@@ -111,13 +112,16 @@ String ringLabel(SubTool t) => switch (t) {
 
 class UsageRing extends StatelessWidget {
   const UsageRing(
-      {super.key, required this.tool, required this.usage, required this.palette, this.loggedIn, this.onTap});
+      {super.key, required this.tool, required this.usage, required this.palette, this.loggedIn, this.problem, this.onTap});
 
   final SubTool tool;
   final PlanUsage? usage;
 
   /// false: ainda não entrou com a conta (o anel mostra "!").
   final bool? loggedIn;
+
+  /// Um problema que impede a assinatura de funcionar (também mostra "!").
+  final String? problem;
   final StephaniePalette palette;
   final VoidCallback? onTap;
 
@@ -138,7 +142,9 @@ class UsageRing extends StatelessWidget {
 
     final u = usage;
     final lines = <String>[tr(tool.modelName)];
-    if (loggedIn == false) {
+    if (problem != null) {
+      lines.add(tr(problem!));
+    } else if (loggedIn == false) {
       lines.add(tr('Ainda não entrou com a conta. Clique para entrar.'));
     } else if (u == null) {
       lines.add(tool == SubTool.codex
@@ -146,7 +152,11 @@ class UsageRing extends StatelessWidget {
           : tr('O {0} não informa o uso do plano.', [tool.tool]));
     } else {
       if (u.fiveHour != null) lines.add('${tr('5 horas')}: ${u.fiveHour!.usedPct.round()}% · ${reset(u.fiveHour!.resetsAt)}');
-      if (u.week != null) lines.add('${tr('Semana')}: ${u.week!.usedPct.round()}% · ${reset(u.week!.resetsAt)}');
+      if (u.week != null) {
+        final label = (u.week!.days ?? 7) >= 28 ? tr('Mês') : tr('Semana');
+        lines.add('$label: ${u.week!.usedPct.round()}% · ${reset(u.week!.resetsAt)}');
+      }
+      if (u.planType != null) lines.add(tr('Plano: {0}', [u.planType!]));
     }
     return lines.join('\n');
   }
@@ -156,7 +166,7 @@ class UsageRing extends StatelessWidget {
     final p = palette;
     final u = usage;
     final main = u?.fiveHour ?? u?.week;
-    final needsLogin = loggedIn == false;
+    final needsLogin = loggedIn == false || problem != null;
     return Tooltip(
       message: _tooltip(),
       child: InkWell(

@@ -939,5 +939,8 @@
  "938": "{0} no informa el uso del plan.",
  "939": "Instalé: {0}. Inicia sesión con tu cuenta para conversar con tu suscripción.",
  "940": "Aún no has iniciado sesión. Haz clic para entrar.",
- "941": "Instalado · falta iniciar sesión"
+ "941": "Instalado · falta iniciar sesión",
+ "942": "Mes",
+ "943": "Plan: {0}",
+ "944": "Google ya no acepta Gemini CLI en cuentas personales gratuitas. Usa una clave de API de Gemini en Configuración > Modelos de IA."
 }

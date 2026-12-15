@@ -307,5 +307,42 @@ void main() {
       expect(signIns, [SubTool.codex]);
       await tester.pumpWidget(const SizedBox());
     });
+
+    test('lê o "/usage" do Claude Code', () {
+      final now = DateTime(2026, 12, 15, 23, 0);
+      final u = parseClaudeUsage(
+          'You are currently using your subscription\n\n'
+          'Current session: 30% used · 1h 16m of 5h · resets Dec 16, 3am (Europe/London)\n'
+          'Current week (all models): 64% used · day 4 of 7 · resets Dec 19, 10am (Europe/London)\n'
+          'Current week (Fable): 43% used · resets Dec 19, 10am (Europe/London)\n',
+          now: now)!;
+      expect(u.fiveHour!.usedPct, 30);
+      expect(u.fiveHour!.resetsAt, DateTime(2026, 12, 16, 3));
+      expect(u.week!.usedPct, 64);
+      expect(u.week!.resetsAt, DateTime(2026, 12, 19, 10));
+      expect(parseClaudeUsage('nada aqui'), isNull);
+      final late = parseClaudeUsage('Current session: 5% used · resets 1:30pm', now: DateTime(2026, 12, 15, 14))!;
+      expect(late.fiveHour!.resetsAt, DateTime(2026, 12, 16, 13, 30));
+    });
+
+    test('Codex no plano grátis: janela de 30 dias vira "mês"', () {
+      final u = parseCodexLimits({
+        'rateLimits': {
+          'primary': {'usedPercent': 0, 'windowDurationMins': 43200, 'resetsAt': 1799968376},
+          'secondary': null,
+          'planType': 'free',
+        }
+      })!;
+      expect(u.fiveHour, isNull);
+      expect(u.week!.days, 30);
+      expect(u.planType, 'free');
+    });
+
+    test('Gemini CLI recusado pelo Google: mensagem clara', () {
+      expect(
+          () => parseSubscriptionReply(SubTool.gemini, '',
+              'An unexpected critical error occurred: This client is no longer supported for Gemini Code Assist for individuals.', false),
+          throwsA(isA<SubscriptionFailure>().having((e) => e.message, 'message', geminiDiscontinued)));
+    });
   });
 }

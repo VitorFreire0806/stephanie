@@ -939,5 +939,8 @@
  "938": "{0} does not report plan usage.",
  "939": "Installed: {0}. Sign in with your account to chat through your subscription.",
  "940": "Not signed in yet. Click to sign in.",
- "941": "Installed · not signed in yet"
+ "941": "Installed · not signed in yet",
+ "942": "Month",
+ "943": "Plan: {0}",
+ "944": "Google no longer accepts Gemini CLI on free personal accounts. Use a Gemini API key in Settings > AI models."
 }

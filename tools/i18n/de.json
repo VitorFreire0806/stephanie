@@ -939,5 +939,8 @@
  "938": "{0} meldet die Plan-Nutzung nicht.",
  "939": "Installiert: {0}. Melde dich mit deinem Konto an, um über dein Abo zu chatten.",
  "940": "Noch nicht angemeldet. Klicke zum Anmelden.",
- "941": "Installiert · Anmeldung fehlt"
+ "941": "Installiert · Anmeldung fehlt",
+ "942": "Monat",
+ "943": "Plan: {0}",
+ "944": "Google akzeptiert Gemini CLI nicht mehr für kostenlose private Konten. Nutze einen Gemini-API-Schlüssel unter Einstellungen > KI-Modelle."
 }

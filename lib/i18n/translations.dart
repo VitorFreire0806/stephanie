@@ -408,6 +408,9 @@ const _ptPT = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Instalei: {0}. Inicie sessão com a sua conta para conversar pela sua assinatura.',
   'Ainda não entrou com a conta. Clique para entrar.': 'Ainda não iniciou sessão com a conta. Clique para entrar.',
   'Instalado · falta entrar com a conta': 'Instalado · falta iniciar sessão',
+  'Mês': 'Mês',
+  'Plano: {0}': 'Plano: {0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'A Google já não aceita o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Definições > Modelos de IA.',
 };
 
 const _en = <String, String>{
@@ -1352,6 +1355,9 @@ const _en = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Installed: {0}. Sign in with your account to chat through your subscription.',
   'Ainda não entrou com a conta. Clique para entrar.': 'Not signed in yet. Click to sign in.',
   'Instalado · falta entrar com a conta': 'Installed · not signed in yet',
+  'Mês': 'Month',
+  'Plano: {0}': 'Plan: {0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google no longer accepts Gemini CLI on free personal accounts. Use a Gemini API key in Settings > AI models.',
 };
 
 const _es = <String, String>{
@@ -2296,6 +2302,9 @@ const _es = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Instalé: {0}. Inicia sesión con tu cuenta para conversar con tu suscripción.',
   'Ainda não entrou com a conta. Clique para entrar.': 'Aún no has iniciado sesión. Haz clic para entrar.',
   'Instalado · falta entrar com a conta': 'Instalado · falta iniciar sesión',
+  'Mês': 'Mes',
+  'Plano: {0}': 'Plan: {0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google ya no acepta Gemini CLI en cuentas personales gratuitas. Usa una clave de API de Gemini en Configuración > Modelos de IA.',
 };
 
 const _fr = <String, String>{
@@ -3240,6 +3249,9 @@ const _fr = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Installé : {0}. Connectez-vous avec votre compte pour discuter via votre abonnement.',
   'Ainda não entrou com a conta. Clique para entrar.': 'Pas encore connecté. Cliquez pour vous connecter.',
   'Instalado · falta entrar com a conta': 'Installé · connexion requise',
+  'Mês': 'Mois',
+  'Plano: {0}': 'Forfait : {0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google n\'accepte plus Gemini CLI sur les comptes personnels gratuits. Utilisez une clé API Gemini dans Paramètres > Modèles d\'IA.',
 };
 
 const _it = <String, String>{
@@ -4184,6 +4196,9 @@ const _it = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Installato: {0}. Accedi con il tuo account per chattare con il tuo abbonamento.',
   'Ainda não entrou com a conta. Clique para entrar.': 'Non hai ancora effettuato l’accesso. Clicca per accedere.',
   'Instalado · falta entrar com a conta': 'Installato · accesso mancante',
+  'Mês': 'Mese',
+  'Plano: {0}': 'Piano: {0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google non accetta più Gemini CLI sugli account personali gratuiti. Usa una chiave API di Gemini in Impostazioni > Modelli di IA.',
 };
 
 const _de = <String, String>{
@@ -5128,6 +5143,9 @@ const _de = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Installiert: {0}. Melde dich mit deinem Konto an, um über dein Abo zu chatten.',
   'Ainda não entrou com a conta. Clique para entrar.': 'Noch nicht angemeldet. Klicke zum Anmelden.',
   'Instalado · falta entrar com a conta': 'Installiert · Anmeldung fehlt',
+  'Mês': 'Monat',
+  'Plano: {0}': 'Plan: {0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google akzeptiert Gemini CLI nicht mehr für kostenlose private Konten. Nutze einen Gemini-API-Schlüssel unter Einstellungen > KI-Modelle.',
 };
 
 const _uk = <String, String>{
@@ -6072,6 +6090,9 @@ const _uk = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Встановлено: {0}. Увійдіть у свій обліковий запис, щоб спілкуватися через підписку.',
   'Ainda não entrou com a conta. Clique para entrar.': 'Ви ще не увійшли. Натисніть, щоб увійти.',
   'Instalado · falta entrar com a conta': 'Встановлено · потрібно увійти',
+  'Mês': 'Місяць',
+  'Plano: {0}': 'План: {0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google більше не приймає Gemini CLI для безкоштовних особистих акаунтів. Використайте ключ API Gemini у Налаштування > Моделі ШІ.',
 };
 
 const _ru = <String, String>{
@@ -7016,6 +7037,9 @@ const _ru = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'Установлено: {0}. Войдите в свою учётную запись, чтобы общаться через подписку.',
   'Ainda não entrou com a conta. Clique para entrar.': 'Вы ещё не вошли. Нажмите, чтобы войти.',
   'Instalado · falta entrar com a conta': 'Установлено · нужно войти',
+  'Mês': 'Месяц',
+  'Plano: {0}': 'План: {0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google больше не принимает Gemini CLI для бесплатных личных аккаунтов. Используйте ключ API Gemini в Настройки > Модели ИИ.',
 };
 
 const _ja = <String, String>{
@@ -7960,6 +7984,9 @@ const _ja = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': 'インストールしました: {0}。サブスクリプションで会話するにはアカウントでサインインしてください。',
   'Ainda não entrou com a conta. Clique para entrar.': 'まだサインインしていません。クリックしてサインイン。',
   'Instalado · falta entrar com a conta': 'インストール済み · 未サインイン',
+  'Mês': '月',
+  'Plano: {0}': 'プラン: {0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google は無料の個人アカウントでの Gemini CLI を受け付けなくなりました。設定 > AI モデルで Gemini の API キーを使ってください。',
 };
 
 const _zh = <String, String>{
@@ -8904,6 +8931,9 @@ const _zh = <String, String>{
   'Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.': '已安装：{0}。登录你的账户即可通过订阅聊天。',
   'Ainda não entrou com a conta. Clique para entrar.': '尚未登录。点击登录。',
   'Instalado · falta entrar com a conta': '已安装 · 尚未登录',
+  'Mês': '月',
+  'Plano: {0}': '套餐：{0}',
+  'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.': 'Google 不再支持免费个人账户使用 Gemini CLI。请在 设置 > AI 模型 中使用 Gemini API 密钥。',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

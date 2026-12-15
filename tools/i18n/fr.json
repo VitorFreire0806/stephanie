@@ -939,5 +939,8 @@
  "938": "{0} n'indique pas l'utilisation du forfait.",
  "939": "Installé : {0}. Connectez-vous avec votre compte pour discuter via votre abonnement.",
  "940": "Pas encore connecté. Cliquez pour vous connecter.",
- "941": "Installé · connexion requise"
+ "941": "Installé · connexion requise",
+ "942": "Mois",
+ "943": "Forfait : {0}",
+ "944": "Google n'accepte plus Gemini CLI sur les comptes personnels gratuits. Utilisez une clé API Gemini dans Paramètres > Modèles d'IA."
 }

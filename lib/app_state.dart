@@ -713,6 +713,10 @@ class AppController extends ChangeNotifier {
   final subscriptionUsage = ValueNotifier<Map<SubTool, PlanUsage>>({});
   bool _readingUsage = false;
 
+  /// Um problema que impede a assinatura de funcionar (aparece no anel).
+  final subscriptionProblem = ValueNotifier<Map<SubTool, String>>({});
+  bool _geminiChecked = false;
+
   /// Se cada assinatura ligada já entrou com a conta (null: não dá para saber).
   final subscriptionLogin = ValueNotifier<Map<SubTool, bool?>>({});
 
@@ -728,11 +732,35 @@ class AppController extends ChangeNotifier {
         for (final t in tools) subscriptionLoggedIn(t).then((v) => login[t] = v),
       ]);
       subscriptionLogin.value = login;
-      if (!tools.contains(SubTool.codex) || login[SubTool.codex] == false) return true;
-      final u = await readCodexUsage();
-      if (u == null) return false;
-      subscriptionUsage.value = {...subscriptionUsage.value, SubTool.codex: u};
-      return true;
+      var ok = true;
+      await Future.wait([
+        if (tools.contains(SubTool.codex) && login[SubTool.codex] != false)
+          readCodexUsage().then((u) {
+            if (u == null) {
+              ok = false;
+            } else {
+              subscriptionUsage.value = {...subscriptionUsage.value, SubTool.codex: u};
+            }
+          }),
+        // O Gemini: uma vez por abertura, vê se o Google ainda aceita a conta.
+        if (tools.contains(SubTool.gemini) && !_geminiChecked)
+          () async {
+            _geminiChecked = true;
+            try {
+              await askSubscription(SubTool.gemini, 'ok', timeout: const Duration(seconds: 60));
+              subscriptionProblem.value = {...subscriptionProblem.value}..remove(SubTool.gemini);
+            } on SubscriptionFailure catch (e) {
+              if (e.message == geminiDiscontinued) {
+                subscriptionProblem.value = {...subscriptionProblem.value, SubTool.gemini: e.message};
+              }
+            } catch (_) {}
+          }(),
+        if (tools.contains(SubTool.claude) && login[SubTool.claude] != false)
+          readClaudeUsage().then((u) {
+            if (u != null) subscriptionUsage.value = {...subscriptionUsage.value, SubTool.claude: u};
+          }),
+      ]);
+      return ok;
     } finally {
       _readingUsage = false;
     }
@@ -1404,6 +1432,7 @@ class AppController extends ChangeNotifier {
     subscriptionUsage.dispose();
     subscriptionInstalling.dispose();
     subscriptionLogin.dispose();
+    subscriptionProblem.dispose();
     features.dispose();
     wake.dispose();
     alertCenter.dispose();

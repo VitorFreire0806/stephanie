@@ -319,12 +319,19 @@ String parseSubscriptionReply(SubTool tool, String stdout, String stderr, bool o
   }
   if (text != null && text.trim().isNotEmpty) return text.trim();
   final why = error ?? (detail.isEmpty ? 'o programa não respondeu' : detail);
+  if (tool == SubTool.gemini && '$why $stderr'.toLowerCase().contains('no longer supported')) {
+    throw const SubscriptionFailure(geminiDiscontinued);
+  }
   if (_needsSignIn(why)) {
     throw SubscriptionFailure(
         'O ${tool.tool} pede login. Abra um terminal, digite "${tool.signIn}" e entre com a sua conta uma vez.');
   }
   throw SubscriptionFailure('${tool.tool}: $why');
 }
+
+/// O Google parou de aceitar o Gemini CLI em contas pessoais (manda usar o Antigravity).
+const geminiDiscontinued =
+    'O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.';
 
 bool _needsSignIn(String text) {
   final t = text.toLowerCase();
@@ -422,10 +429,13 @@ Future<String> askSubscription(SubTool tool, String prompt,
 
 /// Uma janela de uso: quanto já foi gasto e quando zera.
 class PlanWindow {
-  const PlanWindow(this.usedPct, this.resetsAt);
+  const PlanWindow(this.usedPct, this.resetsAt, {this.days});
 
   final double usedPct;
   final DateTime resetsAt;
+
+  /// Duração da janela em dias, quando o programa informa (7 = semana, 30 = mês).
+  final int? days;
 }
 
 class PlanUsage {
@@ -449,9 +459,10 @@ PlanUsage? parseCodexLimits(Object? result, {DateTime? now}) {
     if (w is! Map) continue;
     final used = w['usedPercent'], resets = w['resetsAt'];
     if (used is! num || resets is! num) continue;
-    final win = PlanWindow(used.toDouble().clamp(0, 100).toDouble(),
-        DateTime.fromMillisecondsSinceEpoch((resets * 1000).round()));
     final mins = w['windowDurationMins'];
+    final win = PlanWindow(used.toDouble().clamp(0, 100).toDouble(),
+        DateTime.fromMillisecondsSinceEpoch((resets * 1000).round()),
+        days: mins is int && mins > 24 * 60 ? (mins / (24 * 60)).round() : null);
     if (mins is int && mins <= 24 * 60) {
       five = win;
     } else {
@@ -663,7 +674,7 @@ Future<bool?> subscriptionLoggedIn(SubTool tool) async {
       }
     case SubTool.gemini:
       if ((Platform.environment['GEMINI_API_KEY'] ?? '').isNotEmpty) return true;
-      return File('$home${Platform.pathSeparator}.gemini${Platform.pathSeparator}oauth_creds.json').existsSync();
+      return File('$home${Platform.pathSeparator}.gemini${Platform.pathSeparator}oauth_creds.json').existsSync() ? true : null;
     case SubTool.copilot:
       if ((Platform.environment['COPILOT_GITHUB_TOKEN'] ?? '').isNotEmpty ||
           (Platform.environment['GH_TOKEN'] ?? '').isNotEmpty ||
@@ -671,5 +682,88 @@ Future<bool?> subscriptionLoggedIn(SubTool tool) async {
         return true;
       }
       return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Uso do plano do Claude: o próprio Claude Code responde "/usage"
+
+const _months = {
+  'jan': 1, 'feb': 2, 'mar': 3, 'apr': 4, 'may': 5, 'jun': 6,
+  'jul': 7, 'aug': 8, 'sep': 9, 'oct': 10, 'nov': 11, 'dec': 12,
+};
+
+/// "resets Dec 16, 3am" / "resets 3:30pm" / "resets Dec 19, 10am (Europe/London)".
+DateTime? _claudeReset(String line, DateTime now) {
+  final m = RegExp(r'resets\s+(?:([A-Za-z]{3})[a-z]*\s+(\d{1,2}),?\s+)?(\d{1,2})(?::(\d{2}))?\s*(am|pm)', caseSensitive: false)
+      .firstMatch(line);
+  if (m == null) return null;
+  var h = int.parse(m.group(3)!) % 12;
+  if (m.group(5)!.toLowerCase() == 'pm') h += 12;
+  final min = int.tryParse(m.group(4) ?? '') ?? 0;
+  final mon = m.group(1) == null ? null : _months[m.group(1)!.toLowerCase()];
+  final day = int.tryParse(m.group(2) ?? '');
+  if (mon == null || day == null) {
+    var d = DateTime(now.year, now.month, now.day, h, min);
+    if (d.isBefore(now)) d = d.add(const Duration(days: 1));
+    return d;
+  }
+  var d = DateTime(now.year, mon, day, h, min);
+  if (d.isBefore(now.subtract(const Duration(days: 2)))) d = DateTime(now.year + 1, mon, day, h, min);
+  return d;
+}
+
+/// Lê o texto do "/usage" do Claude Code: "Current session: 30% used … resets …"
+/// e "Current week (all models): 64% used … resets …".
+PlanUsage? parseClaudeUsage(String text, {DateTime? now}) {
+  final at = now ?? DateTime.now();
+  PlanWindow? five, week;
+  for (final line in text.split('\n')) {
+    final l = line.trim();
+    final pct = RegExp(r'(\d{1,3}(?:\.\d+)?)%\s*used', caseSensitive: false).firstMatch(l);
+    if (pct == null) continue;
+    final used = double.parse(pct.group(1)!).clamp(0, 100).toDouble();
+    final reset = _claudeReset(l, at) ?? at;
+    final low = l.toLowerCase();
+    if (low.startsWith('current session')) {
+      five = PlanWindow(used, reset);
+    } else if (low.startsWith('current week (all') || (week == null && low.startsWith('current week'))) {
+      week = PlanWindow(used, reset, days: 7);
+    }
+  }
+  if (five == null && week == null) return null;
+  final plan = RegExp(r'\b(Max|Pro|Team|Enterprise)\b').firstMatch(text)?.group(1);
+  return PlanUsage(fiveHour: five, week: week, planType: plan, at: at);
+}
+
+/// Pergunta ao próprio Claude Code o uso do plano ("/usage"). Não gasta o
+/// plano, não lê token e não muda configuração. Null quando não deu.
+Future<PlanUsage?> readClaudeUsage({Duration timeout = const Duration(seconds: 60)}) async {
+  final exe = ToolFinder().find(SubTool.claude);
+  if (exe == null) return null;
+  Process p;
+  try {
+    p = await _start(exe, const [
+      '-p', '--output-format', 'json', '--setting-sources', '', '--strict-mcp-config',
+      '--no-session-persistence', '--tools', '',
+    ]);
+  } catch (_) {
+    return null;
+  }
+  try {
+    p.stdin.write('/usage');
+    await p.stdin.close();
+    final out = StringBuffer();
+    final a = p.stdout.transform(utf8.decoder).forEach(out.write);
+    final b = p.stderr.drain<void>();
+    await p.exitCode.timeout(timeout);
+    await Future.wait([a, b]).timeout(const Duration(seconds: 2), onTimeout: () => const []);
+    final t = out.toString();
+    final j = jsonDecode(t.substring(t.indexOf('{')));
+    if (j is! Map || j['is_error'] == true) return null;
+    return parseClaudeUsage('${j['result'] ?? ''}');
+  } catch (_) {
+    await _killTree(p);
+    return null;
   }
 }

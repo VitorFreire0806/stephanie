@@ -281,5 +281,31 @@ void main() {
       expect(await app.setupSubscriptions(), isEmpty); // desiste depois de 3 tentativas
       expect(calls, before);
     });
+
+    testWidgets('anel sem login mostra "!" e o clique abre o login', (tester) async {
+      final signIns = <SubTool>[];
+      subscriptionLoginOverride = (t) async => t == SubTool.codex ? false : null;
+      subscriptionSignInOverride = (t) async {
+        signIns.add(t);
+        return true;
+      };
+      addTearDown(() {
+        subscriptionLoginOverride = null;
+        subscriptionSignInOverride = null;
+      });
+      final app = AppController()
+        ..persist = false
+        ..live = false;
+      app.enableSubscription(SubTool.codex);
+      await app.refreshSubscriptionUsage();
+      expect(app.subscriptionLogin.value[SubTool.codex], isFalse);
+      await tester.pumpWidget(MaterialApp(
+          home: AppScope(controller: app, child: const Scaffold(body: Center(child: SubscriptionRings())))));
+      expect(find.text('!'), findsOneWidget);
+      await tester.tap(find.byType(UsageRing));
+      await tester.pump();
+      expect(signIns, [SubTool.codex]);
+      await tester.pumpWidget(const SizedBox());
+    });
   });
 }

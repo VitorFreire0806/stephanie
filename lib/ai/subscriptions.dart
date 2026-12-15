@@ -57,10 +57,10 @@ extension SubToolInfo on SubTool {
 
   /// O que digitar uma vez num terminal para entrar com a conta.
   String get signIn => switch (this) {
-        SubTool.claude => 'claude',
+        SubTool.claude => 'claude auth login',
         SubTool.codex => 'codex login',
         SubTool.gemini => 'gemini',
-        SubTool.copilot => 'copilot',
+        SubTool.copilot => 'copilot login',
       };
 
   /// Comando de instalação oficial (precisa do Node.js, menos o Claude Code no Windows).
@@ -617,5 +617,59 @@ Future<bool> openSubscriptionSignIn(SubTool tool) async {
     return true;
   } catch (_) {
     return false;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Já entrou com a conta?
+
+/// Para os testes: troca a verificação de verdade.
+Future<bool?> Function(SubTool tool)? subscriptionLoginOverride;
+
+/// Pergunta ao programa se já entrou com a conta. true/false, ou null quando
+/// ele não sabe dizer (aí a Stephanie não marca nada). Não lê senha nem token:
+/// usa o comando de status do próprio programa ou só vê se o arquivo de login existe.
+Future<bool?> subscriptionLoggedIn(SubTool tool) async {
+  if (subscriptionLoginOverride != null) return subscriptionLoginOverride!(tool);
+  final exe = ToolFinder().find(tool);
+  if (exe == null) return null;
+  final home = Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? '';
+  switch (tool) {
+    case SubTool.claude:
+    case SubTool.codex:
+      try {
+        final p = await _start(exe, tool == SubTool.claude ? const ['auth', 'status'] : const ['login', 'status']);
+        p.stdin.close();
+        final out = StringBuffer();
+        final a = p.stdout.transform(const SystemEncoding().decoder).forEach(out.write);
+        final b = p.stderr.transform(const SystemEncoding().decoder).forEach(out.write);
+        final code = await p.exitCode.timeout(const Duration(seconds: 20), onTimeout: () async {
+          await _killTree(p);
+          return -1;
+        });
+        await Future.wait([a, b]).timeout(const Duration(seconds: 2), onTimeout: () => const []);
+        if (code == -1) return null;
+        final t = out.toString().toLowerCase();
+        if (tool == SubTool.claude) {
+          if (t.contains('"loggedin": true') || t.contains('"loggedin":true')) return true;
+          if (t.contains('"loggedin": false') || t.contains('"loggedin":false')) return false;
+          return null;
+        }
+        if (t.contains('not logged in')) return false;
+        if (t.contains('logged in')) return true;
+        return null;
+      } catch (_) {
+        return null;
+      }
+    case SubTool.gemini:
+      if ((Platform.environment['GEMINI_API_KEY'] ?? '').isNotEmpty) return true;
+      return File('$home${Platform.pathSeparator}.gemini${Platform.pathSeparator}oauth_creds.json').existsSync();
+    case SubTool.copilot:
+      if ((Platform.environment['COPILOT_GITHUB_TOKEN'] ?? '').isNotEmpty ||
+          (Platform.environment['GH_TOKEN'] ?? '').isNotEmpty ||
+          (Platform.environment['GITHUB_TOKEN'] ?? '').isNotEmpty) {
+        return true;
+      }
+      return null;
   }
 }

@@ -937,5 +937,7 @@
  "936": "Installazione di Node.js… Windows potrebbe chiedere il permesso.",
  "937": "Utilizzo del piano: non ancora letto.",
  "938": "{0} non indica l'utilizzo del piano.",
- "939": "Installato: {0}. Accedi con il tuo account per chattare con il tuo abbonamento."
+ "939": "Installato: {0}. Accedi con il tuo account per chattare con il tuo abbonamento.",
+ "940": "Non hai ancora effettuato l’accesso. Clicca per accedere.",
+ "941": "Installato · accesso mancante"
 }

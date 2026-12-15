@@ -1670,6 +1670,9 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
   void initState() {
     super.initState();
     _scan();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && AppScope.read(context).live) AppScope.read(context).refreshSubscriptionUsage();
+    });
   }
 
   void _scan() {
@@ -1740,9 +1743,10 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
-    return ValueListenableBuilder<Map<SubTool, String>>(
-      valueListenable: app.subscriptionInstalling,
-      builder: (context, installing, _) {
+    return ListenableBuilder(
+      listenable: Listenable.merge([app.subscriptionInstalling, app.subscriptionLogin]),
+      builder: (context, _) {
+        final installing = app.subscriptionInstalling.value;
         if (installing.isEmpty && _wasInstalling) {
           // Terminou a instalação automática: procura de novo.
           _wasInstalling = false;
@@ -1777,7 +1781,11 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
                     color: _found[t] != null ? p.accent : p.mutedText,
                     size: 20),
                 title: '${t.plan} · ${t.tool}',
-                subtitle: _found[t] != null ? tr('Instalado') : tr('Não instalado'),
+                subtitle: _found[t] == null
+                    ? tr('Não instalado')
+                    : app.subscriptionLogin.value[t] == false
+                        ? tr('Instalado · falta entrar com a conta')
+                        : tr('Instalado'),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

@@ -937,5 +937,7 @@
  "936": "Instalando Node.js… Windows puede pedir permiso.",
  "937": "Uso del plan: aún no leído.",
  "938": "{0} no informa el uso del plan.",
- "939": "Instalé: {0}. Inicia sesión con tu cuenta para conversar con tu suscripción."
+ "939": "Instalé: {0}. Inicia sesión con tu cuenta para conversar con tu suscripción.",
+ "940": "Aún no has iniciado sesión. Haz clic para entrar.",
+ "941": "Instalado · falta iniciar sesión"
 }

@@ -28,7 +28,7 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
   void initState() {
     super.initState();
     // Primeira leitura pouco depois de abrir; depois a cada 10 minutos.
-    _first = Timer(const Duration(seconds: 25), _refresh);
+    _first = Timer(const Duration(seconds: 3), _refresh);
     _every = Timer.periodic(const Duration(minutes: 10), (_) => _refresh());
   }
 
@@ -38,10 +38,27 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
     if (app.live) app.refreshSubscriptionUsage();
   }
 
+  Timer? _watch;
+
+  /// Sem login: abre a janela de login do programa e confere de novo a cada
+  /// 5 segundos por até 5 minutos, até entrar.
+  Future<void> _signIn(SubTool t) async {
+    final app = AppScope.read(context);
+    await openSubscriptionSignIn(t);
+    _watch?.cancel();
+    var n = 0;
+    _watch = Timer.periodic(const Duration(seconds: 5), (timer) async {
+      if (!mounted || ++n > 60) return timer.cancel();
+      await app.refreshSubscriptionUsage();
+      if (app.subscriptionLogin.value[t] == true) timer.cancel();
+    });
+  }
+
   @override
   void dispose() {
     _first?.cancel();
     _every?.cancel();
+    _watch?.cancel();
     super.dispose();
   }
 
@@ -50,9 +67,12 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
     final app = AppScope.of(context);
     final tools = app.subscriptionTools;
     if (tools.isEmpty) return const SizedBox.shrink();
-    return ValueListenableBuilder<Map<SubTool, PlanUsage>>(
-      valueListenable: app.subscriptionUsage,
-      builder: (context, usage, _) => Row(
+    return ListenableBuilder(
+      listenable: Listenable.merge([app.subscriptionUsage, app.subscriptionLogin]),
+      builder: (context, _) {
+        final usage = app.subscriptionUsage.value;
+        final login = app.subscriptionLogin.value;
+        return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final t in tools)
@@ -61,8 +81,13 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
               child: UsageRing(
                 tool: t,
                 usage: usage[t],
+                loggedIn: login[t],
                 palette: app.palette,
                 onTap: () {
+                  if (login[t] == false) {
+                    _signIn(t);
+                    return;
+                  }
                   app.refreshSubscriptionUsage();
                   widget.onOpen?.call();
                 },
@@ -70,7 +95,8 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
             ),
           const SizedBox(width: 6),
         ],
-      ),
+      );
+      },
     );
   }
 }
@@ -84,10 +110,14 @@ String ringLabel(SubTool t) => switch (t) {
     };
 
 class UsageRing extends StatelessWidget {
-  const UsageRing({super.key, required this.tool, required this.usage, required this.palette, this.onTap});
+  const UsageRing(
+      {super.key, required this.tool, required this.usage, required this.palette, this.loggedIn, this.onTap});
 
   final SubTool tool;
   final PlanUsage? usage;
+
+  /// false: ainda não entrou com a conta (o anel mostra "!").
+  final bool? loggedIn;
   final StephaniePalette palette;
   final VoidCallback? onTap;
 
@@ -108,7 +138,9 @@ class UsageRing extends StatelessWidget {
 
     final u = usage;
     final lines = <String>[tr(tool.modelName)];
-    if (u == null) {
+    if (loggedIn == false) {
+      lines.add(tr('Ainda não entrou com a conta. Clique para entrar.'));
+    } else if (u == null) {
       lines.add(tool == SubTool.codex
           ? tr('Uso do plano: ainda não lido.')
           : tr('O {0} não informa o uso do plano.', [tool.tool]));
@@ -124,6 +156,7 @@ class UsageRing extends StatelessWidget {
     final p = palette;
     final u = usage;
     final main = u?.fiveHour ?? u?.week;
+    final needsLogin = loggedIn == false;
     return Tooltip(
       message: _tooltip(),
       child: InkWell(
@@ -136,11 +169,13 @@ class UsageRing extends StatelessWidget {
             painter: _RingPainter(
               outer: u?.fiveHour?.usedPct,
               inner: u?.week?.usedPct,
-              track: p.text.withValues(alpha: 0.12),
+              track: needsLogin ? const Color(0xFFFFB547).withValues(alpha: 0.55) : p.text.withValues(alpha: 0.12),
               palette: p,
             ),
-            child: Center(
-              child: Text(
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                Text(
                 main == null ? ringLabel(tool) : '${main.usedPct.round()}',
                 style: TextStyle(
                   color: main == null ? p.mutedText : p.text,
@@ -149,6 +184,20 @@ class UsageRing extends StatelessWidget {
                   letterSpacing: 0.2,
                 ),
               ),
+                if (needsLogin)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      width: 13,
+                      height: 13,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(color: Color(0xFFFFB547), shape: BoxShape.circle),
+                      child: const Text('!',
+                          style: TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.w800, height: 1)),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

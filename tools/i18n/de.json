@@ -937,5 +937,7 @@
  "936": "Node.js wird installiert… Windows fragt eventuell nach einer Erlaubnis.",
  "937": "Plan-Nutzung: noch nicht gelesen.",
  "938": "{0} meldet die Plan-Nutzung nicht.",
- "939": "Installiert: {0}. Melde dich mit deinem Konto an, um über dein Abo zu chatten."
+ "939": "Installiert: {0}. Melde dich mit deinem Konto an, um über dein Abo zu chatten.",
+ "940": "Noch nicht angemeldet. Klicke zum Anmelden.",
+ "941": "Installiert · Anmeldung fehlt"
 }

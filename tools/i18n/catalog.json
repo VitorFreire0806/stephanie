@@ -937,5 +937,7 @@
  "Instalando o Node.js… O Windows pode pedir permissão.": "lib/settings/ai_tabs.dart",
  "Uso do plano: ainda não lido.": "lib/settings/ai_tabs.dart",
  "O {0} não informa o uso do plano.": "lib/settings/ai_tabs.dart",
- "Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.": "lib/settings/ai_tabs.dart"
+ "Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.": "lib/settings/ai_tabs.dart",
+ "Ainda não entrou com a conta. Clique para entrar.": "lib/settings/ai_tabs.dart",
+ "Instalado · falta entrar com a conta": "lib/settings/ai_tabs.dart"
 }

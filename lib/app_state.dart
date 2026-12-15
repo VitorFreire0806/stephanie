@@ -713,12 +713,22 @@ class AppController extends ChangeNotifier {
   final subscriptionUsage = ValueNotifier<Map<SubTool, PlanUsage>>({});
   bool _readingUsage = false;
 
-  /// Pergunta o uso do plano às assinaturas ligadas que informam. Devolve
-  /// false quando o Codex não respondeu.
+  /// Se cada assinatura ligada já entrou com a conta (null: não dá para saber).
+  final subscriptionLogin = ValueNotifier<Map<SubTool, bool?>>({});
+
+  /// Vê o login de cada assinatura ligada e pergunta o uso do plano às que
+  /// informam. Devolve false quando o Codex não respondeu.
   Future<bool> refreshSubscriptionUsage() async {
-    if (_readingUsage || !subscriptionTools.contains(SubTool.codex)) return true;
+    if (_readingUsage) return true;
     _readingUsage = true;
     try {
+      final tools = subscriptionTools;
+      final login = <SubTool, bool?>{};
+      await Future.wait([
+        for (final t in tools) subscriptionLoggedIn(t).then((v) => login[t] = v),
+      ]);
+      subscriptionLogin.value = login;
+      if (!tools.contains(SubTool.codex) || login[SubTool.codex] == false) return true;
       final u = await readCodexUsage();
       if (u == null) return false;
       subscriptionUsage.value = {...subscriptionUsage.value, SubTool.codex: u};
@@ -1393,6 +1403,7 @@ class AppController extends ChangeNotifier {
     notchAlert.dispose();
     subscriptionUsage.dispose();
     subscriptionInstalling.dispose();
+    subscriptionLogin.dispose();
     features.dispose();
     wake.dispose();
     alertCenter.dispose();

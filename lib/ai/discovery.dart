@@ -275,6 +275,8 @@ String? pickModel(AiProvider provider, List<String> models) {
               !m.contains('image') &&
               !m.contains('vision')) ??
           models.first;
+    case AiProvider.subscription:
+      return models.first;
     case AiProvider.ollama:
     case AiProvider.openaiCompatible:
       // Evita modelos só de embeddings.
@@ -291,4 +293,5 @@ int providerRank(AiProvider p) => switch (p) {
       AiProvider.xai => 3,
       AiProvider.openaiCompatible => 4,
       AiProvider.ollama => 5,
+      AiProvider.subscription => 6,
     };

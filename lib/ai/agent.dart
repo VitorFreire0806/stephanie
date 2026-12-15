@@ -5,6 +5,7 @@ import 'dart:io';
 import '../app_state.dart';
 import 'ai_models.dart';
 import 'http_json.dart';
+import 'subscriptions.dart';
 
 /// Uma ferramenta que o modelo pode chamar.
 class ToolSpec {
@@ -148,6 +149,28 @@ class AgentClient {
         return _gemini(msgs, system, tools, onText);
       case AiProvider.ollama:
         return _ollama(msgs, system, tools, onText);
+      case AiProvider.subscription:
+        return _subscription(msgs, system, onText);
+    }
+  }
+
+  /// Pela assinatura: o programa oficial responde em texto, sem as
+  /// ferramentas da Stephanie (ele roda em modo de só responder).
+  Future<TurnResult> _subscription(
+      List<AgentMsg> msgs, String system, void Function(String) onText) async {
+    final tool = subToolByName(config.model);
+    if (tool == null) throw const HttpFailure('Assinatura desconhecida.');
+    final turns = <(String, String)>[
+      for (final m in msgs)
+        if (m.role == 'user' || m.role == 'assistant')
+          if (m.text.trim().isNotEmpty) (m.role, m.text),
+    ];
+    try {
+      final text = await askSubscription(tool, subscriptionPrompt(system, turns));
+      onText(text);
+      return TurnResult(text: text, calls: const [], servedBy: tool.tool);
+    } on SubscriptionFailure catch (e) {
+      throw HttpFailure(e.message);
     }
   }
 

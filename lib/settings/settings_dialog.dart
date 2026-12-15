@@ -1,14 +1,15 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../ai/ai_models.dart';
 import '../ai/discovery.dart';
 import '../ai/ollama_manager.dart';
 import '../ai/http_json.dart';
+import '../ai/subscriptions.dart';
 import '../app_state.dart';
 import '../features/features.dart';
 import '../knowledge/knowledge_base.dart';

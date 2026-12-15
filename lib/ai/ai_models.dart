@@ -2,9 +2,10 @@ import 'dart:io';
 
 import '../app_state.dart';
 import 'http_json.dart';
+import 'subscriptions.dart';
 
 /// De onde vem a inteligência da Stephanie.
-enum AiProvider { anthropic, openai, gemini, xai, ollama, openaiCompatible }
+enum AiProvider { anthropic, openai, gemini, xai, ollama, openaiCompatible, subscription }
 
 extension AiProviderInfo on AiProvider {
   String get label => switch (this) {
@@ -14,11 +15,12 @@ extension AiProviderInfo on AiProvider {
         AiProvider.xai => 'Grok (xAI)',
         AiProvider.ollama => 'Ollama (local)',
         AiProvider.openaiCompatible => 'Local / compatível OpenAI',
+        AiProvider.subscription => 'Assinatura (programa oficial)',
       };
 
   bool get isLocal =>
       this == AiProvider.ollama || this == AiProvider.openaiCompatible;
-  bool get needsKey => !isLocal;
+  bool get needsKey => !isLocal && this != AiProvider.subscription;
 
   String get defaultBaseUrl => switch (this) {
         AiProvider.anthropic => 'https://api.anthropic.com',
@@ -27,6 +29,7 @@ extension AiProviderInfo on AiProvider {
         AiProvider.xai => 'https://api.x.ai/v1',
         AiProvider.ollama => 'http://localhost:11434',
         AiProvider.openaiCompatible => 'http://localhost:1234/v1',
+        AiProvider.subscription => '',
       };
 
   /// Modelo sugerido. Nos outros provedores o usuário escolhe na lista.
@@ -54,6 +57,9 @@ extension AiProviderInfo on AiProvider {
           'Qualquer servidor com a API da OpenAI: LM Studio (http://localhost:1234/v1), '
               'llama.cpp, vLLM, Jan, ou serviços como Groq, Mistral e OpenRouter. '
               'Chave só se o serviço pedir.',
+        AiProvider.subscription =>
+          'Usa a sua assinatura pelo programa oficial da empresa (Claude Code, Codex, Gemini CLI '
+              'ou Copilot CLI), sem chave de API. Ligue em "Suas assinaturas".',
       };
 }
 
@@ -212,6 +218,8 @@ class AiClient {
                 .contains('generateContent'))
               (m['name'] as String).replaceFirst('models/', ''),
         ];
+      case AiProvider.subscription:
+        return const [];
       case AiProvider.ollama:
         r = await httpRequest('GET', '$u/api/tags');
         _check(r);
@@ -226,6 +234,17 @@ class AiClient {
       {String? system, int maxTokens = 16000}) async {
     final u = config.url;
     switch (config.provider) {
+      case AiProvider.subscription:
+        final tool = subToolByName(config.model);
+        if (tool == null) throw const HttpFailure('Assinatura desconhecida.');
+        try {
+          final text = await askSubscription(
+              tool, subscriptionPrompt(system, [for (final t in turns) (t.role, t.text)]));
+          return AiReply(text, servedBy: tool.tool);
+        } on SubscriptionFailure catch (e) {
+          throw HttpFailure(e.message);
+        }
+
       case AiProvider.anthropic:
         // Nos modelos que aceitam, se o modelo recusar por política a própria
         // API tenta outro modelo na mesma chamada.

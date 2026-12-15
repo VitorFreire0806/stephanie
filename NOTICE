@@ -18,5 +18,8 @@ The island of the notch mode (a transparent, always-on-top window at the top
 of the screen whose shape follows the island, so clicks elsewhere reach the
 apps below, with a spring animation) was inspired by Coucou
 (https://github.com/Louis-CFM/coucou), MIT License, Copyright (c) 2026
-Louis Raillé. Stephanie's implementation is its own code; no code from
-Coucou is included.
+Louis Raillé. So was chatting through the user's own subscription by
+running each company's official command-line program (Claude Code, Codex
+CLI, Gemini CLI, Copilot CLI) and reading the Codex plan usage from
+`codex app-server`. Stephanie's implementation is its own code; no code
+from Coucou is included.

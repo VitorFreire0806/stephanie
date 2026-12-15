@@ -661,6 +661,8 @@ class _ModelsTabState extends State<_ModelsTab> {
         const _HardwareBox(),
         _Section(tr('Encontrados neste computador')),
         _discoveredBox(app, p),
+        _Section(tr('Suas assinaturas')),
+        const _SubscriptionsBox(),
         if (app.models.isNotEmpty) ...[
           _Section(tr('Conectados')),
           _Box(
@@ -719,7 +721,7 @@ class _ModelsTabState extends State<_ModelsTab> {
             children: [
               _providerChips<AiProvider>(
                 p: p,
-                values: AiProvider.values,
+                values: [for (final v in AiProvider.values) if (v != AiProvider.subscription) v],
                 selected: _provider,
                 label: (v) => v.label,
                 onSelected: _setProvider,
@@ -1641,6 +1643,242 @@ class _CalibrationLine extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Suas assinaturas: conversar pelo Claude Code, Codex, Gemini CLI ou Copilot CLI
+
+class _SubscriptionsBox extends StatefulWidget {
+  const _SubscriptionsBox();
+
+  @override
+  State<_SubscriptionsBox> createState() => _SubscriptionsBoxState();
+}
+
+class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
+  final _found = <SubTool, FoundTool?>{};
+  SubTool? _help;
+  PlanUsage? _codex;
+  bool _readingCodex = false;
+  String? _codexMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _scan();
+  }
+
+  void _scan() {
+    final finder = ToolFinder();
+    for (final t in SubTool.values) {
+      _found[t] = finder.find(t);
+    }
+  }
+
+  AiModelConfig? _model(AppController app, SubTool t) {
+    for (final m in app.models) {
+      if (m.provider == AiProvider.subscription && m.model == t.name) return m;
+    }
+    return null;
+  }
+
+  void _toggle(AppController app, SubTool t, bool on) {
+    final m = _model(app, t);
+    if (!on) {
+      if (m != null) app.removeModel(m.id);
+      setState(() {});
+      return;
+    }
+    setState(_scan);
+    if (_found[t] == null) {
+      setState(() => _help = t);
+      return;
+    }
+    if (m == null) {
+      app.addModel(AiModelConfig(
+          id: newId(),
+          name: tr(t.modelName),
+          provider: AiProvider.subscription,
+          baseUrl: '',
+          model: t.name));
+    }
+    setState(() => _help = null);
+  }
+
+  Future<void> _readCodex() async {
+    setState(() {
+      _readingCodex = true;
+      _codexMessage = null;
+    });
+    final u = await readCodexUsage();
+    if (!mounted) return;
+    setState(() {
+      _readingCodex = false;
+      _codex = u;
+      _codexMessage = u == null ? tr('O Codex não respondeu. Confira se você entrou com "codex login".') : null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    return _Box(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _helpBox(
+              p,
+              tr('Converse pela assinatura que você já paga, sem chave de API. Quem responde é o programa oficial de cada empresa, com o login que você fez nele. A {0} não lê senha nem chave e só pede respostas, sem deixar o programa rodar comandos ou mexer em arquivos.',
+                  [app.assistantName])),
+          const SizedBox(height: 8),
+          for (final t in SubTool.values) ...[
+            _listRow(p,
+                leading: Icon(
+                    _found[t] != null ? Icons.verified_outlined : Icons.download_outlined,
+                    color: _found[t] != null ? p.accent : p.mutedText,
+                    size: 20),
+                title: '${t.plan} · ${t.tool}',
+                subtitle: _found[t] != null ? tr('Instalado') : tr('Não instalado'),
+                trailing: Switch(
+                  value: _model(app, t) != null,
+                  activeThumbColor: p.accent,
+                  onChanged: (v) => _toggle(app, t, v),
+                )),
+            if (_help == t) _installHelp(p, t),
+            if (t == SubTool.codex && _found[t] != null) _codexUsage(p),
+          ],
+          const SizedBox(height: 6),
+          Text(
+              tr('Pela assinatura a {0} só conversa: as ferramentas dela (arquivos, agenda, agentes) ficam com os modelos por chave ou locais.',
+                  [app.assistantName]),
+              style: TextStyle(color: p.mutedText, fontSize: 11.5, height: 1.4)),
+        ],
+      ),
+    );
+  }
+
+  Widget _installHelp(StephaniePalette p, SubTool t) => Container(
+        margin: const EdgeInsets.only(left: 32, bottom: 8),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: p.text.withValues(alpha: 0.04),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.border),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr('Instale o {0} num terminal e entre com a sua conta uma vez:', [t.tool]),
+                style: TextStyle(color: p.text, fontSize: 12.5)),
+            const SizedBox(height: 8),
+            for (final cmd in [t.install, t.signIn])
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SelectableText(cmd,
+                          style: TextStyle(color: p.accent, fontSize: 12, fontFamily: 'Consolas')),
+                    ),
+                    IconButton(
+                      tooltip: tr('Copiar'),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => Clipboard.setData(ClipboardData(text: cmd)),
+                      icon: Icon(Icons.copy_rounded, size: 16, color: p.mutedText),
+                    ),
+                  ],
+                ),
+              ),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () => openUrl(t.installUrl),
+                  child: Text(tr('Como instalar'), style: TextStyle(color: p.accent)),
+                ),
+                TextButton(
+                  onPressed: () => _toggle(AppScope.read(context), t, true),
+                  child: Text(tr('Já instalei'), style: TextStyle(color: p.text)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      );
+
+  Widget _codexUsage(StephaniePalette p) {
+    String reset(DateTime d) {
+      final now = DateTime.now();
+      final hm = '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+      if (d.year == now.year && d.month == now.month && d.day == now.day) return tr('zera às {0}', [hm]);
+      return tr('zera em {0}/{1} às {2}', [d.day.toString().padLeft(2, '0'), d.month.toString().padLeft(2, '0'), hm]);
+    }
+
+    Widget bar(String label, PlanWindow w) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(label, style: TextStyle(color: p.text, fontSize: 12)),
+                  const Spacer(),
+                  Text('${w.usedPct.round()}% · ${reset(w.resetsAt)}',
+                      style: TextStyle(color: p.mutedText, fontSize: 11.5)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: w.usedPct / 100,
+                  minHeight: 6,
+                  backgroundColor: p.text.withValues(alpha: 0.08),
+                  color: w.usedPct >= 90 ? StephaniePalette.bad : p.accent,
+                ),
+              ),
+            ],
+          ),
+        );
+
+    return Container(
+      margin: const EdgeInsets.only(left: 32, bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: p.text.withValues(alpha: 0.03),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: p.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(tr('Uso do plano'), style: TextStyle(color: p.text, fontSize: 12.5, fontWeight: FontWeight.w600)),
+              if (_codex?.planType != null) ...[
+                const SizedBox(width: 6),
+                StatusPill(_codex!.planType!, tone: PillTone.neutral, palette: p),
+              ],
+              const Spacer(),
+              TextButton.icon(
+                onPressed: _readingCodex ? null : _readCodex,
+                icon: Icon(Icons.refresh_rounded, size: 16, color: p.accent),
+                label: Text(_readingCodex ? tr('Perguntando ao Codex…') : tr('Ver uso'),
+                    style: TextStyle(color: p.accent, fontSize: 12)),
+              ),
+            ],
+          ),
+          if (_codex?.fiveHour != null) bar(tr('5 horas'), _codex!.fiveHour!),
+          if (_codex?.week != null) bar(tr('Semana'), _codex!.week!),
+          if (_codexMessage != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(_codexMessage!, style: TextStyle(color: p.mutedText, fontSize: 11.5)),
+            ),
+        ],
       ),
     );
   }

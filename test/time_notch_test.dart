@@ -2,6 +2,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:stephanie/app_state.dart';
@@ -189,26 +191,157 @@ void main() {
     app.focusTimers.dispose();
   });
 
-  testWidgets('Modo notch: pílula encolhida, cresce e volta para a janela', (tester) async {
-    tester.view.physicalSize = const Size(360, 48);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final app = _offline()..setNotch(true);
-    await tester.pumpWidget(StephanieApp(controller: app));
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(NotchView), findsOneWidget);
-    expect(find.text(app.assistantName), findsOneWidget);
-    expect(tester.takeException(), isNull);
+  group('Modo notch (ilha)', () {
+    // Os pedidos que a ilha faz ao Windows (recorte da janela).
+    late List<MethodCall> calls;
+    setUp(() {
+      calls = [];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(const MethodChannel('stephanie/desktop'), (c) async {
+        calls.add(c);
+        return null;
+      });
+    });
+    tearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(const MethodChannel('stephanie/desktop'), null));
 
-    tester.view.physicalSize = const Size(620, 440);
-    app.setNotchExpanded(true);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.text('BETA'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    Rect lastShape() {
+      final a = calls.lastWhere((c) => c.method == 'setIslandShape').arguments as Map;
+      return Rect.fromLTWH(
+          (a['x'] as num).toDouble(), (a['y'] as num).toDouble(), (a['w'] as num).toDouble(), (a['h'] as num).toDouble());
+    }
 
-    app.setNotch(false);
-    tester.view.physicalSize = const Size(1440, 900);
-    await tester.pump(const Duration(milliseconds: 100));
-    expect(find.byType(NotchView), findsNothing);
+    Future<void> frames(WidgetTester tester, int ms) async {
+      for (var t = 0; t < ms; t += 16) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    Future<AppController> start(WidgetTester tester) async {
+      // A janela da ilha tem tamanho fixo: 720×520.
+      tester.view.physicalSize = const Size(720, 520);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final app = _offline()..setNotch(true);
+      await tester.pumpWidget(StephanieApp(controller: app));
+      await frames(tester, 100);
+      return app;
+    }
+
+    testWidgets('fechada: ilha pequena no topo, com a hora, e só ela pega o mouse', (tester) async {
+      final app = await start(tester);
+      expect(find.byType(NotchView), findsOneWidget);
+      final now = DateTime.now();
+      expect(find.text('${two(now.hour)}:${two(now.minute)}'), findsOneWidget);
+      expect(calls.any((c) => c.method == 'setNotch' && (c.arguments as Map)['on'] == true), isTrue);
+      // O recorte é a ilha fechada (236 × 34, mais os "ombros"), centrada.
+      final r = lastShape();
+      expect(r.top, 0);
+      expect(r.height, 34);
+      expect(r.center.dx, closeTo(360, 0.5));
+      expect(r.width, lessThan(270));
+      expect(tester.takeException(), isNull);
+      app.setNotch(false);
+      await frames(tester, 100);
+    });
+
+    testWidgets('com o mouse parado em cima ela abre, com mola; sem o mouse, fecha', (tester) async {
+      final app = await start(tester);
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: const Offset(700, 400));
+      await mouse.moveTo(const Offset(360, 16));
+      await frames(tester, 100);
+      expect(app.notchExpanded, isFalse); // espiando, ainda não abriu
+      await frames(tester, 600);
+      expect(app.notchExpanded, isTrue);
+      // O recorte cresce antes da ilha (ela nunca é cortada no caminho).
+      expect(lastShape().height, greaterThanOrEqualTo(490));
+      await frames(tester, 1500);
+      expect(find.text('BETA'), findsOneWidget);
+      expect(find.text('Fale com a Stephanie...'), findsNothing); // a caixa de texto é a da janela
+      expect(lastShape().height, 490);
+      expect(tester.takeException(), isNull);
+
+      // O mouse sai (e ninguém está escrevendo): ela fecha.
+      await mouse.moveTo(const Offset(700, 510));
+      await frames(tester, 1000);
+      expect(app.notchExpanded, isFalse);
+      await frames(tester, 600);
+      expect(lastShape().height, 34);
+      await mouse.removePointer();
+      app.setNotch(false);
+      await frames(tester, 100);
+    });
+
+    testWidgets('páginas: Conversa, Painel e Relógios, pelos ícones e pelo Ctrl+2', (tester) async {
+      final app = await start(tester);
+      app.worldClocks = ['Asia/Tokyo'];
+      app.setNotchExpanded(true);
+      await frames(tester, 1200);
+      await tester.tap(find.byTooltip('Painel  (Ctrl+2)'));
+      await frames(tester, 1200);
+      expect(app.notchPage, 1);
+      expect(find.text('MEU PC'), findsOneWidget);
+      expect(find.text('FOCO'), findsOneWidget);
+      expect(find.text('AGENTES'), findsOneWidget);
+      expect(find.text('Nenhum agente trabalhando'), findsOneWidget);
+      // O timer do Foco é o mesmo do card Tempo.
+      await tester.tap(find.text("5'"));
+      await frames(tester, 300);
+      expect(app.focusTimers.timerLength, const Duration(minutes: 5));
+      expect(find.text('05:00'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Relógios  (Ctrl+3)'));
+      await frames(tester, 1200);
+      expect(app.notchPage, 2);
+      expect(find.text('Tokyo'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit1);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await frames(tester, 1200);
+      expect(app.notchPage, 0);
+
+      // Esc fecha; o botão de voltar devolve a janela normal.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await frames(tester, 800);
+      expect(app.notchExpanded, isFalse);
+      app.setNotchExpanded(true);
+      await frames(tester, 1200);
+      await tester.tap(find.byTooltip('Voltar à janela normal'));
+      await frames(tester, 300);
+      expect(app.notch, isFalse);
+      expect(calls.any((c) => c.method == 'setNotch' && (c.arguments as Map)['on'] == false), isTrue);
+      tester.view.physicalSize = const Size(1440, 900);
+      await frames(tester, 300);
+      expect(find.byType(NotchView), findsNothing);
+      app.focusTimers.dispose();
+    });
+
+    testWidgets('aviso abre a ilha sozinho, some depois e um clique abre a página dele', (tester) async {
+      final app = await start(tester);
+      app.showNotchAlert('Timer', 'O tempo do timer acabou.', icon: Icons.timer_outlined, page: 1);
+      await frames(tester, 900);
+      expect(find.text('O tempo do timer acabou.'), findsOneWidget);
+      expect(lastShape().height, 74);
+      await frames(tester, 6000);
+      expect(find.text('O tempo do timer acabou.'), findsNothing);
+
+      app.showNotchAlert('Agente', 'Terminou.', page: 1);
+      await frames(tester, 900);
+      await tester.tap(find.text('Terminou.'));
+      await frames(tester, 1200);
+      expect(app.notchExpanded, isTrue);
+      expect(app.notchPage, 1);
+      expect(tester.takeException(), isNull);
+
+      // Fora do modo notch, avisos não aparecem.
+      app.setNotch(false);
+      app.showNotchAlert('x', 'y');
+      expect(app.notchAlert.value?.title, isNot('x'));
+      tester.view.physicalSize = const Size(1440, 900);
+      await frames(tester, 300);
+    });
   });
 }

@@ -84,10 +84,15 @@ class DesktopShell {
   /// Modo mini: janelinha no canto, sempre por cima das outras.
   static Future<void> setMini(bool on) => _call('setMini', {'on': on});
 
-  /// Modo notch (beta): pílula no topo da tela, sempre por cima; [expanded]
-  /// mostra a conversa, encolhida fica só a pílula.
+  /// Modo notch (beta): uma janela transparente e fixa no topo da tela, sempre
+  /// por cima, onde a ilha é desenhada.
   static Future<void> setNotch(bool on, {bool expanded = false}) =>
       _call('setNotch', {'on': on, 'expanded': expanded});
+
+  /// Onde está a ilha dentro da janela (pixels lógicos): fora desse retângulo
+  /// a janela não pega o mouse e os cliques vão para os programas de baixo.
+  static Future<void> setIslandShape(Rect r, double radius) => _call('setIslandShape',
+      {'x': r.left, 'y': r.top, 'w': r.width, 'h': r.height, 'radius': radius});
 
   static Future<void> removeTray() => _call('removeTray');
 

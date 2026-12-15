@@ -121,10 +121,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         SystemSound.play(SystemSoundType.alert);
         _notify(tr('O tempo do timer acabou.'));
         _toast(tr('Timer'), tr('O tempo do timer acabou.'));
+        app.showNotchAlert(tr('Timer'), tr('O tempo do timer acabou.'), icon: Icons.timer_outlined, page: 1);
       };
-      app.chat.onWorkerDone = (label, ok) => _toast(
-          ok ? tr('{0} terminou', [label]) : tr('{0} parou com erro', [label]),
-          tr('Abra o painel Agentes para ver o resultado.'));
+      app.chat.onWorkerDone = (label, ok) {
+        final title = ok ? tr('{0} terminou', [label]) : tr('{0} parou com erro', [label]);
+        _toast(title, tr('Abra o painel Agentes para ver o resultado.'));
+        app.showNotchAlert(title, tr('Abra o painel Agentes para ver o resultado.'),
+            icon: ok ? Icons.smart_toy_outlined : Icons.error_outline_rounded, page: 1);
+      };
       app.usage.onLimit = (spent, limit) {
         final msg = tr('O gasto com IA deste mês chegou a US\$ {0} (limite: US\$ {1}).',
             [spent.toStringAsFixed(2), limit.toStringAsFixed(2)]);

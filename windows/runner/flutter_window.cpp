@@ -7,6 +7,7 @@
 #include <shlwapi.h>
 
 #include <algorithm>
+#include <cmath>
 #include <vector>
 
 #include <optional>
@@ -280,6 +281,16 @@ void FlutterWindow::SetupDesktopChannel() {
           }
           SetNotch(on, expanded);
           result->Success();
+        } else if (name == "setIslandShape") {
+          auto num = [&](const char* key) {
+            if (auto v = get(key)) {
+              if (auto d = std::get_if<double>(v)) return *d;
+              if (auto i = std::get_if<int32_t>(v)) return static_cast<double>(*i);
+            }
+            return 0.0;
+          };
+          SetIslandShape(num("x"), num("y"), num("w"), num("h"), num("radius"));
+          result->Success();
         } else if (name == "quit") {
           close_to_tray_ = false;
           PostMessage(GetHandle(), WM_CLOSE, 0, 0);
@@ -402,17 +413,35 @@ void FlutterWindow::SetMini(bool on) {
 // Modo notch (beta): a janela vira uma pílula sem moldura no topo, no centro
 // da tela onde está, sempre por cima. Encolhida mostra só a rede e o nome;
 // crescida mostra a conversa. Ao sair, volta a moldura, o tamanho e o lugar.
-void FlutterWindow::SetNotch(bool on, bool expanded) {
+namespace {
+
+// Tamanho fixo da janela da ilha, em pixels lógicos: cabe a ilha aberta.
+constexpr int kIslandWindowW = 720;
+constexpr int kIslandWindowH = 520;
+
+}  // namespace
+
+void FlutterWindow::SetNotch(bool on, bool /*expanded*/) {
   HWND hwnd = GetHandle();
   if (!on) {
     if (!notch_) return;
+    notch_ = false;
+    SetWindowRgn(hwnd, nullptr, FALSE);
+    MARGINS none = {0, 0, 0, 0};
+    DwmExtendFrameIntoClientArea(hwnd, &none);
+    const DWORD corner = 0;  // DWMWCP_DEFAULT
+    DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */, &corner, sizeof(corner));
+    const COLORREF border = 0xFFFFFFFF;  // DWMWA_COLOR_DEFAULT
+    DwmSetWindowAttribute(hwnd, 34 /* DWMWA_BORDER_COLOR */, &border, sizeof(border));
+    // A barra de tarefas só nota a troca de estilo com a janela escondida.
+    ShowWindow(hwnd, SW_HIDE);
     SetWindowLongPtr(hwnd, GWL_STYLE, notch_saved_style_);
-    SetWindowPos(hwnd, HWND_NOTOPMOST, notch_saved_rect_.left,
-                 notch_saved_rect_.top,
+    SetWindowLongPtr(hwnd, GWL_EXSTYLE, notch_saved_exstyle_);
+    SetWindowPos(hwnd, HWND_NOTOPMOST, notch_saved_rect_.left, notch_saved_rect_.top,
                  notch_saved_rect_.right - notch_saved_rect_.left,
                  notch_saved_rect_.bottom - notch_saved_rect_.top,
                  SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-    notch_ = false;
+    SetForegroundWindow(hwnd);
     return;
   }
   if (!notch_) {
@@ -420,28 +449,56 @@ void FlutterWindow::SetNotch(bool on, bool expanded) {
     if (IsZoomed(hwnd)) ShowWindow(hwnd, SW_RESTORE);
     GetWindowRect(hwnd, &notch_saved_rect_);
     notch_saved_style_ = GetWindowLongPtr(hwnd, GWL_STYLE);
+    notch_saved_exstyle_ = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+    ShowWindow(hwnd, SW_HIDE);
     SetWindowLongPtr(hwnd, GWL_STYLE,
-                     (notch_saved_style_ & ~(WS_CAPTION | WS_THICKFRAME |
-                                             WS_MINIMIZEBOX | WS_MAXIMIZEBOX |
-                                             WS_SYSMENU)) |
+                     (notch_saved_style_ & ~(WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX |
+                                             WS_MAXIMIZEBOX | WS_SYSMENU)) |
                          WS_POPUP);
-    // Cantos arredondados do Windows 11 (no 10 a pílula desenha os dela).
-    const DWORD round = 2;  // DWMWCP_ROUND
-    DwmSetWindowAttribute(hwnd, 33 /* DWMWA_WINDOW_CORNER_PREFERENCE */,
-                          &round, sizeof(round));
+    // Fora da barra de tarefas e do Alt+Tab, como uma peça da tela.
+    SetWindowLongPtr(hwnd, GWL_EXSTYLE,
+                     (notch_saved_exstyle_ | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW);
+    const DWORD corner = 1;  // DWMWCP_DONOTROUND: quem desenha a forma é a ilha
+    DwmSetWindowAttribute(hwnd, 33, &corner, sizeof(corner));
+    const COLORREF border = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
+    DwmSetWindowAttribute(hwnd, 34, &border, sizeof(border));
+    // Vidro na janela inteira: onde o Flutter não desenha (fora da ilha e nos
+    // cantos suavizados dela) aparece o que está atrás.
+    MARGINS glass = {-1, -1, -1, -1};
+    DwmExtendFrameIntoClientArea(hwnd, &glass);
     notch_ = true;
   }
+  // Colada na borda de cima do monitor; com a barra de tarefas no topo, logo
+  // abaixo dela.
   MONITORINFO mi = {sizeof(mi)};
   GetMonitorInfo(MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST), &mi);
-  const RECT work = mi.rcWork;
+  const RECT mon = mi.rcMonitor;
   const UINT dpi = GetDpiForWindow(hwnd);
-  const int w = MulDiv(expanded ? 620 : 360, dpi, 96);
-  const int h = MulDiv(expanded ? 440 : 48, dpi, 96);
-  const int x = work.left + ((work.right - work.left) - w) / 2;
-  const int y = work.top + MulDiv(6, dpi, 96);
+  const int w = MulDiv(kIslandWindowW, dpi, 96);
+  const int h = MulDiv(kIslandWindowH, dpi, 96);
+  const int x = mon.left + ((mon.right - mon.left) - w) / 2;
+  const int y = mi.rcWork.top > mon.top ? mi.rcWork.top : mon.top;
+  // Até o Flutter dizer onde está a ilha, a janela não pega cliques em lugar
+  // nenhum além de uma faixa pequena no centro do topo.
+  const int strip = MulDiv(240, dpi, 96);
+  SetWindowRgn(hwnd, CreateRectRgn((w - strip) / 2, 0, (w + strip) / 2, MulDiv(30, dpi, 96)), FALSE);
   SetWindowPos(hwnd, HWND_TOPMOST, x, y, w, h,
-               SWP_FRAMECHANGED | SWP_SHOWWINDOW);
-  if (expanded) SetForegroundWindow(hwnd);
+               SWP_FRAMECHANGED | SWP_SHOWWINDOW | SWP_NOACTIVATE);
+}
+
+// Recorta a janela no retângulo da ilha (com os "ombros" do notch e uma
+// margem de 2 px para a borda suavizada). Fora dele, a janela não existe para
+// o mouse: os cliques vão para os programas de baixo.
+void FlutterWindow::SetIslandShape(double x, double y, double w, double h, double radius) {
+  if (!notch_) return;
+  HWND hwnd = GetHandle();
+  const double s = GetDpiForWindow(hwnd) / 96.0;
+  const int l = static_cast<int>(std::floor(x * s)) - 2;
+  const int t = static_cast<int>(std::floor(y * s));
+  const int r = static_cast<int>(std::ceil((x + w) * s)) + 2;
+  const int b = static_cast<int>(std::ceil((y + h) * s)) + 2;
+  (void)radius;
+  SetWindowRgn(hwnd, CreateRectRgn(l, t, r, b), TRUE);
 }
 
 void FlutterWindow::Notify(const std::string& method, const std::string& arg) {

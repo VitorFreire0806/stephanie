@@ -366,6 +366,15 @@ const _ptPT = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': 'Modo notch (beta): a {0} passa a ser uma pílula no topo do ecrã',
   'Modo notch (beta)': 'Modo notch (beta)',
   'Arraste para mudar o tamanho (duplo clique iguala)': 'Arraste para mudar o tamanho (duplo clique iguala)',
+  'Conversa': 'Conversa',
+  'Painel': 'Painel',
+  'Relógios': 'Relógios',
+  'MEU PC': 'O MEU PC',
+  'FOCO': 'FOCO',
+  'Resposta pronta': 'Resposta pronta',
+  'Clique para ver a resposta.': 'Clique para ver a resposta.',
+  'Nenhum agente trabalhando': 'Nenhum agente a trabalhar',
+  'Adicione relógios no card Tempo.': 'Adicione relógios no cartão Tempo.',
 };
 
 const _en = <String, String>{
@@ -1268,6 +1277,15 @@ const _en = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': 'Notch mode (beta): {0} becomes a pill at the top of the screen',
   'Modo notch (beta)': 'Notch mode (beta)',
   'Arraste para mudar o tamanho (duplo clique iguala)': 'Drag to resize (double-click to even out)',
+  'Conversa': 'Chat',
+  'Painel': 'Dashboard',
+  'Relógios': 'Clocks',
+  'MEU PC': 'MY PC',
+  'FOCO': 'FOCUS',
+  'Resposta pronta': 'Reply ready',
+  'Clique para ver a resposta.': 'Click to see the reply.',
+  'Nenhum agente trabalhando': 'No agents working',
+  'Adicione relógios no card Tempo.': 'Add clocks in the Time card.',
 };
 
 const _es = <String, String>{
@@ -2170,6 +2188,15 @@ const _es = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': 'Modo notch (beta): {0} se convierte en una píldora en la parte superior de la pantalla',
   'Modo notch (beta)': 'Modo notch (beta)',
   'Arraste para mudar o tamanho (duplo clique iguala)': 'Arrastra para cambiar el tamaño (doble clic iguala)',
+  'Conversa': 'Chat',
+  'Painel': 'Panel',
+  'Relógios': 'Relojes',
+  'MEU PC': 'MI PC',
+  'FOCO': 'ENFOQUE',
+  'Resposta pronta': 'Respuesta lista',
+  'Clique para ver a resposta.': 'Haz clic para ver la respuesta.',
+  'Nenhum agente trabalhando': 'Ningún agente trabajando',
+  'Adicione relógios no card Tempo.': 'Añade relojes en la tarjeta Tiempo.',
 };
 
 const _fr = <String, String>{
@@ -3072,6 +3099,15 @@ const _fr = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': 'Mode encoche (bêta) : {0} devient une pilule en haut de l\'écran',
   'Modo notch (beta)': 'Mode encoche (bêta)',
   'Arraste para mudar o tamanho (duplo clique iguala)': 'Faites glisser pour redimensionner (double-clic pour égaliser)',
+  'Conversa': 'Discussion',
+  'Painel': 'Tableau de bord',
+  'Relógios': 'Horloges',
+  'MEU PC': 'MON PC',
+  'FOCO': 'CONCENTRATION',
+  'Resposta pronta': 'Réponse prête',
+  'Clique para ver a resposta.': 'Cliquez pour voir la réponse.',
+  'Nenhum agente trabalhando': 'Aucun agent au travail',
+  'Adicione relógios no card Tempo.': 'Ajoutez des horloges dans la carte Temps.',
 };
 
 const _it = <String, String>{
@@ -3974,6 +4010,15 @@ const _it = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': 'Modalità notch (beta): {0} diventa una pillola in cima allo schermo',
   'Modo notch (beta)': 'Modalità notch (beta)',
   'Arraste para mudar o tamanho (duplo clique iguala)': 'Trascina per ridimensionare (doppio clic per uniformare)',
+  'Conversa': 'Chat',
+  'Painel': 'Pannello',
+  'Relógios': 'Orologi',
+  'MEU PC': 'IL MIO PC',
+  'FOCO': 'FOCUS',
+  'Resposta pronta': 'Risposta pronta',
+  'Clique para ver a resposta.': 'Fai clic per vedere la risposta.',
+  'Nenhum agente trabalhando': 'Nessun agente al lavoro',
+  'Adicione relógios no card Tempo.': 'Aggiungi orologi nella scheda Tempo.',
 };
 
 const _de = <String, String>{
@@ -4876,6 +4921,15 @@ const _de = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': 'Notch-Modus (Beta): {0} wird zu einer Pille oben am Bildschirm',
   'Modo notch (beta)': 'Notch-Modus (Beta)',
   'Arraste para mudar o tamanho (duplo clique iguala)': 'Ziehen zum Ändern der Größe (Doppelklick gleicht an)',
+  'Conversa': 'Chat',
+  'Painel': 'Übersicht',
+  'Relógios': 'Uhren',
+  'MEU PC': 'MEIN PC',
+  'FOCO': 'FOKUS',
+  'Resposta pronta': 'Antwort bereit',
+  'Clique para ver a resposta.': 'Klicken, um die Antwort zu sehen.',
+  'Nenhum agente trabalhando': 'Kein Agent arbeitet',
+  'Adicione relógios no card Tempo.': 'Füge Uhren in der Karte Zeit hinzu.',
 };
 
 const _uk = <String, String>{
@@ -5778,6 +5832,15 @@ const _uk = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': 'Режим «виріз» (бета): {0} стає пігулкою вгорі екрана',
   'Modo notch (beta)': 'Режим «виріз» (бета)',
   'Arraste para mudar o tamanho (duplo clique iguala)': 'Перетягніть, щоб змінити розмір (подвійний клік вирівнює)',
+  'Conversa': 'Розмова',
+  'Painel': 'Панель',
+  'Relógios': 'Годинники',
+  'MEU PC': 'МІЙ ПК',
+  'FOCO': 'ФОКУС',
+  'Resposta pronta': 'Відповідь готова',
+  'Clique para ver a resposta.': 'Натисніть, щоб побачити відповідь.',
+  'Nenhum agente trabalhando': 'Жоден агент не працює',
+  'Adicione relógios no card Tempo.': 'Додайте годинники в картці «Час».',
 };
 
 const _ru = <String, String>{
@@ -6680,6 +6743,15 @@ const _ru = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': 'Режим «вырез» (бета): {0} становится капсулой вверху экрана',
   'Modo notch (beta)': 'Режим «вырез» (бета)',
   'Arraste para mudar o tamanho (duplo clique iguala)': 'Перетащите, чтобы изменить размер (двойной щелчок выравнивает)',
+  'Conversa': 'Разговор',
+  'Painel': 'Панель',
+  'Relógios': 'Часы',
+  'MEU PC': 'МОЙ ПК',
+  'FOCO': 'ФОКУС',
+  'Resposta pronta': 'Ответ готов',
+  'Clique para ver a resposta.': 'Нажмите, чтобы увидеть ответ.',
+  'Nenhum agente trabalhando': 'Ни один агент не работает',
+  'Adicione relógios no card Tempo.': 'Добавьте часы в карточке «Время».',
 };
 
 const _ja = <String, String>{
@@ -7582,6 +7654,15 @@ const _ja = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': 'ノッチモード (ベータ): {0} が画面上部のピルになります',
   'Modo notch (beta)': 'ノッチモード (ベータ)',
   'Arraste para mudar o tamanho (duplo clique iguala)': 'ドラッグでサイズ変更（ダブルクリックで均等）',
+  'Conversa': '会話',
+  'Painel': 'ダッシュボード',
+  'Relógios': '時計',
+  'MEU PC': 'マイ PC',
+  'FOCO': '集中',
+  'Resposta pronta': '返信の準備ができました',
+  'Clique para ver a resposta.': 'クリックして返信を表示',
+  'Nenhum agente trabalhando': '作業中のエージェントはいません',
+  'Adicione relógios no card Tempo.': '「時間」カードで時計を追加してください。',
 };
 
 const _zh = <String, String>{
@@ -8484,6 +8565,15 @@ const _zh = <String, String>{
   'Modo notch (beta): a {0} vira uma pílula no topo da tela': '刘海模式（测试版）：{0} 变成屏幕顶部的胶囊',
   'Modo notch (beta)': '刘海模式（测试版）',
   'Arraste para mudar o tamanho (duplo clique iguala)': '拖动以调整大小（双击恢复等高）',
+  'Conversa': '对话',
+  'Painel': '面板',
+  'Relógios': '时钟',
+  'MEU PC': '我的电脑',
+  'FOCO': '专注',
+  'Resposta pronta': '回复已就绪',
+  'Clique para ver a resposta.': '点击查看回复。',
+  'Nenhum agente trabalhando': '没有正在工作的智能体',
+  'Adicione relógios no card Tempo.': '在“时间”卡片中添加时钟。',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

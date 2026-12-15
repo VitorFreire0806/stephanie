@@ -41,6 +41,7 @@ class FlutterWindow : public Win32Window {
   void ShowToast(const std::wstring& title, const std::wstring& body);
   void SetMini(bool on);
   void SetNotch(bool on, bool expanded);
+  void SetIslandShape(double x, double y, double w, double h, double radius);
 
   // The project to run.
   flutter::DartProject project_;
@@ -59,9 +60,13 @@ class FlutterWindow : public Win32Window {
   bool mini_ = false;
   RECT normal_rect_ = {};
 
-  // Modo notch (beta): pílula sem moldura no topo da tela, sempre por cima.
+  // Modo notch (beta): uma janela transparente e fixa no topo da tela, sempre
+  // por cima. A ilha é desenhada pelo Flutter dentro dela; o recorte da janela
+  // (SetWindowRgn) acompanha a ilha, então fora dela os cliques passam para os
+  // programas de baixo. Inspirado no Coucou (MIT), com código próprio.
   bool notch_ = false;
   LONG_PTR notch_saved_style_ = 0;
+  LONG_PTR notch_saved_exstyle_ = 0;
   RECT notch_saved_rect_ = {};
 
   // Textos do menu da bandeja (no idioma do app).

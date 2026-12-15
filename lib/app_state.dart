@@ -689,10 +689,27 @@ class AppController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Modo notch (beta, só no Windows): a Stephanie vira uma pílula no topo da
+  /// Modo notch (beta, só no Windows): a Stephanie vira uma ilha no topo da
   /// tela, sempre por cima; cresce para conversar e volta a encolher.
   bool notch = false;
   bool notchExpanded = false;
+
+  /// Página da ilha aberta: 0 conversa, 1 painel, 2 relógios.
+  int notchPage = 0;
+
+  /// Aviso que abre a ilha por alguns segundos (timer, agente, resposta).
+  final notchAlert = ValueNotifier<NotchAlert?>(null);
+
+  void showNotchAlert(String title, String body, {IconData icon = Icons.notifications_rounded, int page = 0}) {
+    if (!notch) return;
+    notchAlert.value = NotchAlert(title, body, icon, page, DateTime.now());
+  }
+
+  void setNotchPage(int page) {
+    if (page == notchPage) return;
+    notchPage = page;
+    notifyListeners();
+  }
 
   void setNotch(bool on) {
     if (on == notch) return;
@@ -709,7 +726,8 @@ class AppController extends ChangeNotifier {
   void setNotchExpanded(bool expanded) {
     if (!notch || expanded == notchExpanded) return;
     notchExpanded = expanded;
-    DesktopShell.setNotch(true, expanded: expanded);
+    // A janela da ilha não muda de tamanho: quem cresce é a ilha, desenhada
+    // dentro dela (por isso a animação é fluida).
     notifyListeners();
   }
 
@@ -1276,6 +1294,7 @@ class AppController extends ChangeNotifier {
   void dispose() {
     updates.dispose();
     focusTimers.dispose();
+    notchAlert.dispose();
     features.dispose();
     wake.dispose();
     alertCenter.dispose();
@@ -1317,4 +1336,15 @@ Future<void> openUrl(String url) async {
       await Process.start('xdg-open', [url]);
     }
   } catch (_) {}
+}
+
+/// Um aviso da ilha do modo notch.
+class NotchAlert {
+  const NotchAlert(this.title, this.body, this.icon, this.page, this.at);
+  final String title, body;
+  final IconData icon;
+
+  /// Página que abre com um clique no aviso.
+  final int page;
+  final DateTime at;
 }

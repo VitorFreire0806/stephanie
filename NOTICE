@@ -11,3 +11,12 @@ of Tech Lab Development. As stated in Section 6 of the Apache License 2.0,
 the license does not grant permission to use these names or logos, except
 as required for reasonable and customary use in describing the origin of
 the work. Forks and derivative works must use their own name and icon.
+
+Inspiration
+-----------
+The island of the notch mode (a transparent, always-on-top window at the top
+of the screen whose shape follows the island, so clicks elsewhere reach the
+apps below, with a spring animation) was inspired by Coucou
+(https://github.com/Louis-CFM/coucou), MIT License, Copyright (c) 2026
+Louis Raillé. Stephanie's implementation is its own code; no code from
+Coucou is included.

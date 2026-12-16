@@ -18,6 +18,14 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.4.1 · What's new in 1.4.1 · Novedades de la 1.4.1
+
+![Anéis de uso das assinaturas no topo](docs/media/stephanie-1.4.1-assinaturas.png)
+
+- 🇬🇧 **English:** **chat through your subscriptions** (Claude Code, Codex CLI, Gemini CLI, Copilot CLI) with no API key: they install on their own on first launch. **Usage rings** next to the bell (5 hours and week), and **notch mode is now the default**.
+- 🇧🇷 **Português:** **converse pelas suas assinaturas** (Claude Code, Codex CLI, Gemini CLI, Copilot CLI) sem chave de API: elas se instalam sozinhas na primeira abertura. **Anéis de uso** ao lado do sininho (5 horas e semana), e **o modo notch agora é o padrão**.
+- 🇪🇸 **Español:** **conversa con tus suscripciones** (Claude Code, Codex CLI, Gemini CLI, Copilot CLI) sin clave de API: se instalan solas en la primera apertura. **Anillos de uso** junto a la campana (5 horas y semana), y **el modo notch ahora es el predeterminado**.
+
 ## Novidades da 1.4.0 · What's new in 1.4.0 · Novedades de la 1.4.0
 
 ![A ilha do modo notch: fechada, Conversa, Painel e Relógios](docs/media/stephanie-1.4.0-ilha.png)

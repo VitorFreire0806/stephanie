@@ -64,6 +64,14 @@ class UpdateWatcher {
 /// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
+    '1.4.1',
+    'Suas assinaturas: o Claude Code, o Codex CLI, o Gemini CLI e o Copilot CLI se instalam sozinhos na '
+        'primeira abertura, e a Stephanie conversa pela assinatura que você já paga, sem chave de API. '
+        'Anéis de uso ao lado do sininho: 5 horas e semana do Claude e do ChatGPT; o anel com "!" pede '
+        'para entrar com a conta (um clique abre o login). O modo notch agora é o padrão ao abrir '
+        '(desliga em Configurações > Recursos).'
+  ),
+  (
     '1.4.0',
     'Modo notch virou uma ilha, como o notch do MacBook: janela transparente no topo da tela, animação '
         'de mola, e os cliques fora da ilha passam para os programas de baixo. Fechada, mostra a hora (ou o '

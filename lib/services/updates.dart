@@ -64,6 +64,13 @@ class UpdateWatcher {
 /// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
+    '1.5.0',
+    'Ditado em qualquer programa (Windows): segure o Ctrl direito (ou F8, F9), fale e solte, e o texto '
+        'aparece onde está o cursor. Vem desligado; ligue em Configurações. A ilha mostra "Ouvindo…". '
+        'Os programas de assinatura agora só são instalados com a sua permissão, numa tela dos primeiros '
+        'passos. O Painel da ilha mostra o uso de cada assinatura.'
+  ),
+  (
     '1.4.1',
     'Suas assinaturas: o Claude Code, o Codex CLI, o Gemini CLI e o Copilot CLI se instalam sozinhos na '
         'primeira abertura, e a Stephanie conversa pela assinatura que você já paga, sem chave de API. '

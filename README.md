@@ -18,6 +18,14 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.5.0 · What's new in 1.5.0 · Novedades de la 1.5.0
+
+![Ditado na ilha e uso das assinaturas no Painel](docs/media/stephanie-1.5.0-ditado.png)
+
+- 🇬🇧 **English:** **dictation in any program** (Windows): hold Right Ctrl, F8 or F9, speak and release, and the text appears at the cursor. The subscription programs are now installed **only with your permission**, and the island's Dashboard shows the **usage of each subscription**.
+- 🇧🇷 **Português:** **ditado em qualquer programa** (Windows): segure o Ctrl direito, F8 ou F9, fale e solte, e o texto aparece onde está o cursor. Os programas de assinatura agora são instalados **só com a sua permissão**, e o Painel da ilha mostra o **uso de cada assinatura**.
+- 🇪🇸 **Español:** **dictado en cualquier programa** (Windows): mantén Ctrl derecho, F8 o F9, habla y suelta, y el texto aparece donde está el cursor. Los programas de suscripción ahora se instalan **solo con tu permiso**, y el Panel de la isla muestra el **uso de cada suscripción**.
+
 ## Novidades da 1.4.1 · What's new in 1.4.1 · Novedades de la 1.4.1
 
 ![Anéis de uso das assinaturas no topo](docs/media/stephanie-1.4.1-assinaturas.png)

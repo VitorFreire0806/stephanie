@@ -1213,25 +1213,36 @@ class _Orb extends StatefulWidget {
   State<_Orb> createState() => _OrbState();
 }
 
-class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
-  late final _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800))..repeat(reverse: true);
+class _OrbState extends State<_Orb> {
+  // Um relógio próprio, e não uma animação comum: a bolinha fica na tela o dia
+  // todo, e 20 quadros por segundo bastam para um brilho lento.
+  static const _step = Duration(milliseconds: 50);
+  final _t = ValueNotifier<double>(0);
+  double _phase = 0;
+  Timer? _timer;
 
   @override
-  void initState() {
-    super.initState();
-    widget.thinking.addListener(_speed);
-    _speed();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final on = TickerMode.valuesOf(context).enabled;
+    if (on) {
+      _timer ??= Timer.periodic(_step, (_) => _advance());
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
   }
 
-  void _speed() {
-    _c.duration = Duration(milliseconds: widget.thinking.value ? 600 : 1800);
-    if (_c.isAnimating) _c.repeat(reverse: true);
+  void _advance() {
+    final half = widget.thinking.value ? 600 : 1800;
+    _phase = (_phase + _step.inMilliseconds / half) % 2;
+    _t.value = _phase < 1 ? _phase : 2 - _phase;
   }
 
   @override
   void dispose() {
-    widget.thinking.removeListener(_speed);
-    _c.dispose();
+    _timer?.cancel();
+    _t.dispose();
     super.dispose();
   }
 
@@ -1239,9 +1250,9 @@ class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final a = widget.palette.accent;
     return AnimatedBuilder(
-      animation: _c,
+      animation: _t,
       builder: (_, __) {
-        final t = Curves.easeInOut.transform(_c.value);
+        final t = Curves.easeInOut.transform(_t.value);
         return Container(
           width: widget.size,
           height: widget.size,

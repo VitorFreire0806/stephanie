@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
@@ -46,11 +48,22 @@ class ParticleNetwork extends StatefulWidget {
 }
 
 class _ParticleNetworkState extends State<ParticleNetwork>
-    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+    with WidgetsBindingObserver {
   final _sim = _Simulation();
   final _frame = _FrameNotifier();
-  late final Ticker _ticker = createTicker(_onTick);
-  Duration _last = Duration.zero;
+
+  /// Instante do último quadro; null quando a rede acabou de (re)começar.
+  Duration? _last;
+  bool _running = false;
+  int? _frameId;
+  Timer? _wait;
+
+  /// Espera entre os quadros quando a rede está calma. Com o quadro seguinte
+  /// da tela, dá cerca de 30 por segundo, metade do trabalho de 60.
+  static const _calmWait = Duration(milliseconds: 20);
+
+  /// Fora da tela (outra aba por cima, por exemplo).
+  bool _muted = false;
 
   /// Velocidade atual (1 = normal). Muda aos poucos até o alvo.
   double _speed = 1;
@@ -70,6 +83,7 @@ class _ParticleNetworkState extends State<ParticleNetwork>
   bool get _shouldRun =>
       !_userPaused &&
       !_appHidden &&
+      !_muted &&
       (!_reduceMotion || _playedDespiteReducedMotion);
 
   @override
@@ -82,6 +96,7 @@ class _ParticleNetworkState extends State<ParticleNetwork>
   void didChangeDependencies() {
     super.didChangeDependencies();
     _reduceMotion = MediaQuery.disableAnimationsOf(context);
+    _muted = !TickerMode.valuesOf(context).enabled;
     _sync();
   }
 
@@ -94,18 +109,41 @@ class _ParticleNetworkState extends State<ParticleNetwork>
   }
 
   void _sync() {
-    if (_shouldRun && !_ticker.isActive) {
-      _last = Duration.zero;
-      _ticker.start();
-    } else if (!_shouldRun && _ticker.isActive) {
-      _ticker.stop();
+    if (_shouldRun == _running) return;
+    _running = _shouldRun;
+    if (_running) {
+      _last = null;
+      _requestFrame();
+    } else {
+      _cancelFrame();
     }
   }
 
-  void _onTick(Duration elapsed) {
+  void _requestFrame() =>
+      _frameId = SchedulerBinding.instance.scheduleFrameCallback(_onFrame);
+
+  void _cancelFrame() {
+    _wait?.cancel();
+    if (_frameId != null) SchedulerBinding.instance.cancelFrameCallbackWithId(_frameId!);
+    _frameId = null;
+  }
+
+  void _onFrame(Duration now) {
+    _frameId = null;
+    _advance(now - (_last ?? now));
+    _last = now;
+    // Pensando ou falando, a rede é rápida e usa todos os quadros da tela.
+    final lively = (widget.excited?.value ?? false) || _speed > 1.05 || _sim.pulse > 0.01;
+    if (lively) {
+      _requestFrame();
+    } else {
+      _wait = Timer(_calmWait, _requestFrame);
+    }
+  }
+
+  void _advance(Duration elapsed) {
     // Movimento pelo tempo real decorrido, não pela taxa de quadros.
-    final dt = (elapsed - _last).inMicroseconds / 1e6;
-    _last = elapsed;
+    final dt = elapsed.inMicroseconds / 1e6;
     final step = dt.clamp(0.0, 0.05);
     // Aproximação exponencial: acelera e desacelera de forma suave,
     // sem depender da taxa de quadros.
@@ -136,7 +174,7 @@ class _ParticleNetworkState extends State<ParticleNetwork>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    _ticker.dispose();
+    _cancelFrame();
     _frame.dispose();
     super.dispose();
   }
@@ -168,7 +206,7 @@ class _ParticleNetworkState extends State<ParticleNetwork>
             // Só a rede é redesenhada a cada quadro.
             RepaintBoundary(
               child: CustomPaint(
-                painter: _NetworkPainter(_sim, _frame, p),
+                painter: _NetworkPainter(_sim, _frame, p, MediaQuery.devicePixelRatioOf(context)),
                 isComplex: true,
                 willChange: true,
               ),
@@ -323,35 +361,22 @@ class _Simulation {
 }
 
 class _NetworkPainter extends CustomPainter {
-  _NetworkPainter(this.sim, Listenable repaint, this.palette)
+  _NetworkPainter(this.sim, Listenable repaint, this.palette, this.pixelRatio)
       : super(repaint: repaint);
 
   final _Simulation sim;
   final StephaniePalette palette;
+  final double pixelRatio;
 
-  // Linhas agrupadas por faixa de opacidade: poucas chamadas de desenho por quadro.
-  static const _buckets = 24;
-  final List<Float32List> _lineBuf =
-      List.generate(_buckets, (_) => Float32List(2048));
-  final _lineLen = Int32List(_buckets);
+  // Tudo vai para a placa de vídeo numa malha só. Traçar as cerca de 3 mil
+  // linhas com drawRawPoints ocupava um núcleo inteiro do processador.
+  final _links = _Mesh();
+  final _halos = _Mesh();
+  final _dots = _Mesh();
   final _screen = Float32List(_Simulation.count * 2);
 
   static const _cameraZ = 1750.0;
   static final _tanHalfFov = math.tan(45 * math.pi / 180 / 2);
-
-  void _push(int b, double x1, double y1, double x2, double y2) {
-    var buf = _lineBuf[b];
-    final n = _lineLen[b];
-    if (n + 4 > buf.length) {
-      final bigger = Float32List(buf.length * 2)..setAll(0, buf);
-      _lineBuf[b] = buf = bigger;
-    }
-    buf[n] = x1;
-    buf[n + 1] = y1;
-    buf[n + 2] = x2;
-    buf[n + 3] = y2;
-    _lineLen[b] = n + 4;
-  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -394,9 +419,11 @@ class _NetworkPainter extends CustomPainter {
     }
 
     // Distâncias em 3D (a rotação não muda as distâncias).
-    for (var b = 0; b < _buckets; b++) {
-      _lineLen[b] = 0;
-    }
+    final halo = palette.lineHalo;
+    final soft = 0.5 / pixelRatio;
+    final lineWidth = halo != null ? 0.6 : 0.7;
+    _links.clear();
+    _halos.clear();
     const maxD = _Simulation.linkDistance;
     const maxD2 = maxD * maxD;
     for (var i = 0; i < n; i++) {
@@ -410,47 +437,125 @@ class _NetworkPainter extends CustomPainter {
         final d2 = dx * dx + dy * dy + dz * dz;
         if (d2 >= maxD2) continue;
         final opacity = 1 - math.sqrt(d2) / maxD;
-        final b = math.min(_buckets - 1, (opacity * _buckets).floor());
-        _push(b, _screen[i * 2], _screen[i * 2 + 1], _screen[j * 2],
-            _screen[j * 2 + 1]);
+        final x1 = _screen[i * 2], y1 = _screen[i * 2 + 1];
+        final x2 = _screen[j * 2], y2 = _screen[j * 2 + 1];
+        if (halo != null) _halos.line(x1, y1, x2, y2, 1.5, soft, halo, opacity * 0.55);
+        _links.line(x1, y1, x2, y2, lineWidth, soft, palette.line, opacity);
       }
     }
 
-    final halo = palette.lineHalo;
-    final haloPaint = Paint()
-      ..isAntiAlias = true
-      ..strokeWidth = 1.5
-      ..strokeCap = StrokeCap.round;
-    final linePaint = Paint()
-      ..isAntiAlias = true
-      ..strokeWidth = halo != null ? 0.6 : 0.7
-      ..strokeCap = StrokeCap.round;
-
-    for (var b = 0; b < _buckets; b++) {
-      final len = _lineLen[b];
-      if (len == 0) continue;
-      final opacity = (b + 0.5) / _buckets;
-      final pts = Float32List.sublistView(_lineBuf[b], 0, len);
-      if (halo != null) {
-        haloPaint.color = halo.withValues(alpha: opacity * 0.55);
-        canvas.drawRawPoints(ui.PointMode.lines, pts, haloPaint);
-      }
-      linePaint.color = palette.line.withValues(alpha: opacity);
-      canvas.drawRawPoints(ui.PointMode.lines, pts, linePaint);
+    _dots.clear();
+    for (var i = 0; i < n; i++) {
+      _dots.dot(_screen[i * 2], _screen[i * 2 + 1], 1.1, soft, palette.point, 0.9);
     }
-
-    canvas.drawRawPoints(
-      ui.PointMode.points,
-      _screen,
-      Paint()
-        ..isAntiAlias = true
-        ..color = palette.point.withValues(alpha: 0.9)
-        ..strokeWidth = 2.2
-        ..strokeCap = StrokeCap.round,
-    );
+    _halos.draw(canvas);
+    _links.draw(canvas);
+    _dots.draw(canvas);
   }
 
   @override
   bool shouldRepaint(covariant _NetworkPainter old) =>
-      old.palette != palette || old.sim != sim;
+      old.palette != palette || old.sim != sim || old.pixelRatio != pixelRatio;
+}
+
+/// Malha de triângulos reaproveitada a cada quadro. As bordas somem aos poucos
+/// (até [soft] além da forma), o que substitui a suavização das linhas.
+class _Mesh {
+  static const _maxVertices = 65535; // os índices têm 16 bits
+
+  var _xy = Float32List(8192);
+  var _color = Int32List(4096);
+  var _index = Uint16List(8192);
+  int _vertices = 0, _indices = 0;
+
+  void clear() => _vertices = _indices = 0;
+
+  bool _reserve(int vertices, int indices) {
+    if (_vertices + vertices > _maxVertices) return false;
+    if (_vertices + vertices > _color.length) {
+      _xy = Float32List(_xy.length * 2)..setAll(0, _xy);
+      _color = Int32List(_color.length * 2)..setAll(0, _color);
+    }
+    if (_indices + indices > _index.length) {
+      _index = Uint16List(_index.length * 2)..setAll(0, _index);
+    }
+    return true;
+  }
+
+  void _vertex(double x, double y, int color) {
+    _xy[_vertices * 2] = x;
+    _xy[_vertices * 2 + 1] = y;
+    _color[_vertices++] = color;
+  }
+
+  static int _argb(Color c, double alpha) =>
+      ((alpha.clamp(0.0, 1.0) * c.a * 255).round() << 24) | (c.toARGB32() & 0xffffff);
+
+  void line(double x1, double y1, double x2, double y2, double width, double soft, Color c, double alpha) {
+    final dx = x2 - x1, dy = y2 - y1;
+    final length = math.sqrt(dx * dx + dy * dy);
+    if (length < 0.01 || !_reserve(6, 12)) return;
+    // Do centro (cor cheia) até a borda (transparente), com a mesma tinta
+    // total de uma linha comum dessa largura.
+    final reach = width / 2 + soft;
+    final nx = -dy / length * reach, ny = dx / length * reach;
+    final core = _argb(c, alpha * math.min(1, width / reach)), edge = _argb(c, 0);
+    final v = _vertices;
+    _vertex(x1 + nx, y1 + ny, edge);
+    _vertex(x2 + nx, y2 + ny, edge);
+    _vertex(x1, y1, core);
+    _vertex(x2, y2, core);
+    _vertex(x1 - nx, y1 - ny, edge);
+    _vertex(x2 - nx, y2 - ny, edge);
+    for (var k = v; k <= v + 2; k += 2) {
+      _index[_indices++] = k;
+      _index[_indices++] = k + 1;
+      _index[_indices++] = k + 2;
+      _index[_indices++] = k + 1;
+      _index[_indices++] = k + 3;
+      _index[_indices++] = k + 2;
+    }
+  }
+
+  static const _sides = 8;
+  static final _circle = [
+    for (var k = 0; k < _sides; k++)
+      Offset(math.cos(k * 2 * math.pi / _sides), math.sin(k * 2 * math.pi / _sides))
+  ];
+
+  void dot(double x, double y, double radius, double soft, Color c, double alpha) {
+    if (!_reserve(1 + _sides * 2, _sides * 9)) return;
+    final core = _argb(c, alpha), edge = _argb(c, 0);
+    final inner = math.max(0.0, radius - soft), outer = radius + soft;
+    final v = _vertices;
+    _vertex(x, y, core);
+    for (final o in _circle) {
+      _vertex(x + o.dx * inner, y + o.dy * inner, core);
+      _vertex(x + o.dx * outer, y + o.dy * outer, edge);
+    }
+    for (var k = 0; k < _sides; k++) {
+      final a = v + 1 + k * 2, b = v + 1 + (k + 1) % _sides * 2;
+      _index[_indices++] = v;
+      _index[_indices++] = a;
+      _index[_indices++] = b;
+      _index[_indices++] = a;
+      _index[_indices++] = a + 1;
+      _index[_indices++] = b;
+      _index[_indices++] = a + 1;
+      _index[_indices++] = b + 1;
+      _index[_indices++] = b;
+    }
+  }
+
+  void draw(Canvas canvas) {
+    if (_indices == 0) return;
+    final mesh = ui.Vertices.raw(
+      ui.VertexMode.triangles,
+      Float32List.sublistView(_xy, 0, _vertices * 2),
+      colors: Int32List.sublistView(_color, 0, _vertices),
+      indices: Uint16List.sublistView(_index, 0, _indices),
+    );
+    canvas.drawVertices(mesh, BlendMode.dst, Paint());
+    mesh.dispose();
+  }
 }

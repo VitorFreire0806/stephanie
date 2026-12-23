@@ -64,6 +64,13 @@ class UpdateWatcher {
 /// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
+    '1.6.0',
+    'Widgets na área de trabalho (Windows): relógio com horários do mundo, agenda, tarefas, computador e '
+        'foco sobre o papel de parede, sempre atrás dos programas. Vêm desligados; ligue em Configurações. '
+        'Respostas ricas: gráficos de barras, linha e pizza, tabelas e código colorido com botão de '
+        'copiar dentro da conversa. É só pedir "mostra num gráfico".'
+  ),
+  (
     '1.5.0',
     'Ditado em qualquer programa (Windows): segure o Ctrl direito (ou F8, F9), fale e solte, e o texto '
         'aparece onde está o cursor. Vem desligado; ligue em Configurações. A ilha mostra "Ouvindo…". '

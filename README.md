@@ -18,7 +18,7 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
-## Em breve na 1.6.0 · Coming in 1.6.0 · Próximamente en la 1.6.0
+## Novidades da 1.6.0 · What's new in 1.6.0 · Novedades de la 1.6.0
 
 ### Widgets na área de trabalho · Desktop widgets · Widgets en el escritorio
 

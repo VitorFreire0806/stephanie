@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,55 +10,36 @@ import '../theme.dart';
 /// No topo, ao lado do sininho: um anel para cada assinatura ligada, com o uso
 /// do plano. O anel de fora é a janela de 5 horas; o de dentro, a semana.
 /// Quando o programa não informa o uso, o anel fica vazio e o nome aparece dentro.
-class SubscriptionRings extends StatefulWidget {
-  const SubscriptionRings({super.key, this.onOpen});
+class SubscriptionRings extends StatelessWidget {
+  const SubscriptionRings({super.key, this.onOpen, this.detailed = false, this.palette});
 
-  /// Abre Configurações > Modelos de IA.
+  /// Clique num anel de uma conta que já entrou.
   final VoidCallback? onOpen;
 
-  @override
-  State<SubscriptionRings> createState() => _SubscriptionRingsState();
-}
+  /// Com o nome e os números ao lado de cada anel (no Painel da ilha).
+  final bool detailed;
 
-class _SubscriptionRingsState extends State<SubscriptionRings> {
-  Timer? _first, _every;
+  /// Cores no lugar das do tema (a ilha é sempre preta).
+  final StephaniePalette? palette;
 
-  @override
-  void initState() {
-    super.initState();
-    // Primeira leitura pouco depois de abrir; depois a cada 10 minutos.
-    _first = Timer(const Duration(seconds: 3), _refresh);
-    _every = Timer.periodic(const Duration(minutes: 10), (_) => _refresh());
+  /// Sem login: abre o login do programa. Com login: lê o uso de novo.
+  void _tap(AppController app, SubTool t) {
+    if (app.subscriptionLogin.value[t] == false && app.subscriptionProblem.value[t] == null) {
+      app.signInSubscription(t);
+      return;
+    }
+    app.refreshSubscriptionUsage();
+    onOpen?.call();
   }
 
-  void _refresh() {
-    if (!mounted) return;
-    final app = AppScope.read(context);
-    if (app.live) app.refreshSubscriptionUsage();
-  }
-
-  Timer? _watch;
-
-  /// Sem login: abre a janela de login do programa e confere de novo a cada
-  /// 5 segundos por até 5 minutos, até entrar.
-  Future<void> _signIn(SubTool t) async {
-    final app = AppScope.read(context);
-    await openSubscriptionSignIn(t);
-    _watch?.cancel();
-    var n = 0;
-    _watch = Timer.periodic(const Duration(seconds: 5), (timer) async {
-      if (!mounted || ++n > 60) return timer.cancel();
-      await app.refreshSubscriptionUsage();
-      if (app.subscriptionLogin.value[t] == true) timer.cancel();
-    });
-  }
-
-  @override
-  void dispose() {
-    _first?.cancel();
-    _every?.cancel();
-    _watch?.cancel();
-    super.dispose();
+  static String _summary(PlanUsage? u, bool? login, String? problem) {
+    if (problem != null) return tr('Não disponível');
+    if (login == false) return tr('Entrar com a conta');
+    if (u == null) return tr('Conectado');
+    return [
+      if (u.fiveHour != null) '5 h ${u.fiveHour!.usedPct.round()}%',
+      if (u.week != null) '${u.week!.days ?? 7} d ${u.week!.usedPct.round()}%',
+    ].join(' · ');
   }
 
   @override
@@ -72,6 +52,42 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
       builder: (context, _) {
         final usage = app.subscriptionUsage.value;
         final login = app.subscriptionLogin.value;
+        final problem = app.subscriptionProblem.value;
+        if (detailed) {
+          final p = AppScope.of(context).palette;
+          return Row(children: [
+            for (final t in tools)
+              Expanded(
+                child: Row(children: [
+                  UsageRing(
+                    tool: t,
+                    usage: usage[t],
+                    loggedIn: login[t],
+                    problem: problem[t],
+                    palette: palette ?? p,
+                    onTap: () => _tap(app, t),
+                  ),
+                  const SizedBox(width: 7),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(shortPlanName(t),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: (palette ?? p).text, fontSize: 11.5, fontWeight: FontWeight.w600)),
+                        Text(_summary(usage[t], login[t], problem[t]),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: (palette ?? p).mutedText, fontSize: 10)),
+                      ],
+                    ),
+                  ),
+                ]),
+              ),
+          ]);
+        }
         return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -84,14 +100,7 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
                 loggedIn: login[t],
                 problem: app.subscriptionProblem.value[t],
                 palette: app.palette,
-                onTap: () {
-                  if (login[t] == false && app.subscriptionProblem.value[t] == null) {
-                    _signIn(t);
-                    return;
-                  }
-                  app.refreshSubscriptionUsage();
-                  widget.onOpen?.call();
-                },
+                onTap: () => _tap(app, t),
               ),
             ),
           const SizedBox(width: 6),
@@ -101,6 +110,14 @@ class _SubscriptionRingsState extends State<SubscriptionRings> {
     );
   }
 }
+
+/// Nome curto da assinatura.
+String shortPlanName(SubTool t) => switch (t) {
+      SubTool.claude => 'Claude',
+      SubTool.codex => 'ChatGPT',
+      SubTool.gemini => 'Gemini',
+      SubTool.copilot => 'Copilot',
+    };
 
 /// Sigla de cada assinatura dentro do anel.
 String ringLabel(SubTool t) => switch (t) {

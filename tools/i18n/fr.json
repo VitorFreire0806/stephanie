@@ -944,5 +944,21 @@
  "943": "Forfait : {0}",
  "944": "Google n'accepte plus Gemini CLI sur les comptes personnels gratuits. Utilisez une clé API Gemini dans Paramètres > Modèles d'IA.",
  "945": "Ouvrir en mode encoche",
- "946": "{0} s'ouvre sous forme d'île en haut de l'écran. Désactivé, la fenêtre normale s'ouvre."
+ "946": "{0} s'ouvre sous forme d'île en haut de l'écran. Désactivé, la fenêtre normale s'ouvre.",
+ "947": "Dictée",
+ "948": "Ctrl droit",
+ "949": "Écriture…",
+ "950": "La dictée a besoin de la transcription locale. Installez-la dans Paramètres > Voix.",
+ "951": "Impossible d'ouvrir le micro.",
+ "952": "Je n'ai pas compris. Réessayez.",
+ "953": "Le programme a changé. Texte copié : collez-le avec Ctrl+V.",
+ "954": "Impossible d'écrire dans ce programme.",
+ "955": "Transcription impossible.",
+ "956": "Dictée dans n'importe quel programme",
+ "957": "Maintenez la touche, parlez et relâchez : le texte apparaît au curseur. {0} n'écoute que pendant l'appui.",
+ "958": "Discutez avec l'abonnement que vous payez déjà, sans clé API. Pour cela, {0} installe le programme officiel de chaque entreprise. Ne laissez cochés que ceux que vous voulez ; si Node.js manque, il est aussi installé.",
+ "959": "Google n'accepte plus les comptes personnels gratuits.",
+ "960": "Vous pouvez continuer sans installer. Activez-les plus tard dans Paramètres > Modèles d’IA.",
+ "961": "Non disponible",
+ "962": "Connecté"
 }

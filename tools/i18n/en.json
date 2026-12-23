@@ -944,5 +944,21 @@
  "943": "Plan: {0}",
  "944": "Google no longer accepts Gemini CLI on free personal accounts. Use a Gemini API key in Settings > AI models.",
  "945": "Open in notch mode",
- "946": "{0} opens as the island at the top of the screen. When off, it opens the normal window."
+ "946": "{0} opens as the island at the top of the screen. When off, it opens the normal window.",
+ "947": "Dictation",
+ "948": "Right Ctrl",
+ "949": "Writing…",
+ "950": "Dictation needs local transcription. Install it in Settings > Voices.",
+ "951": "I couldn't open the microphone.",
+ "952": "I didn't catch that. Try again.",
+ "953": "You switched programs. I copied the text: paste it with Ctrl+V.",
+ "954": "I couldn't type in that program.",
+ "955": "I couldn't transcribe that.",
+ "956": "Dictation in any program",
+ "957": "Hold the key, speak and release: the text appears at the cursor. {0} only listens while the key is held.",
+ "958": "Chat through the subscription you already pay for, with no API key. For that, {0} installs each company's official program. Keep only the ones you want ticked; if Node.js is missing, it is installed too.",
+ "959": "Google no longer accepts free personal accounts.",
+ "960": "You can continue without installing. Turn them on later in Settings > AI models.",
+ "961": "Not available",
+ "962": "Connected"
 }

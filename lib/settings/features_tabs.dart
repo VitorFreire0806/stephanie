@@ -43,6 +43,15 @@ class _DesktopBox extends StatefulWidget {
 class _DesktopBoxState extends State<_DesktopBox> {
   bool? _autostart;
   String? _msg;
+  String? _keyMsg;
+
+  Future<void> _applyKey(AppController app) async {
+    final ok = await applyDictationKey(app);
+    if (!mounted) return;
+    setState(() => _keyMsg = ok
+        ? null
+        : tr('{0} já é usado por outro programa. Escolha outro atalho.', [tr(dictationKeyById(app.features.dictationKey).label)]));
+  }
 
   @override
   void initState() {
@@ -107,10 +116,43 @@ class _DesktopBoxState extends State<_DesktopBox> {
           _switchRow(p, tr('O atalho já começa a ouvir'), tr('Apertou, falou: o microfone liga junto.'), f.hotkeyListens,
               (v) => f.update((x) => x.hotkeyListens = v)),
           _errorLine(_msg),
+          if (DesktopShell.supported) ...[
+            const SizedBox(height: 8),
+            _switchRow(p, tr('Ditado em qualquer programa'),
+                tr('Segure a tecla, fale e solte: o texto aparece onde está o cursor. A {0} só ouve enquanto a tecla está segurada.', [app.assistantName]),
+                f.dictation, (v) {
+              f.update((x) => x.dictation = v);
+              _applyKey(app);
+            }),
+            if (f.dictation) ...[
+              const SizedBox(height: 4),
+              _providerChips<DictationKey>(
+                p: p,
+                values: kDictationKeys,
+                selected: dictationKeyById(f.dictationKey),
+                label: (k) => tr(k.label),
+                onSelected: (k) {
+                  f.update((x) => x.dictationKey = k.id);
+                  _applyKey(app);
+                },
+              ),
+              if (SttEngine.resolve(app.stt, app.models)?.listensDirectly ?? true) _errorLine(tr(Dictation.needsWhisper)),
+            ],
+            _errorLine(_keyMsg),
+          ],
         ],
       ),
     );
   }
+}
+
+/// Liga ou desliga a tecla do ditado. Devolve false se ela já está em uso.
+Future<bool> applyDictationKey(AppController app) async {
+  final f = app.features;
+  if (!DesktopShell.supported || !app.live) return true;
+  if (!f.dictation) return DesktopShell.setDictationKey(0);
+  final k = dictationKeyById(f.dictationKey);
+  return DesktopShell.setDictationKey(k.key, swallow: k.swallow);
 }
 
 /// Aplica bandeja, fechar para a bandeja e atalho. Devolve false se o atalho
@@ -124,6 +166,7 @@ Future<bool> applyDesktopSettings(AppController app) async {
   } else {
     await DesktopShell.removeTray();
   }
+  await applyDictationKey(app);
   await DesktopShell.setCloseToTray(f.trayEnabled && f.closeToTray);
   final h = hotkeyById(f.hotkey);
   if (h.key == 0) {

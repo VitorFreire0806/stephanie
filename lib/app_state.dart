@@ -27,6 +27,7 @@ import 'system/phone_server.dart';
 import 'theme.dart';
 import 'voice/speech_to_text.dart';
 import 'voice/voice_loop.dart';
+import 'voice/dictation.dart';
 import 'voice/wake_listener.dart';
 import 'voice/whisper_installer.dart';
 import 'voice/voice_pulse.dart';
@@ -567,6 +568,10 @@ class AppController extends ChangeNotifier {
   late final VoicePulse voicePulse =
       VoicePulse(micLevel: voice.level, listening: () => voice.listening, speaking: chat.speaking);
 
+  /// Ditado em qualquer programa (segurar uma tecla e falar).
+  late final Dictation dictation =
+      Dictation(resolveEngine: () => SttEngine.resolve(stt, models), onHold: (on) => voice.hold(on));
+
   late final VoiceLoop voice = VoiceLoop(
     chat: chat,
     resolveEngine: () => SttEngine.resolve(stt, models),
@@ -774,25 +779,15 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  /// Instalação automática das assinaturas, na primeira abertura: feita, e
-  /// quantas vezes já tentou (desiste depois de 3, para não insistir sem internet).
-  bool subscriptionSetupDone = false;
-  int subscriptionSetupTries = 0;
-
   /// Os programas sendo instalados agora, e o que está acontecendo.
   final subscriptionInstalling = ValueNotifier<Map<SubTool, String>>({});
 
-  /// Instala sozinho os programas de assinatura que faltam (escondido, pelo
-  /// instalador oficial) e liga cada um. Roda uma vez, na primeira abertura.
-  /// Devolve os que foram instalados agora.
-  Future<List<SubTool>> setupSubscriptions() async {
-    if (subscriptionSetupDone || subscriptionSetupTries >= 3) return const [];
-    subscriptionSetupTries++;
-    _changed();
-    final installed = <SubTool>[];
-    var failed = false;
-    for (final t in SubTool.values) {
-      if (dismissedSources.contains(subscriptionSource(t))) continue;
+  /// Instala os programas de assinatura que a pessoa escolheu (escondido, pelo
+  /// instalador oficial) e liga cada um. Devolve o motivo dos que falharam.
+  Future<Map<SubTool, String>> installSubscriptions(Iterable<SubTool> tools) async {
+    final failed = <SubTool, String>{};
+    for (final t in tools) {
+      if (subscriptionInstalling.value.containsKey(t)) continue;
       if (ToolFinder().find(t) == null) {
         subscriptionInstalling.value = {...subscriptionInstalling.value, t: 'Instalando o ${t.tool}…'};
         final why = await installSubscriptionTool(t, (m) {
@@ -800,16 +795,30 @@ class AppController extends ChangeNotifier {
         });
         subscriptionInstalling.value = {...subscriptionInstalling.value}..remove(t);
         if (why != null || ToolFinder().find(t) == null) {
-          failed = true;
+          failed[t] = why ?? '';
           continue;
         }
-        installed.add(t);
       }
       enableSubscription(t);
     }
-    if (!failed) subscriptionSetupDone = true;
-    _changed();
-    return installed;
+    return failed;
+  }
+
+  Timer? _signInWatch;
+
+  /// Abre o login do programa e confere a cada 5 segundos, por até 5 minutos,
+  /// se a pessoa já entrou (aí os anéis se atualizam).
+  Future<bool> signInSubscription(SubTool t) async {
+    final ok = await openSubscriptionSignIn(t);
+    _signInWatch?.cancel();
+    if (!ok || !live) return ok;
+    var n = 0;
+    _signInWatch = Timer.periodic(const Duration(seconds: 5), (timer) async {
+      if (++n > 60) return timer.cancel();
+      await refreshSubscriptionUsage();
+      if (subscriptionLogin.value[t] == true) timer.cancel();
+    });
+    return ok;
   }
 
   /// Liga uma assinatura (o programa já instalado).
@@ -930,8 +939,6 @@ class AppController extends ChangeNotifier {
       desktopNotifications = j['desktopNotifications'] as bool? ?? true;
       phoneAccess = j['phoneAccess'] as bool? ?? false;
       updateCheckMinutes = j['updateCheckMinutes'] as int? ?? 60;
-      subscriptionSetupTries = j['subscriptionSetupTries'] as int? ?? 0;
-      subscriptionSetupDone = j['subscriptionSetupDone'] as bool? ?? false;
       phoneToken = j['phoneToken'] as String? ?? '';
       phonePort = j['phonePort'] as int? ?? 8765;
       usage.load(j['usage'] as Map<String, dynamic>?);
@@ -1059,8 +1066,6 @@ class AppController extends ChangeNotifier {
         'language': language.name,
         'activeModel': activeModelId,
         'autoConnectAi': autoConnectAi,
-        'subscriptionSetupTries': subscriptionSetupTries,
-        'subscriptionSetupDone': subscriptionSetupDone,
         'showHistory': showHistory,
         'leftPanel': leftPanel.name,
         'saveConversations': saveConversations,
@@ -1439,12 +1444,14 @@ class AppController extends ChangeNotifier {
     updates.dispose();
     focusTimers.dispose();
     notchAlert.dispose();
+    _signInWatch?.cancel();
     subscriptionUsage.dispose();
     subscriptionInstalling.dispose();
     subscriptionLogin.dispose();
     subscriptionProblem.dispose();
     features.dispose();
     wake.dispose();
+    dictation.dispose();
     alertCenter.dispose();
     serverMonitor.dispose();
     whisper.dispose();

@@ -944,5 +944,21 @@
  "Plano: {0}": "lib/settings/ai_tabs.dart",
  "O Google não aceita mais o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Configurações > Modelos de IA.": "lib/settings/ai_tabs.dart",
  "Abrir no modo notch": "lib/settings/features_tabs.dart",
- "A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.": "lib/settings/features_tabs.dart"
+ "A {0} abre como a ilha no topo da tela. Desligado, abre a janela normal.": "lib/settings/features_tabs.dart",
+ "Ditado": "lib/voice/dictation.dart",
+ "Ctrl direito": "lib/voice/dictation.dart",
+ "Escrevendo…": "lib/voice/dictation.dart",
+ "O ditado precisa da transcrição local. Instale em Configurações > Vozes.": "lib/voice/dictation.dart",
+ "Não consegui abrir o microfone.": "lib/voice/dictation.dart",
+ "Não entendi. Tente falar de novo.": "lib/voice/dictation.dart",
+ "O programa mudou. Copiei o texto: cole com Ctrl+V.": "lib/voice/dictation.dart",
+ "Não consegui escrever nesse programa.": "lib/voice/dictation.dart",
+ "Não consegui transcrever.": "lib/voice/dictation.dart",
+ "Ditado em qualquer programa": "lib/voice/dictation.dart",
+ "Segure a tecla, fale e solte: o texto aparece onde está o cursor. A {0} só ouve enquanto a tecla está segurada.": "lib/voice/dictation.dart",
+ "Converse pela assinatura que você já paga, sem chave de API. Para isso, a {0} instala o programa oficial de cada empresa. Deixe marcados só os que você quer; se faltar o Node.js, ele é instalado junto.": "lib/voice/dictation.dart",
+ "O Google não aceita mais contas pessoais gratuitas.": "lib/voice/dictation.dart",
+ "Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.": "lib/voice/dictation.dart",
+ "Não disponível": "lib/voice/dictation.dart",
+ "Conectado": "lib/voice/dictation.dart"
 }

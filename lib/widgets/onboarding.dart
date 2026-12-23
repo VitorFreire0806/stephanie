@@ -5,11 +5,14 @@ import '../app_state.dart';
 import '../i18n/flags.dart';
 import '../i18n/i18n.dart';
 import '../settings/settings_dialog.dart';
+import '../system/desktop_shell.dart';
 import '../system/hardware.dart';
 import '../theme.dart';
+import '../voice/dictation.dart';
 import 'hex_color_picker.dart';
+import 'subscription_chooser.dart';
 
-/// Primeiros passos: idioma, aparência, modelo de IA e microfone. Aparece
+/// Primeiros passos: idioma, aparência, modelo de IA, assinaturas e microfone. Aparece
 /// sozinho na primeira vez e pode ser aberto de novo nas Configurações.
 Future<void> showOnboarding(BuildContext context) => showDialog<void>(
       context: context,
@@ -26,7 +29,7 @@ class _Onboarding extends StatefulWidget {
 
 class _OnboardingState extends State<_Onboarding> {
   int _step = 0;
-  static const _steps = 4;
+  static const _steps = 5;
 
   // Passo 3: IA
   bool _searching = false;
@@ -75,6 +78,7 @@ class _OnboardingState extends State<_Onboarding> {
       tr('Escolha o idioma'),
       tr('Do seu jeito'),
       tr('O cérebro da {0}', [app.assistantName]),
+      tr('Suas assinaturas'),
       tr('Teste o microfone'),
     ];
     return Dialog(
@@ -110,6 +114,7 @@ class _OnboardingState extends State<_Onboarding> {
                   0 => _language(app, p),
                   1 => _looks(app, p),
                   2 => _ai(app, p),
+                  3 => const SubscriptionChooser(),
                   _ => _mic(app, p),
                 },
               ),
@@ -323,6 +328,24 @@ class _OnboardingState extends State<_Onboarding> {
             const SizedBox(height: 16),
             Text(tr('O que você disser vai para a conversa. Depois é só falar ou escrever na caixa de baixo.'),
                 style: TextStyle(color: p.mutedText, fontSize: 12)),
+            if (DesktopShell.supported) ...[
+              const SizedBox(height: 10),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                activeThumbColor: p.accent,
+                value: app.features.dictation,
+                onChanged: (v) {
+                  app.features.update((f) => f.dictation = v);
+                  applyDictationKey(app);
+                },
+                title: Text('${tr('Ditado em qualquer programa')} · ${tr(dictationKeyById(app.features.dictationKey).label)}',
+                    style: TextStyle(color: p.text, fontSize: 14)),
+                subtitle: Text(
+                    tr('Segure a tecla, fale e solte: o texto aparece onde está o cursor. A {0} só ouve enquanto a tecla está segurada.',
+                        [app.assistantName]),
+                    style: TextStyle(color: p.mutedText, fontSize: 12)),
+              ),
+            ],
           ]);
         },
       );

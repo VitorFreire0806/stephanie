@@ -93,6 +93,9 @@ std::vector<uint8_t> CaptureScreenJpeg(int max_width) {
 constexpr UINT kTrayMessage = WM_APP + 1;
 constexpr UINT kTrayId = 1;
 constexpr int kHotkeyId = 1;
+constexpr int kDictationHotkeyId = 2;
+constexpr UINT_PTR kDictationTimer = 7;
+constexpr ULONGLONG kDictationHoldMs = 200;
 
 // Itens do menu da bandeja.
 constexpr UINT kMenuOpen = 1001;
@@ -158,6 +161,7 @@ void FlutterWindow::OnDestroy() {
     UnregisterHotKey(GetHandle(), kHotkeyId);
     hotkey_registered_ = false;
   }
+  SetDictationKey(0, false);
   channel_ = nullptr;
   if (g_gdiplus_token) {
     Gdiplus::GdiplusShutdown(g_gdiplus_token);
@@ -291,6 +295,27 @@ void FlutterWindow::SetupDesktopChannel() {
           };
           SetIslandShape(num("x"), num("y"), num("w"), num("h"), num("radius"));
           result->Success();
+        } else if (name == "setDictationKey") {
+          int key = 0;
+          bool swallow = false;
+          if (auto v = get("key")) {
+            if (auto i = std::get_if<int32_t>(v)) key = *i;
+          }
+          if (auto v = get("swallow")) {
+            if (auto b = std::get_if<bool>(v)) swallow = *b;
+          }
+          result->Success(flutter::EncodableValue(SetDictationKey(key, swallow)));
+        } else if (name == "typeText") {
+          std::string text, target;
+          if (auto v = get("text")) {
+            if (auto s = std::get_if<std::string>(v)) text = *s;
+          }
+          if (auto v = get("target")) {
+            if (auto s = std::get_if<std::string>(v)) target = *s;
+          }
+          HWND hwnd = reinterpret_cast<HWND>(
+              static_cast<UINT_PTR>(_strtoui64(target.c_str(), nullptr, 10)));
+          result->Success(flutter::EncodableValue(TypeText(Widen(text), hwnd)));
         } else if (name == "quit") {
           close_to_tray_ = false;
           PostMessage(GetHandle(), WM_CLOSE, 0, 0);
@@ -501,6 +526,100 @@ void FlutterWindow::SetIslandShape(double x, double y, double w, double h, doubl
   SetWindowRgn(hwnd, CreateRectRgn(l, t, r, b), TRUE);
 }
 
+// Liga (ou desliga, com vk = 0) a tecla do ditado. F8 e F9 são reservadas, para
+// não acionarem nada no programa da frente; o Ctrl direito não é.
+bool FlutterWindow::SetDictationKey(int vk, bool swallow) {
+  HWND hwnd = GetHandle();
+  KillTimer(hwnd, kDictationTimer);
+  if (dictation_hotkey_) UnregisterHotKey(hwnd, kDictationHotkeyId);
+  dictation_hotkey_ = false;
+  if (dictation_state_ == 2) Notify("dictationCancel");
+  dictation_state_ = 0;
+  dictation_vk_ = 0;
+  if (vk == 0) return true;
+  if (swallow) {
+    dictation_hotkey_ = RegisterHotKey(hwnd, kDictationHotkeyId, MOD_NOREPEAT, vk) != 0;
+    if (!dictation_hotkey_) return false;
+  }
+  dictation_vk_ = vk;
+  return SetTimer(hwnd, kDictationTimer, 30, nullptr) != 0;
+}
+
+// A cada 30 ms olha só a tecla do ditado. As outras teclas só são conferidas
+// enquanto ela está segurada, para saber se era um atalho (Ctrl+C); qual tecla
+// foi não é guardado nem enviado.
+void FlutterWindow::PollDictationKey() {
+  auto down = [](int vk) { return (GetAsyncKeyState(vk) & 0x8000) != 0; };
+  if (!down(dictation_vk_)) {
+    const int was = dictation_state_;
+    dictation_state_ = 0;
+    if (was == 2) Notify("dictationUp");
+    return;
+  }
+  if (dictation_state_ == 3) return;
+  bool other = false;
+  // Com o mouse (Ctrl+clique) só importa antes de começar a ditar.
+  for (int vk = dictation_state_ == 2 ? 0x08 : 0x01; vk < 0xFF && !other; vk++) {
+    if (vk == dictation_vk_ || (vk == VK_CONTROL && dictation_vk_ == VK_RCONTROL)) continue;
+    other = down(vk);
+  }
+  if (other) {
+    if (dictation_state_ == 2) Notify("dictationCancel");
+    dictation_state_ = 3;
+    return;
+  }
+  if (dictation_state_ == 0) {
+    dictation_state_ = 1;
+    dictation_since_ = GetTickCount64();
+  } else if (dictation_state_ == 1 && GetTickCount64() - dictation_since_ >= kDictationHoldMs) {
+    dictation_state_ = 2;
+    Notify("dictationDown",
+           std::to_string(static_cast<unsigned long long>(
+               reinterpret_cast<UINT_PTR>(GetForegroundWindow()))));
+  }
+}
+
+// Escreve o texto onde está o cursor, como se fosse digitado (a área de
+// transferência não é tocada). Se a janela da frente não é mais a de quando a
+// pessoa começou a falar, copia em vez de escrever no lugar errado.
+std::string FlutterWindow::TypeText(const std::wstring& text, HWND target) {
+  if (text.empty()) return "failed";
+  if (!target || GetForegroundWindow() != target) {
+    if (!OpenClipboard(GetHandle())) return "failed";
+    EmptyClipboard();
+    const size_t bytes = (text.size() + 1) * sizeof(wchar_t);
+    HGLOBAL mem = GlobalAlloc(GMEM_MOVEABLE, bytes);
+    bool ok = false;
+    if (mem) {
+      if (void* p = GlobalLock(mem)) {
+        memcpy(p, text.c_str(), bytes);
+        GlobalUnlock(mem);
+        ok = SetClipboardData(CF_UNICODETEXT, mem) != nullptr;
+      }
+      if (!ok) GlobalFree(mem);
+    }
+    CloseClipboard();
+    return ok ? "copied" : "failed";
+  }
+  // Com Ctrl, Alt, Shift ou Win apertados, as letras virariam atalhos.
+  for (int vk : {VK_CONTROL, VK_MENU, VK_SHIFT, VK_LWIN, VK_RWIN}) {
+    if (GetAsyncKeyState(vk) & 0x8000) return "busy";
+  }
+  std::vector<INPUT> keys;
+  keys.reserve(text.size() * 2);
+  for (wchar_t c : text) {
+    INPUT i = {};
+    i.type = INPUT_KEYBOARD;
+    i.ki.wScan = c;
+    i.ki.dwFlags = KEYEVENTF_UNICODE;
+    keys.push_back(i);
+    i.ki.dwFlags |= KEYEVENTF_KEYUP;
+    keys.push_back(i);
+  }
+  const UINT sent = SendInput(static_cast<UINT>(keys.size()), keys.data(), sizeof(INPUT));
+  return sent == keys.size() ? "typed" : "failed";
+}
+
 void FlutterWindow::Notify(const std::string& method, const std::string& arg) {
   if (!channel_) return;
   channel_->InvokeMethod(method, std::make_unique<flutter::EncodableValue>(arg));
@@ -539,6 +658,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
           BringToFront();
           Notify("hotkey");
         }
+        return 0;
+      }
+      break;
+    case WM_TIMER:
+      if (wparam == kDictationTimer) {
+        PollDictationKey();
         return 0;
       }
       break;

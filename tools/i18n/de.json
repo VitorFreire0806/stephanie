@@ -944,5 +944,21 @@
  "943": "Plan: {0}",
  "944": "Google akzeptiert Gemini CLI nicht mehr für kostenlose private Konten. Nutze einen Gemini-API-Schlüssel unter Einstellungen > KI-Modelle.",
  "945": "Im Notch-Modus öffnen",
- "946": "{0} öffnet sich als Insel oben am Bildschirm. Aus: Das normale Fenster öffnet sich."
+ "946": "{0} öffnet sich als Insel oben am Bildschirm. Aus: Das normale Fenster öffnet sich.",
+ "947": "Diktat",
+ "948": "Rechte Strg",
+ "949": "Schreibt…",
+ "950": "Das Diktat braucht die lokale Transkription. Installiere sie unter Einstellungen > Stimmen.",
+ "951": "Das Mikrofon ließ sich nicht öffnen.",
+ "952": "Das habe ich nicht verstanden. Versuche es noch einmal.",
+ "953": "Das Programm hat gewechselt. Text kopiert: mit Strg+V einfügen.",
+ "954": "In diesem Programm konnte ich nicht schreiben.",
+ "955": "Die Transkription ist fehlgeschlagen.",
+ "956": "Diktat in jedem Programm",
+ "957": "Taste halten, sprechen, loslassen: Der Text erscheint am Cursor. {0} hört nur zu, solange die Taste gehalten wird.",
+ "958": "Chatte über das Abo, das du schon bezahlst, ohne API-Schlüssel. Dafür installiert {0} das offizielle Programm jedes Anbieters. Lass nur die gewünschten markiert; fehlt Node.js, wird es mitinstalliert.",
+ "959": "Google akzeptiert keine kostenlosen Privatkonten mehr.",
+ "960": "Du kannst ohne Installation fortfahren. Später unter Einstellungen > KI-Modelle einschalten.",
+ "961": "Nicht verfügbar",
+ "962": "Verbunden"
 }

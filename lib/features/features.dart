@@ -77,6 +77,11 @@ class Features {
   bool hotkeyListens = false;
   bool trayHintShown = false;
 
+  /// Segurar uma tecla e falar em qualquer programa. Começa desligado: é a
+  /// pessoa que decide ligar o microfone fora do app.
+  bool dictation = false;
+  String dictationKey = 'rctrl';
+
   // ---- Voz
   /// Falar por cima interrompe a assistente (no modo conversa).
   bool bargeIn = true;
@@ -175,6 +180,8 @@ class Features {
     hotkey = d['hotkey'] as String? ?? 'ctrl+space';
     hotkeyListens = d['hotkeyListens'] as bool? ?? false;
     trayHintShown = d['trayHintShown'] as bool? ?? false;
+    dictation = d['dictation'] as bool? ?? false;
+    dictationKey = d['dictationKey'] as String? ?? 'rctrl';
     bargeIn = j['bargeIn'] as bool? ?? true;
     semanticSearch = j['semanticSearch'] as bool? ?? false;
     assistantRole = j['assistantRole'] as String? ?? 'auto';
@@ -203,6 +210,8 @@ class Features {
           'hotkey': hotkey,
           'hotkeyListens': hotkeyListens,
           'trayHintShown': trayHintShown,
+          'dictation': dictation,
+          'dictationKey': dictationKey,
         },
         'bargeIn': bargeIn,
         'semanticSearch': semanticSearch,

@@ -11,8 +11,10 @@ import '../i18n/i18n.dart';
 import '../system/desktop_shell.dart';
 import '../system/system_monitor.dart';
 import '../theme.dart';
+import '../voice/dictation.dart';
 import 'chat_overlay.dart';
 import 'particle_network.dart';
+import 'subscription_rings.dart';
 
 /// Modo notch (beta): a Stephanie como uma ilha preta colada no topo da tela,
 /// no lugar onde o MacBook tem o notch.
@@ -43,6 +45,7 @@ const _peek = Size(256, 38);
 const _alert = Size(400, 74);
 const _openW = 640.0;
 const _openH = [490.0, 300.0, 300.0]; // conversa, painel, relógios
+const _ringsH = 62.0; // faixa das assinaturas, no painel
 
 double _radiusFor(Size s) => s.height < 50 ? 13 : (s.height < 100 ? 24 : 26);
 double _shoulderFor(double h) => h < 50 ? 9 : 14;
@@ -128,7 +131,9 @@ class _NotchViewState extends State<NotchView> with SingleTickerProviderStateMix
     if (_app == app) return;
     _app?.notchAlert.removeListener(_onAlert);
     _app?.chat.thinking.removeListener(_onThinking);
+    _app?.dictation.removeListener(_onDictation);
     _app = app;
+    app.dictation.addListener(_onDictation);
     app.notchAlert.addListener(_onAlert);
     app.chat.thinking.addListener(_onThinking);
     _wasThinking = app.chat.thinking.value;
@@ -142,6 +147,7 @@ class _NotchViewState extends State<NotchView> with SingleTickerProviderStateMix
     HardwareKeyboard.instance.removeHandler(_key);
     _app?.notchAlert.removeListener(_onAlert);
     _app?.chat.thinking.removeListener(_onThinking);
+    _app?.dictation.removeListener(_onDictation);
     _collapse?.cancel();
     _hover?.cancel();
     _alertTimer?.cancel();
@@ -161,6 +167,16 @@ class _NotchViewState extends State<NotchView> with SingleTickerProviderStateMix
     if (_app!.notchExpanded) return; // aberta, a pessoa já está vendo
     setState(() => _shownAlert = a);
     _armAlertTimer();
+  }
+
+  // Começou ou terminou de ditar: a ilha mostra "Ouvindo…".
+  void _onDictation() {
+    if (!mounted) return;
+    if (_app!.dictation.active) {
+      _alertTimer?.cancel();
+      _shownAlert = null;
+    }
+    setState(() {});
   }
 
   void _armAlertTimer() {
@@ -227,14 +243,17 @@ class _NotchViewState extends State<NotchView> with SingleTickerProviderStateMix
   _Mode _modeOf(AppController app) {
     if (app.notchExpanded) return _Mode.open;
     if (_shownAlert != null) return _Mode.alert;
-    return _hovering ? _Mode.peek : _Mode.closed;
+    return _hovering || app.dictation.active ? _Mode.peek : _Mode.closed;
   }
 
   Size _sizeOf(_Mode m, AppController app) => switch (m) {
         _Mode.closed => _closed,
         _Mode.peek => _peek,
         _Mode.alert => _alert,
-        _Mode.open => Size(_openW, _openH[app.notchPage.clamp(0, 2)]),
+        _Mode.open => Size(
+            _openW,
+            _openH[app.notchPage.clamp(0, 2)] +
+                (app.notchPage == 1 && app.subscriptionTools.isNotEmpty ? _ringsH : 0)),
       };
 
   Rect _rectFor(Size s) {
@@ -497,8 +516,9 @@ class _ClosedContent extends StatelessWidget {
             Expanded(
               child: Center(
                 child: ListenableBuilder(
-                  listenable: Listenable.merge([app.chat.thinking, app.focusTimers]),
+                  listenable: Listenable.merge([app.chat.thinking, app.focusTimers, app.dictation]),
                   builder: (_, __) {
+                    if (app.dictation.active) return _DictationStatus(dictation: app.dictation, palette: p);
                     if (app.chat.thinking.value) {
                       return Text(tr('Pensando…'),
                           style: TextStyle(color: p.accent, fontSize: 12.5, fontWeight: FontWeight.w600));
@@ -543,6 +563,39 @@ class _ClosedContent extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// "Ouvindo…" com barrinhas que seguem a voz, e "Escrevendo…" depois.
+class _DictationStatus extends StatelessWidget {
+  const _DictationStatus({required this.dictation, required this.palette});
+  final Dictation dictation;
+  final StephaniePalette palette;
+
+  @override
+  Widget build(BuildContext context) {
+    final listening = dictation.state == DictationState.listening;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      if (listening)
+        ValueListenableBuilder<double>(
+          valueListenable: dictation.level,
+          builder: (_, v, __) => Row(mainAxisSize: MainAxisSize.min, children: [
+            for (final k in const [0.6, 1.0, 0.75])
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 90),
+                width: 3,
+                height: 4 + 12 * (v * 3 * k).clamp(0.0, 1.0),
+                margin: const EdgeInsets.only(right: 2.5),
+                decoration: BoxDecoration(color: palette.accent, borderRadius: BorderRadius.circular(2)),
+              ),
+          ]),
+        )
+      else
+        Icon(Icons.edit_outlined, size: 13, color: palette.accent),
+      const SizedBox(width: 5),
+      Text(listening ? tr('Ouvindo…') : tr('Escrevendo…'),
+          style: TextStyle(color: palette.accent, fontSize: 12.5, fontWeight: FontWeight.w600)),
+    ]);
   }
 }
 
@@ -771,7 +824,25 @@ class _Dashboard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: const EdgeInsets.only(right: 4, bottom: 4),
-        child: Row(
+        child: Column(children: [
+          Expanded(child: _tiles()),
+          if (AppScope.of(context).subscriptionTools.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Container(
+              height: _ringsH - 10,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: const Color(0xFF121418),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+              ),
+              child: SubscriptionRings(detailed: true, palette: palette),
+            ),
+          ],
+        ]),
+      );
+
+  Widget _tiles() => Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(child: _Tile(palette: palette, title: tr('MEU PC'), child: _PcTile(palette: palette))),
@@ -780,8 +851,7 @@ class _Dashboard extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(child: _Tile(palette: palette, title: tr('AGENTES'), child: _AgentsTile(palette: palette))),
           ],
-        ),
-      );
+        );
 }
 
 class _PcTile extends StatefulWidget {

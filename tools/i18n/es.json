@@ -944,5 +944,21 @@
  "943": "Plan: {0}",
  "944": "Google ya no acepta Gemini CLI en cuentas personales gratuitas. Usa una clave de API de Gemini en Configuración > Modelos de IA.",
  "945": "Abrir en modo notch",
- "946": "{0} se abre como la isla en la parte superior de la pantalla. Apagado, abre la ventana normal."
+ "946": "{0} se abre como la isla en la parte superior de la pantalla. Apagado, abre la ventana normal.",
+ "947": "Dictado",
+ "948": "Ctrl derecho",
+ "949": "Escribiendo…",
+ "950": "El dictado necesita la transcripción local. Instálala en Configuración > Voces.",
+ "951": "No pude abrir el micrófono.",
+ "952": "No entendí. Intenta hablar de nuevo.",
+ "953": "Cambiaste de programa. Copié el texto: pégalo con Ctrl+V.",
+ "954": "No pude escribir en ese programa.",
+ "955": "No pude transcribir.",
+ "956": "Dictado en cualquier programa",
+ "957": "Mantén la tecla, habla y suelta: el texto aparece donde está el cursor. {0} solo escucha mientras mantienes la tecla.",
+ "958": "Conversa con la suscripción que ya pagas, sin clave de API. Para eso, {0} instala el programa oficial de cada empresa. Deja marcados solo los que quieras; si falta Node.js, también se instala.",
+ "959": "Google ya no acepta cuentas personales gratuitas.",
+ "960": "Puedes continuar sin instalar. Luego actívalas en Configuración > Modelos de IA.",
+ "961": "No disponible",
+ "962": "Conectado"
 }

@@ -27,6 +27,7 @@ import '../system/secret_store.dart';
 import '../system/system_monitor.dart';
 import '../theme.dart';
 import '../voice/clap_detector.dart';
+import '../voice/dictation.dart';
 import '../voice/mic_recorder.dart';
 import '../voice/neural_voices.dart';
 import '../voice/speech_to_text.dart';

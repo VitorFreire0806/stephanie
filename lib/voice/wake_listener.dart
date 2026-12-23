@@ -86,7 +86,7 @@ class WakeListener extends ChangeNotifier {
 
   /// Ocupada: conversa em andamento ou microfone de conversa ligado.
   bool get _busy =>
-      app.voice.listening || app.chat.thinking.value || app.chat.speaking.value;
+      app.dictation.active || app.voice.listening || app.chat.thinking.value || app.chat.speaking.value;
 
   void _onChunk(Uint8List pcm) {
     if (_busy) {

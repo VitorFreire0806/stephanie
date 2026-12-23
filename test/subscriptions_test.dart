@@ -7,6 +7,7 @@ import 'package:stephanie/ai/discovery.dart';
 import 'package:stephanie/ai/subscriptions.dart';
 import 'package:stephanie/app_state.dart';
 import 'package:stephanie/settings/settings_dialog.dart';
+import 'package:stephanie/widgets/subscription_chooser.dart';
 import 'package:stephanie/widgets/subscription_rings.dart';
 
 void main() {
@@ -251,13 +252,12 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
-    test('na primeira abertura instala sozinho o que falta e liga tudo, uma vez só', () async {
+    Map<String, dynamic> fakeInstaller() {
       final have = <SubTool>{SubTool.claude};
-      var calls = 0;
+      final asked = <SubTool>[];
       ToolFinder.override = (t) => have.contains(t) ? FoundTool('C:/x/${t.name}.cmd') : null;
       subscriptionInstallOverride = (t, status) async {
-        calls++;
-        status('Instalando o ${t.tool}…');
+        asked.add(t);
         if (t == SubTool.copilot) return 'sem internet';
         have.add(t);
         return null;
@@ -266,20 +266,40 @@ void main() {
         ToolFinder.override = null;
         subscriptionInstallOverride = null;
       });
+      return {'asked': asked};
+    }
+
+    test('instala só o que a pessoa escolheu e diz o que falhou', () async {
+      final asked = fakeInstaller()['asked'] as List<SubTool>;
       final app = AppController()
         ..persist = false
         ..live = false;
-      final first = await app.setupSubscriptions();
-      expect(first, [SubTool.codex, SubTool.gemini]);
-      expect(app.subscriptionTools, [SubTool.claude, SubTool.codex, SubTool.gemini]);
-      expect(app.subscriptionSetupDone, isFalse); // o Copilot falhou: tenta na próxima abertura
+      final failed = await app.installSubscriptions([SubTool.claude, SubTool.codex, SubTool.copilot]);
+      expect(asked, [SubTool.codex, SubTool.copilot]); // o Claude já estava instalado
+      expect(failed, {SubTool.copilot: 'sem internet'});
+      expect(app.subscriptionTools, [SubTool.claude, SubTool.codex]);
       expect(app.subscriptionInstalling.value, isEmpty);
-      await app.setupSubscriptions();
-      await app.setupSubscriptions();
-      expect(app.subscriptionSetupTries, 3);
-      final before = calls;
-      expect(await app.setupSubscriptions(), isEmpty); // desiste depois de 3 tentativas
-      expect(calls, before);
+    });
+
+    testWidgets('primeiros passos: nada é instalado sem o clique, e o Gemini vem desmarcado', (tester) async {
+      final asked = fakeInstaller()['asked'] as List<SubTool>;
+      final app = AppController()
+        ..persist = false
+        ..live = false;
+      await tester.pumpWidget(MaterialApp(
+          home: AppScope(
+              controller: app,
+              child: const Scaffold(body: SingleChildScrollView(child: SubscriptionChooser())))));
+      await tester.pump();
+      expect(asked, isEmpty);
+      final boxes = tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile)).toList();
+      expect([for (final b in boxes) b.value], [true, true, false, true]);
+      expect(boxes.first.onChanged, isNull); // já instalado
+      await tester.tap(find.text('Instalar'));
+      await tester.pumpAndSettle();
+      expect(asked, [SubTool.codex, SubTool.copilot]);
+      expect(find.textContaining('sem internet'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('anel sem login mostra "!" e o clique abre o login', (tester) async {

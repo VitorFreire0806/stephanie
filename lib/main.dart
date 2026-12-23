@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ai/chat_session.dart';
 import 'ai/discovery.dart';
-import 'ai/subscriptions.dart';
 import 'app_state.dart';
 import 'features/features.dart';
 import 'system/desktop_shell.dart';
@@ -25,6 +24,7 @@ import 'settings/settings_dialog.dart';
 import 'services/alerts.dart';
 import 'services/updates.dart';
 import 'widgets/update_badge.dart';
+import 'voice/dictation.dart';
 import 'voice/voices.dart';
 import 'voice/windows_dictation.dart';
 import 'widgets/alert_bell.dart';
@@ -184,7 +184,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     });
   }
 
-  Timer? _minuteTimer;
+  Timer? _minuteTimer, _usageFirst, _usageTimer;
 
   /// Sites, rotinas, resumo do dia, bandeja e atalho (v1.1).
   void _startFeatures(AppController app) {
@@ -210,6 +210,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (err != null) _notify(err, openVoices: true);
       }
     };
+    // Ditado: segurar a tecla em qualquer programa.
+    app.dictation.onMessage = _dictationMessage;
+    DesktopShell.onDictationDown = app.dictation.keyDown;
+    DesktopShell.onDictationUp = app.dictation.keyUp;
+    DesktopShell.onDictationCancel = app.dictation.cancel;
+    // Uso das assinaturas: pouco depois de abrir e a cada 10 minutos.
+    _usageFirst = Timer(const Duration(seconds: 3), app.refreshSubscriptionUsage);
+    _usageTimer = Timer.periodic(const Duration(minutes: 10), (_) => app.refreshSubscriptionUsage());
     DesktopShell.onTrayItem = (item) {
       if (item == 'listen') {
         final err = app.voice.listenOnce();
@@ -258,6 +266,8 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _minuteTimer?.cancel();
+    _usageFirst?.cancel();
+    _usageTimer?.cancel();
     _app?.voice.error.removeListener(_onVoiceError);
     _app?.chat.voiceError.removeListener(_onSpeakError);
     super.dispose();
@@ -351,10 +361,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     final found = await discoverAi();
     if (!mounted) return;
     final added = app.applyDiscovery(found);
-    if (added.isEmpty) {
-      await _setupSubscriptions();
-      return;
-    }
+    if (added.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       behavior: SnackBarBehavior.floating,
       width: 520,
@@ -367,27 +374,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         onPressed: () => showSettings(context, tab: SettingsTab.modelos),
       ),
     ));
-    await _setupSubscriptions();
   }
 
-  /// Na primeira abertura: instala sozinho o Claude Code, o Codex, o Gemini CLI
-  /// e o Copilot CLI e liga as assinaturas. No fim, avisa para entrar com a conta.
-  Future<void> _setupSubscriptions() async {
+  /// Recado do ditado: na ilha, ou na janela e no canto da tela.
+  void _dictationMessage(String m) {
+    if (!mounted) return;
     final app = AppScope.read(context);
-    if (!app.live) return;
-    final installed = await app.setupSubscriptions();
-    if (!mounted || installed.isEmpty) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      behavior: SnackBarBehavior.floating,
-      width: 560,
-      duration: const Duration(seconds: 12),
-      content: Text(tr('Instalei: {0}. Entre com a sua conta para conversar pela sua assinatura.',
-          [installed.map((t) => t.tool).join(', ')])),
-      action: SnackBarAction(
-        label: tr('Entrar com a conta'),
-        onPressed: () => showSettings(context, tab: SettingsTab.modelos),
-      ),
-    ));
+    if (app.notch) {
+      app.showNotchAlert(tr('Ditado'), m, icon: Icons.mic_none_rounded);
+    } else {
+      _notify(m, openVoices: m == tr(Dictation.needsWhisper));
+      _toast(tr('Ditado'), m);
+    }
   }
 
   void _notify(String message, {bool openVoices = false}) {

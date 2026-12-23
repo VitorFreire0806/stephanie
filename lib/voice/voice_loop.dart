@@ -203,7 +203,14 @@ class VoiceLoop extends ChangeNotifier {
     }
   }
 
-  bool get _busy => chat.thinking.value || chat.speaking.value;
+  /// O ditado está usando o microfone: a conversa espera.
+  bool _held = false;
+  void hold(bool on) {
+    _held = on;
+    _updatePause();
+  }
+
+  bool get _busy => _held || chat.thinking.value || chat.speaking.value;
 
   void _updatePause() {
     if (_dictation != null) {

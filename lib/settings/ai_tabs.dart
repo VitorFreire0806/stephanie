@@ -1720,7 +1720,7 @@ class _SubscriptionsBoxState extends State<_SubscriptionsBox> {
   }
 
   Future<void> _signIn(SubTool t) async {
-    final ok = await openSubscriptionSignIn(t);
+    final ok = await AppScope.read(context).signInSubscription(t);
     if (!mounted) return;
     setState(() => _status[t] = ok
         ? tr('Entre com a sua conta na janela que abriu. Depois é só conversar.')

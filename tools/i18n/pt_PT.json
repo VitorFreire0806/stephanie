@@ -407,5 +407,21 @@
  "943": "Plano: {0}",
  "944": "A Google já não aceita o Gemini CLI em contas pessoais gratuitas. Use uma chave de API do Gemini em Definições > Modelos de IA.",
  "945": "Abrir no modo notch",
- "946": "A {0} abre como a ilha no topo do ecrã. Desligado, abre a janela normal."
+ "946": "A {0} abre como a ilha no topo do ecrã. Desligado, abre a janela normal.",
+ "947": "Ditado",
+ "948": "Ctrl direito",
+ "949": "A escrever…",
+ "950": "O ditado precisa da transcrição local. Instale em Definições > Vozes.",
+ "951": "Não consegui abrir o microfone.",
+ "952": "Não percebi. Tente falar de novo.",
+ "953": "O programa mudou. Copiei o texto: cole com Ctrl+V.",
+ "954": "Não consegui escrever nesse programa.",
+ "955": "Não consegui transcrever.",
+ "956": "Ditado em qualquer programa",
+ "957": "Mantenha a tecla premida, fale e solte: o texto aparece onde está o cursor. A {0} só ouve enquanto a tecla está premida.",
+ "958": "Converse pela assinatura que já paga, sem chave de API. Para isso, a {0} instala o programa oficial de cada empresa. Deixe marcados só os que quer; se faltar o Node.js, é instalado também.",
+ "959": "A Google já não aceita contas pessoais gratuitas.",
+ "960": "Pode continuar sem instalar. Depois é só ligar em Definições > Modelos de IA.",
+ "961": "Não disponível",
+ "962": "Ligado"
 }

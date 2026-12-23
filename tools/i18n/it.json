@@ -944,5 +944,21 @@
  "943": "Piano: {0}",
  "944": "Google non accetta più Gemini CLI sugli account personali gratuiti. Usa una chiave API di Gemini in Impostazioni > Modelli di IA.",
  "945": "Apri in modalità notch",
- "946": "{0} si apre come l'isola in cima allo schermo. Se disattivato, si apre la finestra normale."
+ "946": "{0} si apre come l'isola in cima allo schermo. Se disattivato, si apre la finestra normale.",
+ "947": "Dettatura",
+ "948": "Ctrl destro",
+ "949": "Scrittura…",
+ "950": "La dettatura richiede la trascrizione locale. Installala in Impostazioni > Voci.",
+ "951": "Non sono riuscita ad aprire il microfono.",
+ "952": "Non ho capito. Riprova a parlare.",
+ "953": "Il programma è cambiato. Ho copiato il testo: incollalo con Ctrl+V.",
+ "954": "Non sono riuscita a scrivere in quel programma.",
+ "955": "Non sono riuscita a trascrivere.",
+ "956": "Dettatura in qualsiasi programma",
+ "957": "Tieni premuto il tasto, parla e rilascia: il testo appare dove si trova il cursore. {0} ascolta solo mentre il tasto è premuto.",
+ "958": "Chatta con l'abbonamento che già paghi, senza chiave API. Per farlo, {0} installa il programma ufficiale di ogni azienda. Lascia selezionati solo quelli che vuoi; se manca Node.js, viene installato anche quello.",
+ "959": "Google non accetta più gli account personali gratuiti.",
+ "960": "Puoi continuare senza installare. Potrai attivarle in Impostazioni > Modelli di IA.",
+ "961": "Non disponibile",
+ "962": "Connesso"
 }

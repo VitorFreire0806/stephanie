@@ -41,6 +41,10 @@ class FlutterWindow : public Win32Window {
   void ShowToast(const std::wstring& title, const std::wstring& body);
   void SetMini(bool on);
   void SetNotch(bool on, bool expanded);
+  // Ditado: vê só se a tecla escolhida está segurada (sem gancho de teclado).
+  bool SetDictationKey(int vk, bool swallow);
+  void PollDictationKey();
+  std::string TypeText(const std::wstring& text, HWND target);
   void SetIslandShape(double x, double y, double w, double h, double radius);
 
   // The project to run.
@@ -55,6 +59,13 @@ class FlutterWindow : public Win32Window {
   bool tray_added_ = false;
   bool hotkey_registered_ = false;
   NOTIFYICONDATA tray_ = {};
+
+  // Ditado: 0 parado, 1 apertou (esperando para ver se é atalho), 2 ditando,
+  // 3 era um atalho (espera soltar).
+  int dictation_vk_ = 0;
+  bool dictation_hotkey_ = false;
+  int dictation_state_ = 0;
+  ULONGLONG dictation_since_ = 0;
 
   // Modo mini: janelinha sempre por cima; guarda o tamanho normal.
   bool mini_ = false;

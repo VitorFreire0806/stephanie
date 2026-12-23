@@ -6,6 +6,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:stephanie/ai/subscriptions.dart';
+import 'package:stephanie/voice/dictation.dart';
 import 'package:stephanie/app_state.dart';
 import 'package:stephanie/cards/time_card.dart';
 import 'package:stephanie/features/time_tools.dart';
@@ -241,6 +243,44 @@ void main() {
       expect(r.height, 34);
       expect(r.center.dx, closeTo(360, 0.5));
       expect(r.width, lessThan(270));
+      expect(tester.takeException(), isNull);
+      app.setNotch(false);
+      await frames(tester, 100);
+    });
+
+    testWidgets('ditando, a ilha fechada mostra "Ouvindo…" e volta para a hora', (tester) async {
+      final app = await start(tester);
+      app.dictation.debugState = DictationState.listening;
+      await frames(tester, 400);
+      expect(find.text('Ouvindo…'), findsOneWidget);
+      app.dictation.debugState = DictationState.writing;
+      await frames(tester, 100);
+      expect(find.text('Escrevendo…'), findsOneWidget);
+      app.dictation.debugState = DictationState.idle;
+      await frames(tester, 900);
+      expect(find.text('Ouvindo…'), findsNothing);
+      expect(lastShape().height, 34);
+      expect(tester.takeException(), isNull);
+      app.setNotch(false);
+      await frames(tester, 100);
+    });
+
+    testWidgets('o Painel mostra o uso das assinaturas', (tester) async {
+      final app = await start(tester);
+      for (final t in SubTool.values) {
+        app.enableSubscription(t);
+      }
+      final when = DateTime.now().add(const Duration(hours: 2));
+      app.subscriptionUsage.value = {
+        SubTool.claude: PlanUsage(fiveHour: PlanWindow(33, when), week: PlanWindow(65, when), at: DateTime.now()),
+      };
+      app.subscriptionLogin.value = {SubTool.codex: false};
+      app.setNotchPage(1);
+      app.setNotchExpanded(true);
+      await frames(tester, 1500);
+      expect(find.text('5 h 33% · 7 d 65%'), findsOneWidget);
+      expect(find.text('Entrar com a conta'), findsOneWidget);
+      expect(lastShape().height, 362);
       expect(tester.takeException(), isNull);
       app.setNotch(false);
       await frames(tester, 100);

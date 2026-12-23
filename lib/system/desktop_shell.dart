@@ -41,6 +41,11 @@ class DesktopShell {
   static void Function(String item)? onTrayItem;
   static void Function()? onHidden;
 
+  /// Ditado: segurou a tecla (com a janela da frente), soltou, ou era um atalho.
+  static void Function(String target)? onDictationDown;
+  static void Function()? onDictationUp;
+  static void Function()? onDictationCancel;
+
   /// Arquivos soltos na janela (caminhos completos).
   static void Function(List<String> paths)? onFilesDropped;
 
@@ -54,6 +59,12 @@ class DesktopShell {
           onTrayItem?.call('${call.arguments}');
         case 'hidden':
           onHidden?.call();
+        case 'dictationDown':
+          onDictationDown?.call('${call.arguments}');
+        case 'dictationUp':
+          onDictationUp?.call();
+        case 'dictationCancel':
+          onDictationCancel?.call();
         case 'filesDropped':
           final paths = '${call.arguments}'.split('\n').where((p) => p.trim().isNotEmpty).toList();
           if (paths.isNotEmpty) onFilesDropped?.call(paths);
@@ -104,6 +115,23 @@ class DesktopShell {
       await _call<bool>(
           'registerHotkey', {'modifiers': h.modifiers, 'key': h.key}) ??
       false;
+
+  /// Tecla que se segura para ditar (0 desliga). Devolve false se outro
+  /// programa já usa essa tecla.
+  static Future<bool> setDictationKey(int key, {bool swallow = false}) async =>
+      await _call<bool>('setDictationKey', {'key': key, 'swallow': swallow}) ?? false;
+
+  /// Escreve onde está o cursor, se a janela da frente ainda for [target].
+  /// Devolve 'typed', 'copied' (a janela mudou) ou 'failed'.
+  static Future<String> typeText(String text, String target) async {
+    for (var i = 0; i < 60; i++) {
+      final r = await _call<String>('typeText', {'text': text, 'target': target}) ?? 'failed';
+      if (r != 'busy') return r;
+      // Ctrl, Alt ou Shift ainda apertado: espera soltar.
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
+    return 'failed';
+  }
 
   static Future<void> show() => _call('show');
   static Future<void> hide() => _call('hide');

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../ai/chat_session.dart';
 import '../app_state.dart';
 import '../theme.dart';
+import 'rich_reply.dart';
 import 'package:stephanie/i18n/i18n.dart';
 
 /// Por cima da parte de baixo da rede: só a pergunta atual e a resposta dela.
@@ -155,7 +156,10 @@ class _ChatBubbleState extends State<ChatBubble> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                SelectableText(
+                if (!user && !m.error)
+                  RichReply(m.text, palette: p, fontSize: compact ? 13 : 14)
+                else
+                  SelectableText(
                   m.text,
                   style: TextStyle(
                     color: m.error ? StephaniePalette.bad : p.text,

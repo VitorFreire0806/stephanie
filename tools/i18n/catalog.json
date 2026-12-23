@@ -960,5 +960,8 @@
  "O Google não aceita mais contas pessoais gratuitas.": "lib/voice/dictation.dart",
  "Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.": "lib/voice/dictation.dart",
  "Não disponível": "lib/voice/dictation.dart",
- "Conectado": "lib/voice/dictation.dart"
+ "Conectado": "lib/voice/dictation.dart",
+ "Desenhando o gráfico…": "lib/widgets/rich_reply.dart",
+ "código": "lib/widgets/rich_reply.dart",
+ "Copiar código": "lib/widgets/rich_reply.dart"
 }

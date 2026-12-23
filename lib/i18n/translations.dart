@@ -429,6 +429,9 @@ const _ptPT = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': 'Pode continuar sem instalar. Depois é só ligar em Definições > Modelos de IA.',
   'Não disponível': 'Não disponível',
   'Conectado': 'Ligado',
+  'Desenhando o gráfico…': 'A desenhar o gráfico…',
+  'código': 'código',
+  'Copiar código': 'Copiar código',
 };
 
 const _en = <String, String>{
@@ -1394,6 +1397,9 @@ const _en = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': 'You can continue without installing. Turn them on later in Settings > AI models.',
   'Não disponível': 'Not available',
   'Conectado': 'Connected',
+  'Desenhando o gráfico…': 'Drawing the chart…',
+  'código': 'code',
+  'Copiar código': 'Copy code',
 };
 
 const _es = <String, String>{
@@ -2359,6 +2365,9 @@ const _es = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': 'Puedes continuar sin instalar. Luego actívalas en Configuración > Modelos de IA.',
   'Não disponível': 'No disponible',
   'Conectado': 'Conectado',
+  'Desenhando o gráfico…': 'Dibujando el gráfico…',
+  'código': 'código',
+  'Copiar código': 'Copiar código',
 };
 
 const _fr = <String, String>{
@@ -3324,6 +3333,9 @@ const _fr = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': 'Vous pouvez continuer sans installer. Activez-les plus tard dans Paramètres > Modèles d’IA.',
   'Não disponível': 'Non disponible',
   'Conectado': 'Connecté',
+  'Desenhando o gráfico…': 'Dessin du graphique…',
+  'código': 'code',
+  'Copiar código': 'Copier le code',
 };
 
 const _it = <String, String>{
@@ -4289,6 +4301,9 @@ const _it = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': 'Puoi continuare senza installare. Potrai attivarle in Impostazioni > Modelli di IA.',
   'Não disponível': 'Non disponibile',
   'Conectado': 'Connesso',
+  'Desenhando o gráfico…': 'Disegno del grafico…',
+  'código': 'codice',
+  'Copiar código': 'Copia codice',
 };
 
 const _de = <String, String>{
@@ -5254,6 +5269,9 @@ const _de = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': 'Du kannst ohne Installation fortfahren. Später unter Einstellungen > KI-Modelle einschalten.',
   'Não disponível': 'Nicht verfügbar',
   'Conectado': 'Verbunden',
+  'Desenhando o gráfico…': 'Diagramm wird gezeichnet…',
+  'código': 'Code',
+  'Copiar código': 'Code kopieren',
 };
 
 const _uk = <String, String>{
@@ -6219,6 +6237,9 @@ const _uk = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': 'Можна продовжити без встановлення. Увімкнути можна потім у Налаштування > Моделі ШІ.',
   'Não disponível': 'Недоступно',
   'Conectado': 'Підключено',
+  'Desenhando o gráfico…': 'Малюю графік…',
+  'código': 'код',
+  'Copiar código': 'Копіювати код',
 };
 
 const _ru = <String, String>{
@@ -7184,6 +7205,9 @@ const _ru = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': 'Можно продолжить без установки. Включить можно позже в Настройки > Модели ИИ.',
   'Não disponível': 'Недоступно',
   'Conectado': 'Подключено',
+  'Desenhando o gráfico…': 'Рисую график…',
+  'código': 'код',
+  'Copiar código': 'Копировать код',
 };
 
 const _ja = <String, String>{
@@ -8149,6 +8173,9 @@ const _ja = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': 'インストールせずに続けられます。あとで 設定 > AI モデル で有効にできます。',
   'Não disponível': '利用不可',
   'Conectado': '接続済み',
+  'Desenhando o gráfico…': 'グラフを描いています…',
+  'código': 'コード',
+  'Copiar código': 'コードをコピー',
 };
 
 const _zh = <String, String>{
@@ -9114,6 +9141,9 @@ const _zh = <String, String>{
   'Pode continuar sem instalar. Depois é só ligar em Configurações > Modelos de IA.': '可以不安装直接继续。之后可在 设置 > AI 模型 中开启。',
   'Não disponível': '不可用',
   'Conectado': '已连接',
+  'Desenhando o gráfico…': '正在绘制图表…',
+  'código': '代码',
+  'Copiar código': '复制代码',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

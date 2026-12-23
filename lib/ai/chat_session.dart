@@ -525,7 +525,11 @@ class ChatSession extends ChangeNotifier {
       'Quando a pergunta for sobre o computador, os servidores, a agenda, as tarefas ou os '
       'documentos da pessoa, use as ferramentas disponíveis em vez de adivinhar. '
       'Antes de uma ação que muda algo (por exemplo, um comando no servidor), explique em uma '
-      'frase o que vai fazer; a pessoa ainda vai aprovar.';
+      'frase o que vai fazer; a pessoa ainda vai aprovar. '
+      'A tela desenha Markdown: use tabela para comparar e bloco de código para código. '
+      'Quando números ficarem mais claros num gráfico, escreva um bloco assim, só com dados reais:\n'
+      '```grafico\ntipo: barras\ntitulo: Vendas\nunidade: €\nJan: 120\nFev: 98\n```\n'
+      'O tipo pode ser barras, linha ou pizza. Com mais de uma série: "series: 2025; 2026" e "Jan: 120; 150".';
 
   // -------------------------------------------------------------------------
   // Conversas salvas
@@ -957,6 +961,9 @@ class _SpeechQueue {
   bool _failed = false;
   bool _stopped = false;
 
+  /// Dentro de um bloco de código ou gráfico.
+  bool _inFence = false;
+
   /// Para de falar e descarta o resto da resposta.
   void stop() {
     _stopped = true;
@@ -990,6 +997,12 @@ class _SpeechQueue {
       ..clear()
       ..write(rest);
     for (final s in sentences) {
+      // Código, gráficos e tabelas aparecem na tela, mas não são falados.
+      if (s.trimLeft().startsWith('```')) {
+        _inFence = !_inFence;
+        continue;
+      }
+      if (_inFence || s.trimLeft().startsWith('|')) continue;
       final clean = ChatSession.speakable(s);
       if (clean.isNotEmpty) _queue.add(clean);
     }

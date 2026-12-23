@@ -18,6 +18,14 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Em breve: respostas ricas · Coming soon: rich replies · Próximamente: respuestas ricas
+
+![Gráficos, tabelas e código colorido dentro da conversa](docs/media/stephanie-1.6-respostas.png)
+
+- 🇬🇧 **English:** replies are now drawn, not just written: **bar, line and pie charts**, **tables**, **colored code** with a copy button, headings, lists and links. Just ask "show it in a chart". It works with any model, including local ones.
+- 🇧🇷 **Português:** as respostas agora são desenhadas, não só escritas: **gráficos de barras, linha e pizza**, **tabelas**, **código colorido** com botão de copiar, títulos, listas e links. É só pedir "mostra num gráfico". Funciona com qualquer modelo, inclusive os locais.
+- 🇪🇸 **Español:** las respuestas ahora se dibujan, no solo se escriben: **gráficos de barras, líneas y circular**, **tablas**, **código coloreado** con botón de copiar, títulos, listas y enlaces. Solo pide "muéstralo en un gráfico". Funciona con cualquier modelo, también los locales.
+
 ## Novidades da 1.5.0 · What's new in 1.5.0 · Novedades de la 1.5.0
 
 ![Ditado na ilha e uso das assinaturas no Painel](docs/media/stephanie-1.5.0-ditado.png)

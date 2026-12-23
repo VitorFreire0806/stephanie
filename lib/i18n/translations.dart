@@ -432,6 +432,16 @@ const _ptPT = <String, String>{
   'Desenhando o gráfico…': 'A desenhar o gráfico…',
   'código': 'código',
   'Copiar código': 'Copiar código',
+  'Relógio': 'Relógio',
+  'Foco': 'Foco',
+  'Conecte uma agenda em Configurações > Agendas.': 'Ligue uma agenda em Definições > Agendas.',
+  'Nada mais por hoje.': 'Nada mais por hoje.',
+  'dia todo': 'dia todo',
+  'Nenhuma tarefa. Peça à assistente para anotar.': 'Nenhuma tarefa. Peça à assistente para anotar.',
+  'Widgets na área de trabalho': 'Widgets no ambiente de trabalho',
+  'Mostrar widgets': 'Mostrar widgets',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Cartões soltos sobre o fundo do ambiente de trabalho, atrás dos programas. Arraste para mudar de lugar; o × retira do ecrã.',
+  'Arrumar de novo': 'Arrumar de novo',
 };
 
 const _en = <String, String>{
@@ -1400,6 +1410,16 @@ const _en = <String, String>{
   'Desenhando o gráfico…': 'Drawing the chart…',
   'código': 'code',
   'Copiar código': 'Copy code',
+  'Relógio': 'Clock',
+  'Foco': 'Focus',
+  'Conecte uma agenda em Configurações > Agendas.': 'Connect a calendar in Settings > Calendars.',
+  'Nada mais por hoje.': 'Nothing else today.',
+  'dia todo': 'all day',
+  'Nenhuma tarefa. Peça à assistente para anotar.': 'No tasks. Ask the assistant to note one.',
+  'Widgets na área de trabalho': 'Desktop widgets',
+  'Mostrar widgets': 'Show widgets',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Free cards over the wallpaper, behind your programs. Drag to move them; the × removes one.',
+  'Arrumar de novo': 'Arrange again',
 };
 
 const _es = <String, String>{
@@ -2368,6 +2388,16 @@ const _es = <String, String>{
   'Desenhando o gráfico…': 'Dibujando el gráfico…',
   'código': 'código',
   'Copiar código': 'Copiar código',
+  'Relógio': 'Reloj',
+  'Foco': 'Enfoque',
+  'Conecte uma agenda em Configurações > Agendas.': 'Conecta un calendario en Configuración > Calendarios.',
+  'Nada mais por hoje.': 'Nada más por hoy.',
+  'dia todo': 'todo el día',
+  'Nenhuma tarefa. Peça à assistente para anotar.': 'Sin tareas. Pide a la asistente que anote una.',
+  'Widgets na área de trabalho': 'Widgets en el escritorio',
+  'Mostrar widgets': 'Mostrar widgets',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Tarjetas sueltas sobre el fondo de pantalla, detrás de los programas. Arrastra para moverlas; la × las quita.',
+  'Arrumar de novo': 'Ordenar de nuevo',
 };
 
 const _fr = <String, String>{
@@ -3336,6 +3366,16 @@ const _fr = <String, String>{
   'Desenhando o gráfico…': 'Dessin du graphique…',
   'código': 'code',
   'Copiar código': 'Copier le code',
+  'Relógio': 'Horloge',
+  'Foco': 'Concentration',
+  'Conecte uma agenda em Configurações > Agendas.': 'Connectez un agenda dans Paramètres > Agendas.',
+  'Nada mais por hoje.': 'Plus rien aujourd\'hui.',
+  'dia todo': 'journée',
+  'Nenhuma tarefa. Peça à assistente para anotar.': 'Aucune tâche. Demandez à l\'assistante d\'en noter une.',
+  'Widgets na área de trabalho': 'Widgets sur le bureau',
+  'Mostrar widgets': 'Afficher les widgets',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Des cartes libres sur le fond d\'écran, derrière les programmes. Faites glisser pour les déplacer ; le × les retire.',
+  'Arrumar de novo': 'Réorganiser',
 };
 
 const _it = <String, String>{
@@ -4304,6 +4344,16 @@ const _it = <String, String>{
   'Desenhando o gráfico…': 'Disegno del grafico…',
   'código': 'codice',
   'Copiar código': 'Copia codice',
+  'Relógio': 'Orologio',
+  'Foco': 'Concentrazione',
+  'Conecte uma agenda em Configurações > Agendas.': 'Collega un calendario in Impostazioni > Calendari.',
+  'Nada mais por hoje.': 'Nient\'altro per oggi.',
+  'dia todo': 'tutto il dì',
+  'Nenhuma tarefa. Peça à assistente para anotar.': 'Nessuna attività. Chiedi all\'assistente di annotarne una.',
+  'Widgets na área de trabalho': 'Widget sul desktop',
+  'Mostrar widgets': 'Mostra i widget',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Schede libere sullo sfondo, dietro i programmi. Trascina per spostarle; la × le rimuove.',
+  'Arrumar de novo': 'Riordina',
 };
 
 const _de = <String, String>{
@@ -5272,6 +5322,16 @@ const _de = <String, String>{
   'Desenhando o gráfico…': 'Diagramm wird gezeichnet…',
   'código': 'Code',
   'Copiar código': 'Code kopieren',
+  'Relógio': 'Uhr',
+  'Foco': 'Fokus',
+  'Conecte uma agenda em Configurações > Agendas.': 'Verbinde einen Kalender unter Einstellungen > Kalender.',
+  'Nada mais por hoje.': 'Heute steht nichts mehr an.',
+  'dia todo': 'ganztags',
+  'Nenhuma tarefa. Peça à assistente para anotar.': 'Keine Aufgaben. Bitte die Assistentin, eine zu notieren.',
+  'Widgets na área de trabalho': 'Desktop-Widgets',
+  'Mostrar widgets': 'Widgets anzeigen',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Freie Karten über dem Hintergrundbild, hinter den Programmen. Zum Verschieben ziehen; das × entfernt sie.',
+  'Arrumar de novo': 'Neu anordnen',
 };
 
 const _uk = <String, String>{
@@ -6240,6 +6300,16 @@ const _uk = <String, String>{
   'Desenhando o gráfico…': 'Малюю графік…',
   'código': 'код',
   'Copiar código': 'Копіювати код',
+  'Relógio': 'Годинник',
+  'Foco': 'Фокус',
+  'Conecte uma agenda em Configurações > Agendas.': 'Підключіть календар у Налаштування > Календарі.',
+  'Nada mais por hoje.': 'На сьогодні більше нічого.',
+  'dia todo': 'весь день',
+  'Nenhuma tarefa. Peça à assistente para anotar.': 'Немає завдань. Попросіть асистентку записати.',
+  'Widgets na área de trabalho': 'Віджети на робочому столі',
+  'Mostrar widgets': 'Показувати віджети',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Вільні картки поверх шпалер, за програмами. Перетягніть, щоб перемістити; × прибирає картку.',
+  'Arrumar de novo': 'Упорядкувати знову',
 };
 
 const _ru = <String, String>{
@@ -7208,6 +7278,16 @@ const _ru = <String, String>{
   'Desenhando o gráfico…': 'Рисую график…',
   'código': 'код',
   'Copiar código': 'Копировать код',
+  'Relógio': 'Часы',
+  'Foco': 'Фокус',
+  'Conecte uma agenda em Configurações > Agendas.': 'Подключите календарь в Настройки > Календари.',
+  'Nada mais por hoje.': 'На сегодня больше ничего.',
+  'dia todo': 'весь день',
+  'Nenhuma tarefa. Peça à assistente para anotar.': 'Нет задач. Попросите ассистентку записать.',
+  'Widgets na área de trabalho': 'Виджеты на рабочем столе',
+  'Mostrar widgets': 'Показывать виджеты',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Свободные карточки поверх обоев, за программами. Перетащите, чтобы переместить; × убирает карточку.',
+  'Arrumar de novo': 'Расставить заново',
 };
 
 const _ja = <String, String>{
@@ -8176,6 +8256,16 @@ const _ja = <String, String>{
   'Desenhando o gráfico…': 'グラフを描いています…',
   'código': 'コード',
   'Copiar código': 'コードをコピー',
+  'Relógio': '時計',
+  'Foco': '集中',
+  'Conecte uma agenda em Configurações > Agendas.': '設定 > カレンダーでカレンダーを接続してください。',
+  'Nada mais por hoje.': '今日の予定はもうありません。',
+  'dia todo': '終日',
+  'Nenhuma tarefa. Peça à assistente para anotar.': 'タスクはありません。アシスタントに頼んで追加できます。',
+  'Widgets na área de trabalho': 'デスクトップウィジェット',
+  'Mostrar widgets': 'ウィジェットを表示',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': '壁紙の上、プログラムの背後に表示されるカードです。ドラッグで移動、×で消せます。',
+  'Arrumar de novo': '並べ直す',
 };
 
 const _zh = <String, String>{
@@ -9144,6 +9234,16 @@ const _zh = <String, String>{
   'Desenhando o gráfico…': '正在绘制图表…',
   'código': '代码',
   'Copiar código': '复制代码',
+  'Relógio': '时钟',
+  'Foco': '专注',
+  'Conecte uma agenda em Configurações > Agendas.': '请在 设置 > 日历 中连接日历。',
+  'Nada mais por hoje.': '今天没有其他安排了。',
+  'dia todo': '全天',
+  'Nenhuma tarefa. Peça à assistente para anotar.': '没有任务。可以让助手帮你记下。',
+  'Widgets na área de trabalho': '桌面小组件',
+  'Mostrar widgets': '显示小组件',
+  'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': '浮在壁纸之上、程序之后的卡片。拖动可移动位置，点 × 可移除。',
+  'Arrumar de novo': '重新排列',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

@@ -118,6 +118,10 @@ class _GeneralTabState extends State<_GeneralTab> {
         ),
         _Section(tr('Área de trabalho')),
         const _DesktopBox(),
+        if (DesktopShell.supported) ...[
+          _Section(tr('Widgets na área de trabalho')),
+          const _WidgetsBox(),
+        ],
         _Section(tr('Resumo do dia')),
         const _BriefingBox(),
         _Section(tr('Levar para outro computador')),

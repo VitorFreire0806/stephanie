@@ -22,6 +22,7 @@ import '../system/migration.dart';
 import '../system/phone_server.dart';
 import '../features/usage.dart';
 import '../i18n/flags.dart';
+import '../widgets/desktop_widgets.dart';
 import '../widgets/hex_color_picker.dart';
 import '../system/secret_store.dart';
 import '../system/system_monitor.dart';

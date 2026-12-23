@@ -46,6 +46,9 @@ class DesktopShell {
   static void Function()? onDictationUp;
   static void Function()? onDictationCancel;
 
+  /// O que a pessoa fez num widget da área de trabalho (JSON).
+  static void Function(String json)? onWidgetAction;
+
   /// Arquivos soltos na janela (caminhos completos).
   static void Function(List<String> paths)? onFilesDropped;
 
@@ -65,6 +68,8 @@ class DesktopShell {
           onDictationUp?.call();
         case 'dictationCancel':
           onDictationCancel?.call();
+        case 'widgetAction':
+          onWidgetAction?.call('${call.arguments}');
         case 'filesDropped':
           final paths = '${call.arguments}'.split('\n').where((p) => p.trim().isNotEmpty).toList();
           if (paths.isNotEmpty) onFilesDropped?.call(paths);
@@ -132,6 +137,12 @@ class DesktopShell {
     }
     return 'failed';
   }
+
+  /// Widgets na área de trabalho: abre ou fecha a janela deles.
+  static Future<bool> setWidgets(bool on) async => await _call<bool>('setWidgets', {'on': on}) ?? false;
+
+  /// Os dados que os widgets mostram.
+  static Future<void> sendWidgets(String json) => _call('widgetsState', {'json': json});
 
   static Future<void> show() => _call('show');
   static Future<void> hide() => _call('hide');

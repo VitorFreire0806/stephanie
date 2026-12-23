@@ -963,5 +963,15 @@
  "Conectado": "lib/voice/dictation.dart",
  "Desenhando o gráfico…": "lib/widgets/rich_reply.dart",
  "código": "lib/widgets/rich_reply.dart",
- "Copiar código": "lib/widgets/rich_reply.dart"
+ "Copiar código": "lib/widgets/rich_reply.dart",
+ "Relógio": "lib/widgets/desktop_widgets.dart",
+ "Foco": "lib/widgets/desktop_widgets.dart",
+ "Conecte uma agenda em Configurações > Agendas.": "lib/widgets/desktop_widgets.dart",
+ "Nada mais por hoje.": "lib/widgets/desktop_widgets.dart",
+ "dia todo": "lib/widgets/desktop_widgets.dart",
+ "Nenhuma tarefa. Peça à assistente para anotar.": "lib/widgets/desktop_widgets.dart",
+ "Widgets na área de trabalho": "lib/widgets/desktop_widgets.dart",
+ "Mostrar widgets": "lib/widgets/desktop_widgets.dart",
+ "Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.": "lib/widgets/desktop_widgets.dart",
+ "Arrumar de novo": "lib/widgets/desktop_widgets.dart"
 }

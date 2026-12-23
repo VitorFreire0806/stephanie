@@ -156,6 +156,7 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  widgets_ = nullptr;
   RemoveTrayIcon();
   if (hotkey_registered_) {
     UnregisterHotKey(GetHandle(), kHotkeyId);
@@ -294,6 +295,26 @@ void FlutterWindow::SetupDesktopChannel() {
             return 0.0;
           };
           SetIslandShape(num("x"), num("y"), num("w"), num("h"), num("radius"));
+          result->Success();
+        } else if (name == "setWidgets") {
+          bool on = false;
+          if (auto v = get("on")) {
+            if (auto b = std::get_if<bool>(v)) on = *b;
+          }
+          if (!on) {
+            widgets_ = nullptr;
+          } else if (!widgets_) {
+            widgets_ = std::make_unique<WidgetHost>(
+                GetHandle(), [this](const std::string& action) { Notify("widgetAction", action); });
+            widgets_->SetState(widgets_state_);
+            if (!widgets_->Start()) widgets_ = nullptr;
+          }
+          result->Success(flutter::EncodableValue(widgets_ != nullptr));
+        } else if (name == "widgetsState") {
+          if (auto v = get("json")) {
+            if (auto s = std::get_if<std::string>(v)) widgets_state_ = *s;
+          }
+          if (widgets_) widgets_->SetState(widgets_state_);
           result->Success();
         } else if (name == "setDictationKey") {
           int key = 0;
@@ -667,6 +688,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
         return 0;
       }
       break;
+    case WM_COPYDATA:
+      return widgets_ && widgets_->HandleCopyData(reinterpret_cast<HWND>(wparam),
+                                                 reinterpret_cast<const COPYDATASTRUCT*>(lparam));
     case WM_STEPHANIE_SHOW:
       BringToFront();
       return 0;

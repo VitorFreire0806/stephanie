@@ -33,6 +33,48 @@ Widget _progress(StephaniePalette p, double? value, String? status) => Column(
 // ---------------------------------------------------------------------------
 // Geral: área de trabalho e resumo do dia
 
+class _WidgetsBox extends StatelessWidget {
+  const _WidgetsBox();
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    final p = app.palette;
+    return _Box(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        _switchRow(
+            p,
+            tr('Mostrar widgets'),
+            tr('Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.'),
+            app.desktopWidgetsOn,
+            app.setDesktopWidgetsOn),
+        if (app.desktopWidgetsOn) ...[
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final k in DesktopWidgetKind.values)
+              FilterChip(
+                label: Text(k.title, style: TextStyle(color: p.text, fontSize: 13)),
+                selected: app.desktopWidgets.containsKey(k),
+                selectedColor: p.accent.withValues(alpha: 0.18),
+                backgroundColor: Colors.transparent,
+                checkmarkColor: p.accent,
+                side: BorderSide(color: app.desktopWidgets.containsKey(k) ? p.accent : p.border),
+                onSelected: (v) => app.toggleDesktopWidget(k, v),
+              ),
+          ]),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: app.resetDesktopWidgetLayout,
+              child: Text(tr('Arrumar de novo'), style: TextStyle(color: p.accent)),
+            ),
+          ),
+        ],
+      ]),
+    );
+  }
+}
+
 class _DesktopBox extends StatefulWidget {
   const _DesktopBox();
 

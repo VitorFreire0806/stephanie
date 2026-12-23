@@ -27,7 +27,9 @@ import 'system/phone_server.dart';
 import 'theme.dart';
 import 'voice/speech_to_text.dart';
 import 'voice/voice_loop.dart';
+import 'features/desktop_widgets_host.dart';
 import 'voice/dictation.dart';
+import 'widgets/desktop_widgets.dart';
 import 'voice/wake_listener.dart';
 import 'voice/whisper_installer.dart';
 import 'voice/voice_pulse.dart';
@@ -708,6 +710,41 @@ class AppController extends ChangeNotifier {
     _changed();
   }
 
+  // ---- Widgets na área de trabalho (Windows)
+  bool desktopWidgetsOn = false;
+
+  /// Os escolhidos e onde cada um está (null: o app acha uma vaga).
+  Map<DesktopWidgetKind, Offset?> desktopWidgets = {for (final k in DesktopWidgetKind.values) k: null};
+  late final DesktopWidgetsHost widgetsHost = DesktopWidgetsHost(this);
+
+  void setDesktopWidgetsOn(bool v) {
+    desktopWidgetsOn = v;
+    // Ligar sem nenhum escolhido: volta com todos.
+    if (v && desktopWidgets.isEmpty) desktopWidgets = {for (final k in DesktopWidgetKind.values) k: null};
+    _changed();
+    widgetsHost.sync();
+  }
+
+  void toggleDesktopWidget(DesktopWidgetKind k, bool on) {
+    if (on == desktopWidgets.containsKey(k)) return;
+    desktopWidgets = {...desktopWidgets};
+    on ? desktopWidgets[k] = null : desktopWidgets.remove(k);
+    if (desktopWidgets.isEmpty) desktopWidgetsOn = false;
+    _changed();
+    widgetsHost.sync();
+  }
+
+  void setDesktopWidgetLayout(Map<DesktopWidgetKind, Offset?> at) {
+    desktopWidgets = {for (final e in desktopWidgets.entries) e.key: at[e.key] ?? e.value};
+    _changed();
+  }
+
+  /// Volta todos para os lugares automáticos.
+  void resetDesktopWidgetLayout() {
+    desktopWidgets = {for (final k in desktopWidgets.keys) k: null};
+    _changed();
+  }
+
   /// Página da ilha aberta: 0 conversa, 1 painel, 2 relógios.
   int notchPage = 0;
 
@@ -933,6 +970,8 @@ class AppController extends ChangeNotifier {
       // Quem já tinha configurações não passa pelos primeiros passos.
       onboarded = j['onboarded'] as bool? ?? true;
       startInNotch = j['startInNotch'] as bool? ?? true;
+      desktopWidgetsOn = j['desktopWidgetsOn'] as bool? ?? false;
+      if (j['desktopWidgets'] is List) desktopWidgets = WidgetBoardData({'items': j['desktopWidgets']}).items;
       followSystemTheme = j['followSystemTheme'] as bool? ?? false;
       textScale = (j['textScale'] as num?)?.toDouble() ?? 1.0;
       compact = j['compact'] as bool? ?? false;
@@ -1045,6 +1084,11 @@ class AppController extends ChangeNotifier {
         'customColor': customColor.toARGB32(),
         'onboarded': onboarded,
         'startInNotch': startInNotch,
+        'desktopWidgetsOn': desktopWidgetsOn,
+        'desktopWidgets': [
+          for (final e in desktopWidgets.entries)
+            {'k': e.key.name, if (e.value != null) 'x': e.value!.dx, if (e.value != null) 'y': e.value!.dy},
+        ],
         'followSystemTheme': followSystemTheme,
         'textScale': textScale,
         'compact': compact,
@@ -1452,6 +1496,7 @@ class AppController extends ChangeNotifier {
     features.dispose();
     wake.dispose();
     dictation.dispose();
+    widgetsHost.stop();
     alertCenter.dispose();
     serverMonitor.dispose();
     whisper.dispose();

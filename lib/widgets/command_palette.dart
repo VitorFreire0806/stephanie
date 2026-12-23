@@ -42,6 +42,8 @@ List<PaletteCommand> paletteCommands(AppController app) {
     if (DesktopShell.supported)
       PaletteCommand(tr('Modo notch (beta)'), Icons.vertical_align_top_rounded, (_) => app.setNotch(true),
           leading: NotchIcon(color: app.palette.mutedText, size: 18)),
+    if (DesktopShell.supported)
+      PaletteCommand(tr('Widgets na área de trabalho'), Icons.widgets_outlined, (_) => app.setDesktopWidgetsOn(!app.desktopWidgetsOn)),
     PaletteCommand(tr('Procurar nas conversas'), Icons.search_rounded, showHistorySearch, hint: 'Ctrl+F'),
     PaletteCommand(tr('Anexar arquivos'), Icons.attach_file_rounded, (_) async {
       final files = await pickFiles(tr('Escolha os arquivos'));

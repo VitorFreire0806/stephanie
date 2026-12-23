@@ -28,6 +28,7 @@ import 'voice/dictation.dart';
 import 'voice/voices.dart';
 import 'voice/windows_dictation.dart';
 import 'widgets/alert_bell.dart';
+import 'widgets/desktop_widgets.dart';
 import 'widgets/card_board.dart';
 import 'widgets/panels.dart';
 import 'package:stephanie/i18n/i18n.dart';
@@ -43,6 +44,13 @@ Future<void> main() async {
       '${AppController.settingsFile.parent.path}${Platform.pathSeparator}knowledge_vectors.json');
   DesktopShell.listen();
   runApp(StephanieApp(controller: controller));
+}
+
+/// A janela dos widgets da área de trabalho (windows/runner/widget_window.cpp).
+@pragma('vm:entry-point')
+void widgetsMain() {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const DesktopWidgetsApp());
 }
 
 class StephanieApp extends StatelessWidget {
@@ -210,6 +218,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         if (err != null) _notify(err, openVoices: true);
       }
     };
+    app.widgetsHost.sync();
     // Ditado: segurar a tecla em qualquer programa.
     app.dictation.onMessage = _dictationMessage;
     DesktopShell.onDictationDown = app.dictation.keyDown;

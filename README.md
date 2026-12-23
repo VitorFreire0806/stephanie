@@ -18,7 +18,17 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
-## Em breve: respostas ricas · Coming soon: rich replies · Próximamente: respuestas ricas
+## Em breve na 1.6.0 · Coming in 1.6.0 · Próximamente en la 1.6.0
+
+### Widgets na área de trabalho · Desktop widgets · Widgets en el escritorio
+
+![Relógio, agenda, tarefas, computador e foco sobre o papel de parede, em três temas](docs/media/stephanie-1.6-widgets.png)
+
+- 🇬🇧 **English:** clock with world times, today's calendar, tasks, computer usage and a focus timer, right on your wallpaper and always behind your programs. Drag them anywhere, check off a task or start the timer with a click. They follow your theme. Windows only; turn them on in Settings.
+- 🇧🇷 **Português:** relógio com horários do mundo, agenda do dia, tarefas, uso do computador e timer de foco, direto no papel de parede e sempre atrás dos programas. Arraste para onde quiser, conclua uma tarefa ou comece o timer com um clique. Eles seguem o seu tema. Só no Windows; ligue nas Configurações.
+- 🇪🇸 **Español:** reloj con horas del mundo, agenda del día, tareas, uso del equipo y temporizador de enfoque, sobre el fondo de pantalla y siempre detrás de los programas. Arrástralos donde quieras, completa una tarea o inicia el temporizador con un clic. Siguen tu tema. Solo en Windows; actívalos en Configuración.
+
+### Respostas ricas · Rich replies · Respuestas ricas
 
 ![Gráficos, tabelas e código colorido dentro da conversa](docs/media/stephanie-1.6-respostas.png)
 

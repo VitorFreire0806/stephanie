@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "widget_host.h"
 #include "win32_window.h"
 
 // Mensagem que outra cópia do app manda para esta aparecer.
@@ -53,6 +54,10 @@ class FlutterWindow : public Win32Window {
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
+
+  // Widgets na área de trabalho (outro processo, aberto só quando ligados).
+  std::unique_ptr<WidgetHost> widgets_;
+  std::string widgets_state_;
 
   bool start_hidden_ = false;
   bool close_to_tray_ = false;

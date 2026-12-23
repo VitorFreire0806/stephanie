@@ -6,9 +6,28 @@
 
 #include "flutter_window.h"
 #include "utils.h"
+#include "widget_window.h"
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  // "--widgets <janela>": este é o processo dos widgets (ver widget_host.h).
+  if (wcsncmp(command_line, L"--widgets ", 10) == 0) {
+    ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    HWND owner = reinterpret_cast<HWND>(static_cast<ULONG_PTR>(wcstoull(command_line + 10, nullptr, 10)));
+    {
+      WidgetWindow widgets(owner);
+      if (!::IsWindow(owner) || !widgets.Open()) return EXIT_FAILURE;
+      widgets.SetQuitOnClose(true);
+      ::MSG msg;
+      while (::GetMessage(&msg, nullptr, 0, 0)) {
+        ::TranslateMessage(&msg);
+        ::DispatchMessage(&msg);
+      }
+    }
+    ::CoUninitialize();
+    return EXIT_SUCCESS;
+  }
+
   // Uma cópia só: se a Stephanie já está aberta (ex.: na bandeja), traz a
   // janela para a frente e sai.
   HANDLE mutex = ::CreateMutex(nullptr, TRUE, L"TechLab.Stephanie.Instance");

@@ -18,6 +18,12 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.6.1 · What's new in 1.6.1 · Novedades de la 1.6.1
+
+- 🇬🇧 **English:** **much lighter**: in our test, processor use fell from about 130% to 32% of one core in the normal window, and from about 15% to 8% with the island idle. Same look.
+- 🇧🇷 **Português:** **bem mais leve**: no nosso teste, o uso do processador caiu de cerca de 130% para 32% de um núcleo na janela normal, e de cerca de 15% para 8% com a ilha parada. A aparência é a mesma.
+- 🇪🇸 **Español:** **mucho más ligera**: en nuestra prueba, el uso del procesador bajó de cerca del 130% al 32% de un núcleo en la ventana normal, y de cerca del 15% al 8% con la isla en reposo. El aspecto es el mismo.
+
 ## Novidades da 1.6.0 · What's new in 1.6.0 · Novedades de la 1.6.0
 
 ### Widgets na área de trabalho · Desktop widgets · Widgets en el escritorio

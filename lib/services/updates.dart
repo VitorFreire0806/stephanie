@@ -64,6 +64,11 @@ class UpdateWatcher {
 /// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
+    '1.6.1',
+    'Stephanie bem mais leve: a rede de pontos agora usa cerca de um quarto do processador que usava na '
+        'janela normal, e a ilha parada usa cerca de metade. A aparência continua a mesma.'
+  ),
+  (
     '1.6.0',
     'Widgets na área de trabalho (Windows): relógio com horários do mundo, agenda, tarefas, computador e '
         'foco sobre o papel de parede, sempre atrás dos programas. Vêm desligados; ligue em Configurações. '

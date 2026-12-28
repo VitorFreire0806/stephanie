@@ -693,6 +693,11 @@ class _Header extends StatelessWidget {
   final ValueChanged<int> onPage;
   final VoidCallback onCollapse, onExit, onQuit;
 
+  /// A janela é mais larga que a ilha: sem a margem, a dica dos botões do canto
+  /// passaria da borda da ilha e sairia cortada.
+  static Widget _cornerTip(String message, Widget child) =>
+      Tooltip(message: message, margin: const EdgeInsets.only(right: 44), child: child);
+
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
@@ -752,21 +757,23 @@ class _Header extends StatelessWidget {
           onPressed: onCollapse,
           icon: const Icon(Icons.keyboard_arrow_up_rounded, color: Color(0xFFB8BDC6)),
         ),
-        IconButton(
-          tooltip: tr('Voltar à janela normal'),
-          visualDensity: VisualDensity.compact,
-          iconSize: 17,
-          onPressed: onExit,
-          icon: Icon(Icons.open_in_full_rounded, color: p.accent),
+        _cornerTip(
+          tr('Voltar à janela normal'),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            iconSize: 17,
+            onPressed: onExit,
+            icon: Icon(Icons.open_in_full_rounded, color: p.accent),
+          ),
         ),
-        IconButton(
-          tooltip: app.features.trayEnabled && app.features.closeToTray
-              ? tr('Fechar (continua na bandeja)')
-              : tr('Fechar'),
-          visualDensity: VisualDensity.compact,
-          iconSize: 18,
-          onPressed: onQuit,
-          icon: const Icon(Icons.close_rounded, color: Color(0xFFB8BDC6)),
+        _cornerTip(
+          app.features.trayEnabled && app.features.closeToTray ? tr('Fechar (continua na bandeja)') : tr('Fechar'),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            iconSize: 18,
+            onPressed: onQuit,
+            icon: const Icon(Icons.close_rounded, color: Color(0xFFB8BDC6)),
+          ),
         ),
       ]),
     );

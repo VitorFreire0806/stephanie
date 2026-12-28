@@ -323,6 +323,14 @@ void main() {
       app.setNotchPage(1);
       await frames(tester, 1200);
       expect(find.byTooltip('Fechar (continua na bandeja)'), findsOneWidget);
+      // A dica aparece inteira dentro da ilha (que termina em 680).
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: Offset.zero);
+      await mouse.moveTo(tester.getCenter(find.byTooltip('Fechar (continua na bandeja)')));
+      await frames(tester, 900);
+      expect(tester.getRect(find.text('Fechar (continua na bandeja)', findRichText: true)).right, lessThan(676));
+      // O mouse fica na ilha: fora dela, ela encolhe sozinha.
+      await mouse.moveTo(const Offset(360, 200));
       app.features.update((x) => x.closeToTray = false);
       app.setNotchPage(0);
       await frames(tester, 1200);
@@ -336,6 +344,7 @@ void main() {
       expect(app.notch, isTrue);
       expect(lastShape().height, 34);
       expect(tester.takeException(), isNull);
+      await mouse.removePointer();
       app.setNotch(false);
       await frames(tester, 100);
     });

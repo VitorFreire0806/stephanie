@@ -314,6 +314,32 @@ void main() {
       await frames(tester, 100);
     });
 
+    testWidgets('o X da ilha faz o mesmo que o X da janela', (tester) async {
+      final app = await start(tester);
+      app.setNotchExpanded(true);
+      await frames(tester, 1200);
+      // A dica diz o que vai acontecer: ir para a bandeja ou fechar de vez.
+      app.features.update((x) => x.closeToTray = true);
+      app.setNotchPage(1);
+      await frames(tester, 1200);
+      expect(find.byTooltip('Fechar (continua na bandeja)'), findsOneWidget);
+      app.features.update((x) => x.closeToTray = false);
+      app.setNotchPage(0);
+      await frames(tester, 1200);
+      // Fica no canto direito da ilha aberta (640 de largura, centrada em 720).
+      expect(tester.getRect(find.byTooltip('Fechar')).right, greaterThan(660));
+      await tester.tap(find.byTooltip('Fechar'));
+      await frames(tester, 1200);
+      expect(calls.where((c) => c.method == 'close').length, 1);
+      // Volta como ilha fechada, ainda no modo notch.
+      expect(app.notchExpanded, isFalse);
+      expect(app.notch, isTrue);
+      expect(lastShape().height, 34);
+      expect(tester.takeException(), isNull);
+      app.setNotch(false);
+      await frames(tester, 100);
+    });
+
     testWidgets('páginas: Conversa, Painel e Relógios, pelos ícones e pelo Ctrl+2', (tester) async {
       final app = await start(tester);
       app.worldClocks = ['Asia/Tokyo'];

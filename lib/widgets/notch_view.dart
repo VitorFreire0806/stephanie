@@ -398,6 +398,12 @@ class _NotchViewState extends State<NotchView> with SingleTickerProviderStateMix
               _hover?.cancel();
               app.setNotch(false);
             },
+            onQuit: () {
+              // Encolhe antes: se só foi para a bandeja, volta fechada.
+              _close(app);
+              setState(() => _hovering = false);
+              DesktopShell.close();
+            },
           ),
           const SizedBox(height: 8),
           Expanded(
@@ -680,11 +686,12 @@ class _Header extends StatelessWidget {
       required this.page,
       required this.onPage,
       required this.onCollapse,
-      required this.onExit});
+      required this.onExit,
+      required this.onQuit});
   final StephaniePalette palette;
   final int page;
   final ValueChanged<int> onPage;
-  final VoidCallback onCollapse, onExit;
+  final VoidCallback onCollapse, onExit, onQuit;
 
   @override
   Widget build(BuildContext context) {
@@ -700,19 +707,23 @@ class _Header extends StatelessWidget {
       child: Row(children: [
         _Orb(palette: p, thinking: app.chat.thinking, size: 14),
         const SizedBox(width: 10),
-        Flexible(
-          child: Text(app.assistantName,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+        // Ocupa a sobra, para os botões ficarem no canto direito.
+        Expanded(
+          child: Row(children: [
+            Flexible(
+              child: Text(app.assistantName,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 13.5, fontWeight: FontWeight.w600)),
+            ),
+            const SizedBox(width: 8),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+              decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(8), border: Border.all(color: p.accent.withValues(alpha: 0.6))),
+              child: Text('BETA', style: TextStyle(color: p.accent, fontSize: 9.5, fontWeight: FontWeight.w700)),
+            ),
+          ]),
         ),
-        const SizedBox(width: 8),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-          decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(8), border: Border.all(color: p.accent.withValues(alpha: 0.6))),
-          child: Text('BETA', style: TextStyle(color: p.accent, fontSize: 9.5, fontWeight: FontWeight.w700)),
-        ),
-        const Spacer(),
         for (var i = 0; i < pages.length; i++)
           Padding(
             padding: const EdgeInsets.only(left: 2),
@@ -747,6 +758,15 @@ class _Header extends StatelessWidget {
           iconSize: 17,
           onPressed: onExit,
           icon: Icon(Icons.open_in_full_rounded, color: p.accent),
+        ),
+        IconButton(
+          tooltip: app.features.trayEnabled && app.features.closeToTray
+              ? tr('Fechar (continua na bandeja)')
+              : tr('Fechar'),
+          visualDensity: VisualDensity.compact,
+          iconSize: 18,
+          onPressed: onQuit,
+          icon: const Icon(Icons.close_rounded, color: Color(0xFFB8BDC6)),
         ),
       ]),
     );

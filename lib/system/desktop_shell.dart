@@ -147,6 +147,10 @@ class DesktopShell {
   static Future<void> show() => _call('show');
   static Future<void> hide() => _call('hide');
   static Future<bool> isVisible() async => await _call<bool>('isVisible') ?? true;
+
+  /// O mesmo que o X da janela: esconde na bandeja, se a pessoa deixou assim
+  /// nas configurações, ou fecha o programa.
+  static Future<void> close() => _call('close');
   static Future<void> quit() => _call('quit');
 
   /// Print de todos os monitores, em JPEG (null fora do app do Windows).

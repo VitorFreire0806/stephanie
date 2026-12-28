@@ -337,6 +337,10 @@ void FlutterWindow::SetupDesktopChannel() {
           HWND hwnd = reinterpret_cast<HWND>(
               static_cast<UINT_PTR>(_strtoui64(target.c_str(), nullptr, 10)));
           result->Success(flutter::EncodableValue(TypeText(Widen(text), hwnd)));
+        } else if (name == "close") {
+          // O mesmo que o X da janela: esconde na bandeja ou fecha de vez.
+          PostMessage(GetHandle(), WM_CLOSE, 0, 0);
+          result->Success();
         } else if (name == "quit") {
           close_to_tray_ = false;
           PostMessage(GetHandle(), WM_CLOSE, 0, 0);

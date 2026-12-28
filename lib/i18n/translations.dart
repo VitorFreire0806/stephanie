@@ -442,6 +442,7 @@ const _ptPT = <String, String>{
   'Mostrar widgets': 'Mostrar widgets',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Cartões soltos sobre o fundo do ambiente de trabalho, atrás dos programas. Arraste para mudar de lugar; o × retira do ecrã.',
   'Arrumar de novo': 'Arrumar de novo',
+  'Fechar (continua na bandeja)': 'Fechar (continua na bandeja)',
 };
 
 const _en = <String, String>{
@@ -1420,6 +1421,7 @@ const _en = <String, String>{
   'Mostrar widgets': 'Show widgets',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Free cards over the wallpaper, behind your programs. Drag to move them; the × removes one.',
   'Arrumar de novo': 'Arrange again',
+  'Fechar (continua na bandeja)': 'Close (keeps running in the tray)',
 };
 
 const _es = <String, String>{
@@ -2398,6 +2400,7 @@ const _es = <String, String>{
   'Mostrar widgets': 'Mostrar widgets',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Tarjetas sueltas sobre el fondo de pantalla, detrás de los programas. Arrastra para moverlas; la × las quita.',
   'Arrumar de novo': 'Ordenar de nuevo',
+  'Fechar (continua na bandeja)': 'Cerrar (sigue en la bandeja)',
 };
 
 const _fr = <String, String>{
@@ -3376,6 +3379,7 @@ const _fr = <String, String>{
   'Mostrar widgets': 'Afficher les widgets',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Des cartes libres sur le fond d\'écran, derrière les programmes. Faites glisser pour les déplacer ; le × les retire.',
   'Arrumar de novo': 'Réorganiser',
+  'Fechar (continua na bandeja)': 'Fermer (reste dans la zone de notification)',
 };
 
 const _it = <String, String>{
@@ -4354,6 +4358,7 @@ const _it = <String, String>{
   'Mostrar widgets': 'Mostra i widget',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Schede libere sullo sfondo, dietro i programmi. Trascina per spostarle; la × le rimuove.',
   'Arrumar de novo': 'Riordina',
+  'Fechar (continua na bandeja)': 'Chiudi (resta nella barra delle applicazioni)',
 };
 
 const _de = <String, String>{
@@ -5332,6 +5337,7 @@ const _de = <String, String>{
   'Mostrar widgets': 'Widgets anzeigen',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Freie Karten über dem Hintergrundbild, hinter den Programmen. Zum Verschieben ziehen; das × entfernt sie.',
   'Arrumar de novo': 'Neu anordnen',
+  'Fechar (continua na bandeja)': 'Schließen (läuft im Infobereich weiter)',
 };
 
 const _uk = <String, String>{
@@ -6310,6 +6316,7 @@ const _uk = <String, String>{
   'Mostrar widgets': 'Показувати віджети',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Вільні картки поверх шпалер, за програмами. Перетягніть, щоб перемістити; × прибирає картку.',
   'Arrumar de novo': 'Упорядкувати знову',
+  'Fechar (continua na bandeja)': 'Закрити (залишиться в треї)',
 };
 
 const _ru = <String, String>{
@@ -7288,6 +7295,7 @@ const _ru = <String, String>{
   'Mostrar widgets': 'Показывать виджеты',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': 'Свободные карточки поверх обоев, за программами. Перетащите, чтобы переместить; × убирает карточку.',
   'Arrumar de novo': 'Расставить заново',
+  'Fechar (continua na bandeja)': 'Закрыть (останется в трее)',
 };
 
 const _ja = <String, String>{
@@ -8266,6 +8274,7 @@ const _ja = <String, String>{
   'Mostrar widgets': 'ウィジェットを表示',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': '壁紙の上、プログラムの背後に表示されるカードです。ドラッグで移動、×で消せます。',
   'Arrumar de novo': '並べ直す',
+  'Fechar (continua na bandeja)': '閉じる（トレイで動作を続けます）',
 };
 
 const _zh = <String, String>{
@@ -9244,6 +9253,7 @@ const _zh = <String, String>{
   'Mostrar widgets': '显示小组件',
   'Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.': '浮在壁纸之上、程序之后的卡片。拖动可移动位置，点 × 可移除。',
   'Arrumar de novo': '重新排列',
+  'Fechar (continua na bandeja)': '关闭（继续在托盘中运行）',
 };
 
 Map<String, String> translationsFor(AppLanguage l) => switch (l) {

@@ -973,5 +973,6 @@
  "Widgets na área de trabalho": "lib/widgets/desktop_widgets.dart",
  "Mostrar widgets": "lib/widgets/desktop_widgets.dart",
  "Cards soltos sobre o papel de parede, atrás dos programas. Arraste para mudar de lugar; o × tira da tela.": "lib/widgets/desktop_widgets.dart",
- "Arrumar de novo": "lib/widgets/desktop_widgets.dart"
+ "Arrumar de novo": "lib/widgets/desktop_widgets.dart",
+ "Fechar (continua na bandeja)": "lib/widgets/notch_view.dart"
 }

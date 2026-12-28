@@ -64,6 +64,11 @@ class UpdateWatcher {
 /// Histórico mostrado em Configurações > Atualizações.
 const kChangelog = <(String, String)>[
   (
+    '1.6.2',
+    'Fechar direto no modo notch: a ilha aberta tem um X que faz o mesmo que o da janela normal. Os botões da '
+        'ilha agora ficam no canto direito, com as dicas inteiras.'
+  ),
+  (
     '1.6.1',
     'Stephanie bem mais leve: a rede de pontos agora usa cerca de um quarto do processador que usava na '
         'janela normal, e a ilha parada usa cerca de metade. A aparência continua a mesma.'

@@ -18,6 +18,12 @@ Os links sempre apontam para a versão mais nova. O botão verde "Code > Downloa
 
 ![Janela da Stephanie no tema escuro limão](docs/screenshot.png)
 
+## Novidades da 1.6.2 · What's new in 1.6.2 · Novedades de la 1.6.2
+
+- 🇬🇧 **English:** **close from notch mode**: the open island now has an X that does the same as the window's one, hiding to the tray or closing the app, as you chose in Settings.
+- 🇧🇷 **Português:** **fechar no modo notch**: a ilha aberta agora tem um X que faz o mesmo que o da janela, escondendo na bandeja ou fechando o aplicativo, como você escolheu nas Configurações.
+- 🇪🇸 **Español:** **cerrar desde el modo notch**: la isla abierta ahora tiene una X que hace lo mismo que la de la ventana, ocultarse en la bandeja o cerrar la aplicación, según lo elegido en Configuración.
+
 ## Novidades da 1.6.1 · What's new in 1.6.1 · Novedades de la 1.6.1
 
 - 🇬🇧 **English:** **much lighter**: in our test, processor use fell from about 130% to 32% of one core in the normal window, and from about 15% to 8% with the island idle. Same look.
